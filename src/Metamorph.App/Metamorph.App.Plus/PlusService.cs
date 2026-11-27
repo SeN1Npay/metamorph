@@ -1,0 +1,336 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using Metamorph.App.Infrastructure;
+using Metamorph.App.Music;
+using Metamorph.App.Reminders;
+using Metamorph.Core.Dock;
+using Metamorph.Core.Music;
+using Metamorph.Core.Native;
+using Metamorph.Core.Services;
+
+namespace Metamorph.App.Plus;
+
+internal sealed class PlusSettings
+{
+	public bool Hotkeys { get; set; } = true;
+	public bool UiSounds { get; set; } = true;
+	public bool ClipboardHistory { get; set; } = true;
+	public bool ClipboardPersist { get; set; }
+	public bool IdleScreen { get; set; } = true;
+	public int IdleMinutes { get; set; } = 5;
+	public bool Discord { get; set; }
+	public string DiscordClientId { get; set; } = "";
+	public string WhatsNew { get; set; } = "";
+	public bool TimeThemes { get; set; }
+	public string DayTheme { get; set; } = "";
+	public string EveningTheme { get; set; } = "";
+	public string NightTheme { get; set; } = "";
+	public int DayHour { get; set; } = 7;
+	public int EveningHour { get; set; } = 18;
+	public int NightHour { get; set; } = 23;
+	public bool WallpaperAccent { get; set; }
+	public bool MetaVibe { get; set; } = true;
+	public bool AmbientGlow { get; set; }
+	public bool DesktopCard { get; set; }
+	public double? CardLeft { get; set; }
+	public double? CardTop { get; set; }
+}
+
+// «Metamorph Плюс»: горячие клавиши, звуки интерфейса, история буфера, экран покоя, Discord, резервная копия,
+// окно «Что нового». Запускается из TrayIcon вместе с приложением.
+internal static class PlusService
+{
+	public const string Version = "plus-2026-11c";
+
+	private static PlusSettings _settings = new PlusSettings();
+
+	private static GlobalHotkeys? _hotkeys;
+
+	private static DispatcherTimer? _timer;
+
+	private static DiscordPresence? _discord;
+
+	private static bool _started;
+
+	private static int _ticks;
+
+	public static PlusSettings Settings => _settings;
+
+	public static string HotkeyProblems => _hotkeys == null || _hotkeys.Failed.Count == 0 ? "" : "Заняты другими программами: " + string.Join(", ", _hotkeys.Failed);
+
+	private static string FilePath => Path.Combine(MusicSettingsStore.Root, "plus.json");
+
+	public static void Start()
+	{
+		if (_started)
+		{
+			return;
+		}
+		_started = true;
+		_settings = MusicSettingsStore.Read<PlusSettings>(FilePath) ?? new PlusSettings();
+		Apply();
+		try
+		{
+			MetaCommands.Register();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Команды Меты", ex);
+		}
+		_timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2.0) };
+		_timer.Tick += delegate
+		{
+			Tick();
+		};
+		_timer.Start();
+		if (_settings.WhatsNew != Version)
+		{
+			DispatcherTimer once = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6.0) };
+			once.Tick += delegate
+			{
+				once.Stop();
+				ShowWhatsNew();
+			};
+			once.Start();
+		}
+		if (Application.Current != null)
+		{
+			Application.Current.Exit += delegate
+			{
+				_hotkeys?.Dispose();
+				_discord?.Dispose();
+				ClipboardHistory.SetEnabled(false, _settings.ClipboardPersist);
+			};
+		}
+	}
+
+	public static void Save()
+	{
+		MusicSettingsStore.Write(FilePath, _settings);
+		Apply();
+	}
+
+	private static void Apply()
+	{
+		UiSounds.Enabled = _settings.UiSounds;
+		ApplyHotkeys();
+		MetaVibe.Enabled = _settings.MetaVibe;
+		try
+		{
+			AmbientGlow.Sync(_settings.AmbientGlow);
+			DesktopCard.Sync(_settings.DesktopCard);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Плюс: подсветка/карточка", ex);
+		}
+		try
+		{
+			ClipboardHistory.SetEnabled(_settings.ClipboardHistory, _settings.ClipboardPersist);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("История буфера", ex);
+		}
+		if (!_settings.Discord || _settings.DiscordClientId.Trim().Length == 0)
+		{
+			_discord?.Dispose();
+			_discord = null;
+		}
+		else if (_discord == null || _discord.ClientId != _settings.DiscordClientId.Trim())
+		{
+			_discord?.Dispose();
+			_discord = new DiscordPresence(_settings.DiscordClientId.Trim());
+		}
+	}
+
+	private static void ApplyHotkeys()
+	{
+		_hotkeys?.Dispose();
+		_hotkeys = null;
+		if (!_settings.Hotkeys)
+		{
+			return;
+		}
+		try
+		{
+			GlobalHotkeys keys = new GlobalHotkeys();
+			const uint CtrlAlt = Win32.MOD_CONTROL | Win32.MOD_ALT;
+			keys.Register(CtrlAlt, 0x20, "Ctrl+Alt+Пробел", MusicHub.TogglePlay);
+			keys.Register(CtrlAlt, 0x27, "Ctrl+Alt+→", () => Music(p => p.NextAsync(userSkip: true)));
+			keys.Register(CtrlAlt, 0x25, "Ctrl+Alt+←", () => Music(p => p.PreviousAsync()));
+			keys.Register(CtrlAlt, 0x4C, "Ctrl+Alt+L", () => Music(p => p.Current == null ? Task.CompletedTask : p.ToggleLikeAsync(p.Current)));
+			keys.Register(CtrlAlt, 0x4D, "Ctrl+Alt+M", MusicHub.ToggleMini);
+			keys.Register(CtrlAlt, 0x46, "Ctrl+Alt+F", () => NowPlayingWindow.Toggle(idle: false));
+			keys.Register(CtrlAlt, 0x52, "Ctrl+Alt+R", QuickReminderWindow.ShowSingle);
+			keys.Register(CtrlAlt, 0x56, "Ctrl+Alt+V", ClipboardWindow.ShowSingle);
+			keys.Register(CtrlAlt, 0x50, "Ctrl+Alt+P", FocusService.Toggle);
+			keys.Register(CtrlAlt, 0x4E, "Ctrl+Alt+N", VoiceNote.Start);
+			_hotkeys = keys;
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Глобальные горячие клавиши", ex);
+		}
+	}
+
+	private static async void Music(Func<MusicPlayer, Task> action)
+	{
+		try
+		{
+			if (!MusicHub.IsStarted)
+			{
+				MusicHub.Show();
+				return;
+			}
+			await action(MusicHub.Player);
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Музыка (горячая клавиша): " + ex.Message);
+		}
+	}
+
+	private static void Tick()
+	{
+		try
+		{
+			MetaVibe.Tick();
+			if (++_ticks % 15 == 1)
+			{
+				PlusLook.Tick(_settings);
+			}
+			if (!MusicHub.IsStarted)
+			{
+				_discord?.Update(null, false, TimeSpan.Zero, TimeSpan.Zero);
+				return;
+			}
+			MusicPlayer player = MusicHub.Player;
+			_discord?.Update(player.Current, player.IsPlaying, player.Position, player.Duration);
+			if (_settings.IdleScreen && player.IsPlaying && !NowPlayingWindow.IsOpen && Win32.IdleSeconds() > Math.Max(1, _settings.IdleMinutes) * 60.0)
+			{
+				nint foreground = Win32.GetForegroundWindow();
+				if (foreground == IntPtr.Zero || !WindowActions.IsFullscreen(foreground))
+				{
+					NowPlayingWindow.Toggle(idle: true);
+				}
+			}
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Плюс: " + ex.Message);
+		}
+	}
+
+	public static void ShowWhatsNew()
+	{
+		try
+		{
+			new WhatsNewWindow().Show();
+			_settings.WhatsNew = Version;
+			MusicSettingsStore.Write(FilePath, _settings);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Что нового", ex);
+		}
+	}
+
+	// ---------- резервная копия ----------
+
+	public static void ExportBackup()
+	{
+		Microsoft.Win32.SaveFileDialog dialog = new Microsoft.Win32.SaveFileDialog
+		{
+			Title = "Сохранить резервную копию Metamorph",
+			FileName = "metamorph-backup-" + DateTime.Now.ToString("yyyy-MM-dd") + ".zip",
+			Filter = "Архив ZIP|*.zip"
+		};
+		if (dialog.ShowDialog() != true)
+		{
+			return;
+		}
+		try
+		{
+			ReminderService.SaveOptions();
+			if (MusicHub.IsStarted)
+			{
+				MusicHub.Player.SaveSettings();
+				MusicHub.Player.SaveStats();
+			}
+			string root = MusicSettingsStore.Root;
+			if (File.Exists(dialog.FileName))
+			{
+				File.Delete(dialog.FileName);
+			}
+			using ZipArchive zip = ZipFile.Open(dialog.FileName, ZipArchiveMode.Create);
+			int count = 0;
+			foreach (string file in Directory.GetFiles(root, "*.json"))
+			{
+				zip.CreateEntryFromFile(file, Path.GetFileName(file));
+				count++;
+			}
+			string themes = Path.Combine(root, "themes");
+			if (Directory.Exists(themes))
+			{
+				foreach (string file in Directory.GetFiles(themes, "*", SearchOption.AllDirectories).Where(f => new FileInfo(f).Length < 64L * 1024 * 1024))
+				{
+					zip.CreateEntryFromFile(file, "themes/" + Path.GetRelativePath(themes, file).Replace('\\', '/'));
+					count++;
+				}
+			}
+			UiSounds.Success();
+			MessageBox.Show("Резервная копия сохранена (файлов: " + count + ").\nВнутри настройки, темы, док, напоминания и настройки музыки. Токен Яндекса зашифрован для этого ПК — на другом придётся войти заново.", "Metamorph");
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show("Не удалось сохранить: " + ex.Message, "Metamorph");
+		}
+	}
+
+	public static void ImportBackup()
+	{
+		Microsoft.Win32.OpenFileDialog dialog = new Microsoft.Win32.OpenFileDialog
+		{
+			Title = "Восстановить из резервной копии",
+			Filter = "Архив ZIP|*.zip"
+		};
+		if (dialog.ShowDialog() != true)
+		{
+			return;
+		}
+		if (MessageBox.Show("Текущие настройки будут заменены файлами из архива. Продолжить?", "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		{
+			return;
+		}
+		try
+		{
+			string root = Path.GetFullPath(MusicSettingsStore.Root);
+			using ZipArchive zip = ZipFile.OpenRead(dialog.FileName);
+			foreach (ZipArchiveEntry entry in zip.Entries)
+			{
+				if (entry.Name.Length == 0)
+				{
+					continue;
+				}
+				string target = Path.GetFullPath(Path.Combine(root, entry.FullName));
+				if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+				entry.ExtractToFile(target, overwrite: true);
+			}
+			MessageBox.Show("Готово. Перезапустите Metamorph, чтобы применить восстановленные настройки.", "Metamorph");
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show("Не удалось восстановить: " + ex.Message, "Metamorph");
+		}
+	}
+}
