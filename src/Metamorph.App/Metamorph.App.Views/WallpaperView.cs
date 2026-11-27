@@ -119,6 +119,10 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		{
 			_app.ToggleWallpaperPause();
 		});
+		stackPanel2.Children.Add(Ui.Button("🧩 Редактировать рабочий стол (карточки)", delegate
+		{
+			_app.ToggleDesktopEdit();
+		}));
 		stackPanel2.Children.Add(Ui.Button("Вернуть обои темы", delegate
 		{
 			Apply(null);
@@ -170,16 +174,17 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 			_rotate.Items.Add((item < 60) ? Loc.F("каждые {0} мин", item) : Loc.F("каждые {0} ч", item / 60));
 		}
 		stackPanel3.Children.Add(Ui.Row("Менять обои из «Моих обоев»", _rotate));
-		stackPanel3.Children.Add(Ui.Header("Wallpaper Engine"));
-		stackPanel3.Children.Add(Ui.Hint("Если установлен Wallpaper Engine (Steam), его видео-обои можно поставить и здесь — они добавятся в «Мои обои»."));
+		// Редко нужные разделы свёрнуты, чтобы библиотека и «Как показывать» помещались без прокрутки.
+		StackPanel engineSection = new StackPanel();
+		engineSection.Children.Add(Ui.Hint("Если установлен Wallpaper Engine (Steam), его видео-обои можно поставить и здесь — они добавятся в «Мои обои»."));
 		WrapPanel element2 = new WrapPanel
 		{
 			Children = { (UIElement)Ui.Button("Найти видео Wallpaper Engine", ScanEngine) }
 		};
-		stackPanel3.Children.Add(element2);
-		stackPanel3.Children.Add(_engineInfo);
-		stackPanel3.Children.Add(_engine);
-		stackPanel3.Children.Add(Ui.Header("Темы из обоев"));
+		engineSection.Children.Add(element2);
+		engineSection.Children.Add(_engineInfo);
+		engineSection.Children.Add(_engine);
+		stackPanel3.Children.Add(Ui.Section("Wallpaper Engine", engineSection));
 		WrapPanel element3 = new WrapPanel
 		{
 			Children = 
@@ -188,7 +193,7 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 				(UIElement)Ui.Button("Тема из картинки (палитра как pywal)", ThemeFromImage)
 			}
 		};
-		stackPanel3.Children.Add(element3);
+		stackPanel3.Children.Add(Ui.Section("Темы из обоев", element3));
 		DockPanel dockPanel2 = new DockPanel();
 		DockPanel.SetDock(stackPanel, System.Windows.Controls.Dock.Top);
 		dockPanel2.Children.Add(stackPanel);
@@ -650,6 +655,20 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 
 	private void Remove(string path)
 	{
+		string name = System.IO.Path.GetFileName(path.TrimEnd('\\', '/'));
+		bool inside = false;
+		try
+		{
+			inside = _app.Library.IsInside(path);
+		}
+		catch (Exception)
+		{
+		}
+		string note = (inside ? Loc.T("Копия файла в библиотеке Metamorph будет удалена.") : Loc.T("Сам файл на диске останется."));
+		if (!Ui.Confirm(this, Loc.F("Убрать «{0}» из «Моих обоев»?", name) + "\n" + note))
+		{
+			return;
+		}
 		try
 		{
 			if (string.Equals(Choice?.Path, path, StringComparison.OrdinalIgnoreCase))
@@ -856,7 +875,7 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		}
 	}
 
-	private static void Open(string folder)
+	private void Open(string folder)
 	{
 		try
 		{
@@ -868,10 +887,11 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		catch (Exception ex)
 		{
 			Log.Error("Открыть папку", ex);
+			_status(Loc.T("Не удалось открыть папку: ") + ex.Message, arg2: true);
 		}
 	}
 
-	private static void Reveal(string path)
+	private void Reveal(string path)
 	{
 		try
 		{
@@ -884,6 +904,7 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		catch (Exception ex)
 		{
 			Log.Error("Показать в проводнике", ex);
+			_status(Loc.T("Не удалось показать в проводнике: ") + ex.Message, arg2: true);
 		}
 	}
 }

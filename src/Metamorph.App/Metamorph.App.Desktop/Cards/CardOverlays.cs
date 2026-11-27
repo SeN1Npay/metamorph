@@ -96,6 +96,8 @@ internal sealed class CardHintWindow : Window
 			Rect wa = Display.PrimaryDisplay.WorkAreaDip;
 			base.Left = wa.X + (wa.Width - base.ActualWidth) / 2.0;
 			base.Top = wa.Y + 4.0;
+			// Фокус на плашку, чтобы Esc («готово») срабатывал сразу, без клика по ней.
+			Activate();
 			if (DesktopActivity.CanAnimate)
 			{
 				TranslateTransform t = new TranslateTransform(0.0, -16.0);

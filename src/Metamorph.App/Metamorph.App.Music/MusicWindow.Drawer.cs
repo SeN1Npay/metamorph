@@ -43,7 +43,7 @@ internal sealed partial class MusicWindow
 		head.Children.Add(close);
 		StackPanel tabs = new StackPanel { Orientation = Orientation.Horizontal };
 		_tabQueue = Btn("☰  Очередь", () => SetDrawerTab("queue"), transparent: true);
-		_tabLyrics = Btn("T  Текст", () => SetDrawerTab("lyrics"), transparent: true);
+		_tabLyrics = Btn("📝  Текст", () => SetDrawerTab("lyrics"), transparent: true);
 		_tabQueue.Margin = new Thickness(0.0, 0.0, 6.0, 0.0);
 		tabs.Children.Add(_tabQueue);
 		tabs.Children.Add(_tabLyrics);

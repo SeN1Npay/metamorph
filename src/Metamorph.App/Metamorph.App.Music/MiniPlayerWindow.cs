@@ -23,6 +23,7 @@ internal sealed class MiniPlayerWindow : Window
 	private readonly Button _play;
 	private readonly Button _like;
 	private string? _coverKey;
+	private Border? _coverBox;
 
 	public MiniPlayerWindow(MusicPlayer player)
 	{
@@ -78,7 +79,8 @@ internal sealed class MiniPlayerWindow : Window
 		};
 		MouseLeftButtonDown += (_, e) =>
 		{
-			if (e.ClickCount == 2)
+			// Большое окно — только двойным кликом по обложке, остальное окно лишь перетаскивается.
+			if (e.ClickCount == 2 && _coverBox != null && _coverBox.IsMouseOver)
 			{
 				MusicHub.Show();
 				return;
@@ -126,6 +128,7 @@ internal sealed class MiniPlayerWindow : Window
 			Child = _cover,
 			ToolTip = "Двойной клик — открыть «Музыку»"
 		};
+		_coverBox = cover;
 		Grid.SetColumn(cover, 0);
 		grid.Children.Add(cover);
 		StackPanel middle = new StackPanel

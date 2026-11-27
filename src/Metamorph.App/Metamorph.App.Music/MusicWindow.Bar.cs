@@ -56,6 +56,7 @@ internal sealed partial class MusicWindow
 	private Slider? _volumeSlider;
 	private TextBlock? _rateText;
 	private TextBlock? _sleepText;
+	private Button? _cancelSleepButton;
 	private TextBlock? _volumeText;
 	private bool _updatingRate;
 	private bool _seeking;
@@ -196,6 +197,7 @@ internal sealed partial class MusicWindow
 		_play = Btn("▶", _player.TogglePlay, tip: "Играть / пауза (пробел)");
 		Button next = Btn("⏭", () => Run(() => _player.NextAsync(userSkip: true)), transparent: true, tip: "Следующий (Ctrl+→)");
 		_shuffle = Btn("🔀", () => _player.SetShuffle(!_player.Shuffle), transparent: true, tip: "Перемешивание");
+		ToolTipService.SetShowOnDisabled(_shuffle, true);
 		_dislike = Btn("👎", () => Run(_player.DislikeCurrentAsync), transparent: true, tip: "Не нравится — больше не предлагать в волне");
 		foreach (Button b in new[] { _repeat, prev, next, _shuffle, _dislike })
 		{
@@ -277,8 +279,7 @@ internal sealed partial class MusicWindow
 			e.Handled = true;
 		};
 		_addButton = PillButton("＋", OpenAddPopup, "Добавить в плейлист");
-		_lyricsButton = PillButton("T", () => ToggleDrawer("lyrics"), "Текст песни");
-		_lyricsButton.FontWeight = FontWeights.Bold;
+		_lyricsButton = PillButton("📝", () => ToggleDrawer("lyrics"), "Текст песни");
 		_queueButton = PillButton("☰", () => ToggleDrawer("queue"), "Очередь");
 		Button mini = PillButton("⧉", MusicHub.ToggleMini, "Мини-плеер (Ctrl+M)");
 		Button full = PillButton("⛶", () => NowPlayingWindow.Toggle(idle: false), "Полный экран (Ctrl+Alt+F)");
@@ -336,6 +337,8 @@ internal sealed partial class MusicWindow
 			Effect = new DropShadowEffect { BlurRadius = 18.0, ShadowDepth = 2.0, Opacity = 0.35, Color = Colors.Black }
 		};
 		TextElement.SetForeground(box, MusicTheme.Fg);
+		Grid frame = new Grid();
+		frame.Children.Add(box);
 		Popup popup = new Popup
 		{
 			PlacementTarget = target,
@@ -345,8 +348,25 @@ internal sealed partial class MusicWindow
 			PopupAnimation = PopupAnimation.Fade,
 			VerticalOffset = -4.0,
 			HorizontalOffset = -width / 2.0 + 20.0,
-			Child = new Border { Padding = new Thickness(12.0), Child = box },
+			Child = new Border { Padding = new Thickness(12.0), Child = frame },
 			Tag = box
+		};
+		Button close = Btn("✕", () => popup.IsOpen = false, transparent: true, tip: "Закрыть (Esc)");
+		close.Width = 26.0;
+		close.Height = 26.0;
+		close.Padding = new Thickness(0.0);
+		close.FontSize = 11.0;
+		close.HorizontalAlignment = HorizontalAlignment.Right;
+		close.VerticalAlignment = VerticalAlignment.Top;
+		close.Margin = new Thickness(0.0, 7.0, 8.0, 0.0);
+		frame.Children.Add(close);
+		popup.PreviewKeyDown += (_, e) =>
+		{
+			if (e.Key == Key.Escape)
+			{
+				popup.IsOpen = false;
+				e.Handled = true;
+			}
 		};
 		popup.Closed += delegate
 		{
@@ -354,6 +374,21 @@ internal sealed partial class MusicWindow
 		};
 		_barGrid.Children.Add(popup);
 		return popup;
+	}
+
+	// Esc закрывает открытый попап панели (скорость, таймер, громкость, «добавить»).
+	private bool CloseOpenPopup()
+	{
+		bool closed = false;
+		foreach (Popup? p in new[] { _speedPopup, _sleepPopup, _volumePopup, _addPopup })
+		{
+			if (p != null && p.IsOpen)
+			{
+				p.IsOpen = false;
+				closed = true;
+			}
+		}
+		return closed;
 	}
 
 	// Клик по кнопке сначала закрывает попап (StaysOpen=false) — поэтому только что закрытый не открываем снова.
@@ -388,7 +423,7 @@ internal sealed partial class MusicWindow
 			Text = text,
 			FontSize = 15.0,
 			FontWeight = FontWeights.SemiBold,
-			Margin = new Thickness(0.0, 0.0, 0.0, 4.0),
+			Margin = new Thickness(0.0, 0.0, 28.0, 4.0),
 			TextTrimming = TextTrimming.CharacterEllipsis
 		};
 	}
@@ -466,7 +501,8 @@ internal sealed partial class MusicWindow
 		}
 		sp.Children.Add(times);
 		sp.Children.Add(MenuButton("⏹  После текущего трека", _player.SetSleepAfterTrack));
-		sp.Children.Add(MenuButton("✕  Выключить таймер", _player.CancelSleep));
+		_cancelSleepButton = MenuButton("⊘  Выключить таймер", _player.CancelSleep);
+		sp.Children.Add(_cancelSleepButton);
 		sp.Children.Add(new TextBlock { Text = "В конце музыка плавно затихает за 4 секунды.", Foreground = MusicTheme.Muted, FontSize = 11.0, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, 8.0, 0.0, 0.0) });
 		OnSleepChanged();
 		return sp;
@@ -621,6 +657,7 @@ internal sealed partial class MusicWindow
 		SetPlayGlyph(_player.IsLoading ? "…" : (_player.IsPlaying ? "⏸" : "▶"));
 		_shuffle.Foreground = _player.Shuffle ? MusicTheme.Accent : MusicTheme.Muted;
 		_shuffle.IsEnabled = !_player.IsWave;
+		_shuffle.ToolTip = _player.IsWave ? "В «Моей волне» перемешивание недоступно" : "Перемешивание";
 		_repeat.Content = _player.Queue.Repeat == RepeatMode.One ? "🔂" : "🔁";
 		_repeat.Foreground = _player.Queue.Repeat == RepeatMode.Off ? MusicTheme.Muted : MusicTheme.Accent;
 		_dislike.Visibility = _player.IsWave ? Visibility.Visible : Visibility.Collapsed;
@@ -675,6 +712,10 @@ internal sealed partial class MusicWindow
 		if (_sleepText != null)
 		{
 			_sleepText.Text = state;
+		}
+		if (_cancelSleepButton != null)
+		{
+			_cancelSleepButton.IsEnabled = at.HasValue || _player.SleepAfterTrack;
 		}
 	}
 

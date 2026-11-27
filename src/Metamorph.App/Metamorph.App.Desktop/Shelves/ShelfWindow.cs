@@ -122,7 +122,8 @@ internal sealed class ShelfWindow : Window
 
 	static ShelfWindow()
 	{
-		Loc.AddEnglish(("Открыть", "Open"), ("Показать в проводнике", "Show in Explorer"), ("Открыть папку", "Open folder"), ("Разложить рабочий стол по правилу", "Tidy desktop by rule"), ("Свернуть", "Collapse"), ("Развернуть", "Expand"), ("Перетащите сюда файлы", "Drop files here"), ("Папка не найдена", "Folder not found"), ("Полка", "Shelf"));
+		Loc.AddEnglish(("Открыть", "Open"), ("Показать в проводнике", "Show in Explorer"), ("Открыть папку", "Open folder"), ("Разложить рабочий стол по правилу", "Tidy desktop by rule"), ("Свернуть", "Collapse"), ("Развернуть", "Expand"), ("Перетащите сюда файлы", "Drop files here"), ("Папка не найдена", "Folder not found"), ("Полка", "Shelf"), ("Показать в папке", "Show in folder"), ("Меню полки", "Shelf menu"),
+			("Перетащите, чтобы переместить · двойной клик — свернуть/развернуть · ПКМ — меню", "Drag to move · double-click to collapse/expand · right-click for menu"));
 	}
 
 	public ShelfWindow(ShelvesController owner, ShelvesSettings all, ShelfSettings shelf, string key, string folder, Palette palette)
@@ -186,9 +187,31 @@ internal sealed class ShelfWindow : Window
 			LastChildFill = true,
 			Margin = new Thickness(12.0, 0.0, 10.0, 0.0)
 		};
+		// Кнопка «⋯» — то же меню, что и по ПКМ на заголовке (свернуть, открыть папку…).
+		Border more = new Border
+		{
+			Background = Brushes.Transparent,
+			Padding = new Thickness(6.0, 0.0, 2.0, 0.0),
+			Cursor = Cursors.Hand,
+			ToolTip = Loc.T("Меню полки"),
+			Child = new TextBlock
+			{
+				Text = "⋯",
+				Foreground = _muted,
+				FontSize = 13.0,
+				VerticalAlignment = VerticalAlignment.Center
+			}
+		};
+		more.MouseLeftButtonDown += delegate(object _, MouseButtonEventArgs e)
+		{
+			e.Handled = true;
+			ShowTitleMenu();
+		};
 		DockPanel.SetDock(_chevron, System.Windows.Controls.Dock.Left);
+		DockPanel.SetDock(more, System.Windows.Controls.Dock.Right);
 		DockPanel.SetDock(_count, System.Windows.Controls.Dock.Right);
 		header.Children.Add(_chevron);
+		header.Children.Add(more);
 		header.Children.Add(_count);
 		header.Children.Add(title);
 		Border titleBar = new Border
@@ -197,7 +220,8 @@ internal sealed class ShelfWindow : Window
 			Background = BrushFactory.Solid(palette.Foreground, 0.06),
 			CornerRadius = new CornerRadius(10.0, 10.0, 0.0, 0.0),
 			Child = header,
-			Cursor = Cursors.SizeAll
+			Cursor = Cursors.SizeAll,
+			ToolTip = Loc.T("Перетащите, чтобы переместить · двойной клик — свернуть/развернуть · ПКМ — меню")
 		};
 		titleBar.MouseLeftButtonDown += OnTitleDown;
 		titleBar.MouseRightButtonUp += delegate(object _, MouseButtonEventArgs e)
@@ -517,7 +541,7 @@ internal sealed class ShelfWindow : Window
 			ShowMenu(item, (Loc.T("Открыть"), delegate
 			{
 				Open(entry.Path);
-			}), (Loc.T("Показать в проводнике"), delegate
+			}), (Loc.T("Показать в папке"), delegate
 			{
 				Reveal(entry.Path);
 			}));

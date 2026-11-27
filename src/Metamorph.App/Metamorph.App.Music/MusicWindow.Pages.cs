@@ -92,7 +92,7 @@ internal sealed partial class MusicWindow
 		return sp;
 	}
 
-	private static void OpenOAuth()
+	private void OpenOAuth()
 	{
 		try
 		{
@@ -101,7 +101,7 @@ internal sealed partial class MusicWindow
 		catch (Exception ex)
 		{
 			Log.Warn("Музыка: не открыть браузер — " + ex.Message);
-			MessageBox.Show(YandexMusicClient.OAuthUrl, "Откройте адрес в браузере");
+			MessageBox.Show(this, YandexMusicClient.OAuthUrl, "Откройте адрес в браузере");
 		}
 	}
 
@@ -114,13 +114,13 @@ internal sealed partial class MusicWindow
 		YandexMusicClient? y = _player.Yandex;
 		MusicAccount? account = y?.Account;
 		sp.Children.Add(Para(y == null ? "Вход не выполнен." : (account == null ? "Вход выполнен." : account.DisplayName + " (" + account.Login + ")" + (account.HasPlus ? " · Яндекс Плюс" : " · без Плюса")), fg: true));
-		Button accountButton = y == null ? Btn("Войти", () => Navigate(Section.Login), accent: true) : Btn("Выйти из аккаунта", delegate
+		Button accountButton = y == null ? Btn("Войти", () => Navigate(Section.Login), accent: true) : Danger(Btn("Выйти из аккаунта", delegate
 		{
 			if (MessageBox.Show(this, "Выйти из Яндекс Музыки? Токен будет удалён с этого компьютера.", "Музыка", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_player.Logout();
 			}
-		});
+		}));
 		accountButton.HorizontalAlignment = HorizontalAlignment.Left;
 		accountButton.Padding = new Thickness(16.0, 8.0, 16.0, 8.0);
 		sp.Children.Add(accountButton);
@@ -454,14 +454,14 @@ internal sealed partial class MusicWindow
 			row.Children.Add(text);
 			sp.Children.Add(row);
 		}
-		Button reset = Btn("🗑  Сбросить статистику", delegate
+		Button reset = Danger(Btn("🗑  Сбросить статистику", delegate
 		{
 			if (MessageBox.Show(this, "Сбросить статистику прослушиваний? История треков останется.", "Музыка", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_player.ResetStats();
 				Refresh();
 			}
-		});
+		}));
 		reset.HorizontalAlignment = HorizontalAlignment.Left;
 		reset.Margin = new Thickness(0.0, 22.0, 0.0, 0.0);
 		sp.Children.Add(reset);

@@ -72,8 +72,16 @@ internal sealed class TrayIcon : IDisposable
 		contextMenuStrip?.Dispose();
 	}
 
+	// Меню трея сгруппировано: вверху главное, дальше подменю «Вид», «Музыка», «Инструменты»,
+	// внизу — откат и выход. Раньше это был один столбец примерно из 25 пунктов.
 	private ContextMenuStrip BuildMenu()
 	{
+		Loc.AddEnglish(
+			("Вид", "View"),
+			("Инструменты", "Tools"),
+			("Открыть плеер", "Open player"),
+			("Музыка на весь экран", "Music full screen"),
+			("Вернуть исходный вид Windows…", "Restore original Windows look…"));
 		ContextMenuStrip contextMenuStrip = new ContextMenuStrip();
 		_themesMenu = new ToolStripMenuItem(Loc.T("Темы"));
 		contextMenuStrip.Items.Add(Loc.T("Открыть Metamorph"), null, delegate
@@ -84,31 +92,41 @@ internal sealed class TrayIcon : IDisposable
 		{
 			_app.ShowLauncher();
 		});
-		contextMenuStrip.Items.Add(_themesMenu);
-		contextMenuStrip.Items.Add(Loc.T("Показать/скрыть панель"), null, delegate
-		{
-			_app.Session.ToggleBar();
-		});
-		contextMenuStrip.Items.Add(Loc.T("Показать/скрыть док"), null, delegate
-		{
-			_app.Session.ToggleDock();
-		});
-		contextMenuStrip.Items.Add(Loc.T("Показать остров"), null, delegate
-		{
-			_app.Session.SummonIsland();
-		});
-		_wallpaperMenu = new ToolStripMenuItem(Loc.T("Обои"));
-		contextMenuStrip.Items.Add(_wallpaperMenu);
-		_mascotItem = new ToolStripMenuItem(Loc.T("Мета-тян"), null, delegate
-		{
-			_app.ToggleMascot();
-		});
-		contextMenuStrip.Items.Add(_mascotItem);
 		contextMenuStrip.Items.Add(Loc.T("Спросить Мету…"), null, delegate
 		{
 			_app.ShowAssistant();
 		});
-		contextMenuStrip.Items.Add("🎵 " + Loc.T("Музыка"), null, delegate
+		contextMenuStrip.Items.Add(new ToolStripSeparator());
+		contextMenuStrip.Items.Add(_themesMenu);
+		_wallpaperMenu = new ToolStripMenuItem(Loc.T("Обои"));
+		contextMenuStrip.Items.Add(_wallpaperMenu);
+
+		ToolStripMenuItem view = new ToolStripMenuItem(Loc.T("Вид"));
+		view.DropDownItems.Add(Loc.T("Показать/скрыть панель"), null, delegate
+		{
+			_app.Session.ToggleBar();
+		});
+		view.DropDownItems.Add(Loc.T("Показать/скрыть док"), null, delegate
+		{
+			_app.Session.ToggleDock();
+		});
+		view.DropDownItems.Add(Loc.T("Показать остров"), null, delegate
+		{
+			_app.Session.SummonIsland();
+		});
+		_mascotItem = new ToolStripMenuItem(Loc.T("Мета-тян"), null, delegate
+		{
+			_app.ToggleMascot();
+		});
+		view.DropDownItems.Add(_mascotItem);
+		view.DropDownItems.Add("🧩 " + Loc.T("Редактировать рабочий стол"), null, delegate
+		{
+			_app.ToggleDesktopEdit();
+		});
+		contextMenuStrip.Items.Add(view);
+
+		ToolStripMenuItem music = new ToolStripMenuItem("🎵 " + Loc.T("Музыка"));
+		music.DropDownItems.Add(Loc.T("Открыть плеер"), null, delegate
 		{
 			MusicHub.Show();
 		});
@@ -116,47 +134,52 @@ internal sealed class TrayIcon : IDisposable
 		{
 			MusicHub.TogglePlay();
 		});
-		contextMenuStrip.Items.Add(_musicPlayItem);
-		contextMenuStrip.Items.Add("⧉ " + Loc.T("Мини-плеер"), null, delegate
+		music.DropDownItems.Add(_musicPlayItem);
+		music.DropDownItems.Add("⧉ " + Loc.T("Мини-плеер"), null, delegate
 		{
 			MusicHub.ToggleMini();
 		});
-		contextMenuStrip.Items.Add("⛶ " + Loc.T("Музыка на весь экран"), null, delegate
+		music.DropDownItems.Add("⛶ " + Loc.T("Музыка на весь экран"), null, delegate
 		{
 			NowPlayingWindow.Toggle(idle: false);
 		});
-		contextMenuStrip.Items.Add("⚡ " + Loc.T("Быстрое напоминание"), null, delegate
-		{
-			QuickReminderWindow.ShowSingle();
-		});
-		contextMenuStrip.Items.Add("🎙 " + Loc.T("Голосовая заметка"), null, delegate
-		{
-			Metamorph.App.Plus.VoiceNote.Start();
-		});
-		contextMenuStrip.Items.Add("🍅 " + Loc.T("Фокус (помодоро)"), null, delegate
-		{
-			Metamorph.App.Plus.FocusService.Toggle();
-		});
-		contextMenuStrip.Items.Add("📋 " + Loc.T("История буфера"), null, delegate
-		{
-			Metamorph.App.Plus.ClipboardWindow.ShowSingle();
-		});
-		contextMenuStrip.Items.Add("⏰ " + Loc.T("Напоминания…"), null, delegate
+		contextMenuStrip.Items.Add(music);
+
+		ToolStripMenuItem tools = new ToolStripMenuItem("⚡ " + Loc.T("Инструменты"));
+		tools.DropDownItems.Add("⏰ " + Loc.T("Напоминания…"), null, delegate
 		{
 			ReminderWindow.ShowSingle();
 		});
-		contextMenuStrip.Items.Add("🎮 " + Loc.T("Игры с Метой"), null, delegate
+		tools.DropDownItems.Add("⚡ " + Loc.T("Быстрое напоминание"), null, delegate
+		{
+			QuickReminderWindow.ShowSingle();
+		});
+		tools.DropDownItems.Add("🎙 " + Loc.T("Голосовая заметка"), null, delegate
+		{
+			Metamorph.App.Plus.VoiceNote.Start();
+		});
+		tools.DropDownItems.Add("🍅 " + Loc.T("Фокус (помодоро)"), null, delegate
+		{
+			Metamorph.App.Plus.FocusService.Toggle();
+		});
+		tools.DropDownItems.Add("📋 " + Loc.T("История буфера"), null, delegate
+		{
+			Metamorph.App.Plus.ClipboardWindow.ShowSingle();
+		});
+		tools.DropDownItems.Add("🎮 " + Loc.T("Игры с Метой"), null, delegate
 		{
 			GameHub.Show(_app);
 		});
-		contextMenuStrip.Items.Add("🧩 " + Loc.T("Редактировать рабочий стол"), null, delegate
-		{
-			_app.ToggleDesktopEdit();
-		});
+		contextMenuStrip.Items.Add(tools);
+
 		contextMenuStrip.Items.Add(new ToolStripSeparator());
-		contextMenuStrip.Items.Add(Loc.T("Вернуть исходный вид Windows"), null, async delegate
+		contextMenuStrip.Items.Add(Loc.T("Вернуть исходный вид Windows…"), null, async delegate
 		{
-			await _app.RestoreOriginalAsync();
+			// Как и кнопка в главном окне — сначала спрашиваем.
+			if (MessageBox.Show(Loc.T("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?"), Loc.T("Вернуть исходный вид"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+			{
+				await _app.RestoreOriginalAsync();
+			}
 		});
 		contextMenuStrip.Items.Add(Loc.T("Удалённая помощь (для ИИ)…"), null, delegate
 		{

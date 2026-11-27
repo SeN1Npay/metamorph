@@ -56,6 +56,11 @@ internal abstract class GamePage : Grid
 // Окно игр: без рамки, скруглённое, свой заголовок; страницы — хаб, раннер, тетрис, платформер.
 internal sealed class GameWindow : Window
 {
+	static GameWindow()
+	{
+		Loc.AddEnglish(("Двойной клик по заголовку — развернуть/восстановить", "Double-click the title to maximize/restore"));
+	}
+
 	private const double Radius = 18.0;
 
 	private readonly App _app;
@@ -81,6 +86,12 @@ internal sealed class GameWindow : Window
 		Height = 720.0;
 		MinWidth = 720.0;
 		MinHeight = 540.0;
+		// На маленьких экранах (1366×768 с панелью/доком) окно не должно выходить за рабочую область.
+		System.Windows.Rect work = SystemParameters.WorkArea;
+		Width = Math.Min(Width, Math.Max(480.0, work.Width - 20.0));
+		Height = Math.Min(Height, Math.Max(400.0, work.Height - 20.0));
+		MinWidth = Math.Min(MinWidth, Width);
+		MinHeight = Math.Min(MinHeight, Height);
 		WindowStyle = WindowStyle.None;
 		AllowsTransparency = true;
 		Background = Brushes.Transparent;
@@ -143,6 +154,7 @@ internal sealed class GameWindow : Window
 		_title.Foreground = GamePalette.Solid(pal.Fg);
 		_title.VerticalAlignment = VerticalAlignment.Center;
 		bar.Children.Add(_title);
+		_title.ToolTip = Loc.T("Двойной клик по заголовку — развернуть/восстановить");
 		bar.MouseLeftButtonDown += delegate(object _, MouseButtonEventArgs e)
 		{
 			if (e.ClickCount == 2)

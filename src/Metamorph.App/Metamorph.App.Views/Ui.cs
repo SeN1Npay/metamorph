@@ -8,6 +8,27 @@ namespace Metamorph.App.Views;
 
 internal static class Ui
 {
+	// Английские переводы строк, добавленных во вкладки поверх общего словаря (регистрируются один раз).
+	static Ui()
+	{
+		Loc.AddEnglish(
+			("Внешность", "Appearance"),
+			("🎮 Игры с Метой", "🎮 Games with Meta"),
+			("🧩 Редактировать рабочий стол (карточки)", "🧩 Edit desktop (cards)"),
+			("Отвязать владельца Telegram? Бот перестанет отвечать вам, пока вы не привяжете его заново кодом.", "Unlink the Telegram owner? The bot will stop answering you until you pair it again with a code."),
+			("Владелец Telegram отвязан", "Telegram owner unlinked"),
+			("Введите адрес галереи (index.json) или выберите файл кнопкой «Файл…».", "Enter the gallery address (index.json) or pick a file with \"File…\"."),
+			("Тема «{0}» уже сохранена. Перезаписать её?", "Theme \"{0}\" is already saved. Overwrite it?"),
+			("Да — перезаписать, Нет — сохранить копией, Отмена — ничего не делать.", "Yes — overwrite, No — save as a copy, Cancel — do nothing."),
+			("Идентификатор задаётся автоматически. Чтобы получить новую тему, нажмите «Сохранить как свою» → «Нет» (сохранить копией).", "The ID is assigned automatically. To get a new theme, click \"Save as my own\" → \"No\" (save as a copy)."),
+			("В редакторе есть несохранённые правки. Открыть импортированную тему и потерять их?", "The editor has unsaved changes. Open the imported theme and lose them?"),
+			("Убрать «{0}» из «Моих обоев»?", "Remove \"{0}\" from \"My wallpapers\"?"),
+			("Копия файла в библиотеке Metamorph будет удалена.", "The copy in the Metamorph library will be deleted."),
+			("Сам файл на диске останется.", "The original file on disk stays."),
+			("Не удалось открыть папку: ", "Could not open the folder: "),
+			("Не удалось показать в проводнике: ", "Could not show in Explorer: "));
+	}
+
 	public static Brush Res(string key)
 	{
 		return (Brush)Application.Current.FindResource(key);
@@ -100,6 +121,40 @@ internal static class Ui
 			Text = (text ?? ""),
 			Width = width,
 			HorizontalAlignment = (double.IsNaN(width) ? HorizontalAlignment.Stretch : HorizontalAlignment.Left)
+		};
+	}
+
+	// Подтверждение необратимого действия: «Да/Нет», по умолчанию «Нет». Владелец — окно, в котором лежит элемент.
+	// Текст передаётся уже локализованным (Loc.T/Loc.F на стороне вызывающего).
+	public static bool Confirm(DependencyObject? owner, string message)
+	{
+		Window? window = ((owner != null) ? Window.GetWindow(owner) : null);
+		MessageBoxResult result = ((window != null) ? System.Windows.MessageBox.Show(window, message, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) : System.Windows.MessageBox.Show(message, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No));
+		return result == MessageBoxResult.Yes;
+	}
+
+	// Сворачиваемый раздел: заголовок в стиле SectionHeader, цвета — из ресурсов окна (тема Expander по умолчанию — чёрный текст).
+	public static Expander Section(string header, UIElement content, bool expanded = false)
+	{
+		return new Expander
+		{
+			Header = Ui.Header(header),
+			Content = content,
+			IsExpanded = expanded,
+			Foreground = Res("TextBrush"),
+			Background = Brushes.Transparent,
+			BorderThickness = new Thickness(0.0),
+			Margin = new Thickness(0.0, 0.0, 0.0, 8.0)
+		};
+	}
+
+	// Подпись для CheckBox.Content с переносом длинного текста.
+	public static TextBlock WrapText(string text)
+	{
+		return new TextBlock
+		{
+			Text = Loc.T(text),
+			TextWrapping = TextWrapping.Wrap
 		};
 	}
 }

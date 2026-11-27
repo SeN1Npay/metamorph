@@ -169,6 +169,7 @@ public class MainWindow : Window, IComponentConnector
 	{
 		InitializeComponent();
 		_app = app;
+		FitToWorkArea();
 		Localizer.Apply(this);
 		GroupOptions();
 		TitleBar.Apply(this, "Metamorph");
@@ -206,6 +207,38 @@ public class MainWindow : Window, IComponentConnector
 		_loadingOptions = false;
 		LoadThemes();
 		UpdateActiveText();
+	}
+
+	// Окно 1180×760 не помещается на ноутбуках 1366×768 (рабочая область ≈ 728 px): нижняя строка кнопок
+	// уезжала под панель задач. Ужимаем размер (и минимум) под рабочую область экрана.
+	private void FitToWorkArea()
+	{
+		try
+		{
+			Rect work = SystemParameters.WorkArea;
+			double maxW = Math.Max(480.0, work.Width - 16.0);
+			double maxH = Math.Max(400.0, work.Height - 16.0);
+			if (MinWidth > maxW)
+			{
+				MinWidth = maxW;
+			}
+			if (MinHeight > maxH)
+			{
+				MinHeight = maxH;
+			}
+			if (Width > maxW)
+			{
+				Width = maxW;
+			}
+			if (Height > maxH)
+			{
+				Height = maxH;
+			}
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Окно: размер под экран", ex);
+		}
 	}
 
 	private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)

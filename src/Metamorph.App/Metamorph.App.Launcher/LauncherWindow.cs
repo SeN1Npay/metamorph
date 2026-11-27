@@ -42,6 +42,14 @@ internal sealed class LauncherWindow : Window
 
 	private readonly Border _root;
 
+	static LauncherWindow()
+	{
+		Loc.AddEnglish(("Открыть Metamorph", "Open Metamorph"),
+			("Выйти из системы? Несохранённые данные в программах могут быть потеряны.", "Sign out? Unsaved data in open apps may be lost."),
+			("Перезагрузить компьютер? Несохранённые данные в программах могут быть потеряны.", "Restart the computer? Unsaved data in open apps may be lost."),
+			("Выключить компьютер? Несохранённые данные в программах могут быть потеряны.", "Shut down the computer? Unsaved data in open apps may be lost."));
+	}
+
 	public LauncherWindow(App app)
 	{
 		_app = app;
@@ -166,7 +174,7 @@ internal sealed class LauncherWindow : Window
 				_app.ApplyThemeAsync(t);
 			});
 		}
-		yield return new LauncherItem(Loc.T("Metamorph: открыть"), Loc.T("Главное окно"), "◆", _app.ShowMainWindow);
+		yield return new LauncherItem(Loc.T("Открыть Metamorph"), Loc.T("Главное окно"), "◆", _app.ShowMainWindow);
 		yield return new LauncherItem(Loc.T("Metamorph: показать/скрыть панель"), "", "▭", _app.Session.ToggleBar);
 		yield return new LauncherItem(Loc.T("Metamorph: показать/скрыть док"), "", "▬", _app.Session.ToggleDock);
 		yield return new LauncherItem(Loc.T("Metamorph: следующая тема"), "", "⟳", _app.NextTheme);
@@ -174,10 +182,10 @@ internal sealed class LauncherWindow : Window
 		{
 			_app.SurpriseThemeAsync();
 		});
-		yield return new LauncherItem(Loc.T("Metamorph: вернуть исходный вид Windows"), "", "↺", delegate
+		yield return new LauncherItem(Loc.T("Metamorph: вернуть исходный вид Windows"), "", "↺", Confirmed("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?", "Вернуть исходный вид", delegate
 		{
 			_app.RestoreOriginalAsync();
-		});
+		}));
 		yield return new LauncherItem(Loc.T("Metamorph: собрать отчёт"), Loc.T("Диагностика"), "\ud83e\ude7a", delegate
 		{
 			try
@@ -192,9 +200,21 @@ internal sealed class LauncherWindow : Window
 		yield return new LauncherItem(Loc.T("Перезапустить Проводник"), "explorer.exe", "⟲", ExplorerService.Restart);
 		yield return new LauncherItem(Loc.T("Заблокировать"), Loc.T("Питание"), "\ud83d\udd12", PowerActions.Lock);
 		yield return new LauncherItem(Loc.T("Сон"), Loc.T("Питание"), "☾", PowerActions.Sleep);
-		yield return new LauncherItem(Loc.T("Выйти из системы"), Loc.T("Питание"), "⇥", PowerActions.SignOut);
-		yield return new LauncherItem(Loc.T("Перезагрузка"), Loc.T("Питание"), "⟳", PowerActions.Restart);
-		yield return new LauncherItem(Loc.T("Выключение"), Loc.T("Питание"), "⏻", PowerActions.Shutdown);
+		// Необратимые действия питания — только после подтверждения (Enter по неточному поиску не должен выключать ПК).
+		yield return new LauncherItem(Loc.T("Выйти из системы"), Loc.T("Питание"), "⇥", Confirmed("Выйти из системы? Несохранённые данные в программах могут быть потеряны.", "Выйти из системы", PowerActions.SignOut));
+		yield return new LauncherItem(Loc.T("Перезагрузка"), Loc.T("Питание"), "⟳", Confirmed("Перезагрузить компьютер? Несохранённые данные в программах могут быть потеряны.", "Перезагрузка", PowerActions.Restart));
+		yield return new LauncherItem(Loc.T("Выключение"), Loc.T("Питание"), "⏻", Confirmed("Выключить компьютер? Несохранённые данные в программах могут быть потеряны.", "Выключение", PowerActions.Shutdown));
+	}
+
+	private static Action Confirmed(string question, string title, Action action)
+	{
+		return delegate
+		{
+			if (MessageBox.Show(Loc.T(question), Loc.T(title), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+			{
+				action();
+			}
+		};
 	}
 
 	private static IEnumerable<LauncherItem> Apps()

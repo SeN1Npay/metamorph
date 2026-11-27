@@ -11,6 +11,7 @@ using System.Windows.Threading;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Music;
 using Metamorph.App.Reminders;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Reminders;
 
@@ -35,6 +36,15 @@ internal sealed class DesktopCard : Window
 	[DllImport("user32.dll")]
 	private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
+	static DesktopCard()
+	{
+		Loc.AddEnglish(("Metamorph — карточка", "Metamorph — card"), ("Открыть плеер", "Open player"), ("Предыдущий", "Previous"),
+			("Играть/Пауза", "Play/Pause"), ("Следующий", "Next"), ("Ничего не играет", "Nothing playing"),
+			("Нажмите на обложку, чтобы открыть плеер", "Click the cover to open the player"), ("☕ Перерыв ", "☕ Break "), ("🍅 Фокус ", "🍅 Focus "),
+			("✨  На сегодня всё свободно", "✨  Nothing planned for today"), ("Скрыть карточку", "Hide card"), ("Сбросить позицию", "Reset position"),
+			("Открыть Metamorph", "Open Metamorph"), ("Перетащите, чтобы переместить · ПКМ — меню", "Drag to move · right-click for menu"));
+	}
+
 	public static void Sync(bool on)
 	{
 		if (on && _instance == null)
@@ -52,7 +62,7 @@ internal sealed class DesktopCard : Window
 	private DesktopCard()
 	{
 		ReminderTheme.Apply(Resources);
-		Title = "Metamorph — карточка";
+		Title = Loc.T("Metamorph — карточка");
 		WindowStyle = WindowStyle.None;
 		AllowsTransparency = true;
 		Background = Brushes.Transparent;
@@ -112,7 +122,7 @@ internal sealed class DesktopCard : Window
 			Clip = CoverShapes.Get(CoverShape.Cookie, 72.0),
 			Child = _cover,
 			Cursor = Cursors.Hand,
-			ToolTip = "Открыть плеер"
+			ToolTip = Loc.T("Открыть плеер")
 		};
 		art.MouseLeftButtonUp += delegate
 		{
@@ -137,7 +147,7 @@ internal sealed class DesktopCard : Window
 		_track.Children.Add(_fill);
 		info.Children.Add(_track);
 		StackPanel controls = new StackPanel { Orientation = Orientation.Horizontal };
-		controls.Children.Add(Small("⏮", () => Music(p => p.PreviousAsync())));
+		controls.Children.Add(Small("⏮", () => Music(p => p.PreviousAsync()), "Предыдущий"));
 		_play.Text = "▶";
 		Button play = Small("", delegate
 		{
@@ -149,10 +159,10 @@ internal sealed class DesktopCard : Window
 			{
 				MusicHub.Show();
 			}
-		});
+		}, "Играть/Пауза");
 		play.Content = _play;
 		controls.Children.Add(play);
-		controls.Children.Add(Small("⏭", () => Music(p => p.NextAsync(userSkip: true))));
+		controls.Children.Add(Small("⏭", () => Music(p => p.NextAsync(userSkip: true)), "Следующий"));
 		info.Children.Add(controls);
 		Grid.SetColumn(info, 1);
 		now.Children.Add(info);
@@ -170,8 +180,22 @@ internal sealed class DesktopCard : Window
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.35),
 			BorderThickness = new Thickness(1.0),
 			Effect = new DropShadowEffect { BlurRadius = 18.0, ShadowDepth = 2.0, Opacity = 0.35, Color = Colors.Black },
-			Child = sp
+			Child = sp,
+			ToolTip = Loc.T("Перетащите, чтобы переместить · ПКМ — меню")
 		};
+		ContextMenu menu = new ContextMenu();
+		menu.Items.Add(MenuItemOf("Открыть Metamorph", delegate
+		{
+			App.Current.ShowMainWindow();
+		}));
+		menu.Items.Add(MenuItemOf("Сбросить позицию", ResetPosition));
+		menu.Items.Add(new Separator());
+		menu.Items.Add(MenuItemOf("Скрыть карточку", delegate
+		{
+			PlusService.Settings.DesktopCard = false;
+			PlusService.Save();
+		}));
+		card.ContextMenu = menu;
 		card.MouseLeftButtonDown += (_, e) =>
 		{
 			if (e.OriginalSource is Image)
@@ -192,9 +216,29 @@ internal sealed class DesktopCard : Window
 		return card;
 	}
 
-	private static Button Small(string text, Action click)
+	private static MenuItem MenuItemOf(string header, Action click)
 	{
-		Button b = ReminderTheme.Btn(text, click, transparent: true);
+		MenuItem item = new MenuItem { Header = Loc.T(header) };
+		item.Click += delegate
+		{
+			click();
+		};
+		return item;
+	}
+
+	private void ResetPosition()
+	{
+		PlusService.Settings.CardLeft = null;
+		PlusService.Settings.CardTop = null;
+		PlusService.Save();
+		Rect area = SystemParameters.WorkArea;
+		Left = area.Right - Width - 40.0;
+		Top = area.Top + 140.0;
+	}
+
+	private static Button Small(string text, Action click, string? tip = null)
+	{
+		Button b = ReminderTheme.Btn(text, click, transparent: true, tip: tip);
 		b.Padding = new Thickness(10.0, 2.0, 10.0, 2.0);
 		b.FontSize = 15.0;
 		return b;
@@ -217,8 +261,8 @@ internal sealed class DesktopCard : Window
 	private void Refresh()
 	{
 		MusicTrack? track = MusicHub.IsStarted ? MusicHub.Player.Current : null;
-		_title.Text = track?.FullTitle ?? "Ничего не играет";
-		_artist.Text = track?.ArtistText ?? "Нажмите на обложку, чтобы открыть плеер";
+		_title.Text = track?.FullTitle ?? Loc.T("Ничего не играет");
+		_artist.Text = track?.ArtistText ?? Loc.T("Нажмите на обложку, чтобы открыть плеер");
 		if ((track?.Key ?? "") != _key)
 		{
 			_key = track?.Key ?? "";
@@ -231,7 +275,7 @@ internal sealed class DesktopCard : Window
 		_agenda.Children.Clear();
 		if (FocusService.Running)
 		{
-			_agenda.Children.Add(Line((FocusService.InBreak ? "☕ Перерыв " : "🍅 Фокус ") + FocusPlan.Clock(FocusService.Left), ReminderTheme.Accent));
+			_agenda.Children.Add(Line((FocusService.InBreak ? Loc.T("☕ Перерыв ") : Loc.T("🍅 Фокус ")) + FocusPlan.Clock(FocusService.Left), ReminderTheme.Accent));
 		}
 		foreach (Reminder r in ReminderService.Upcoming.Take(3))
 		{
@@ -245,7 +289,7 @@ internal sealed class DesktopCard : Window
 		}
 		if (_agenda.Children.Count == 0)
 		{
-			_agenda.Children.Add(Line("✨  На сегодня всё свободно", ReminderTheme.Muted));
+			_agenda.Children.Add(Line(Loc.T("✨  На сегодня всё свободно"), ReminderTheme.Muted));
 		}
 	}
 

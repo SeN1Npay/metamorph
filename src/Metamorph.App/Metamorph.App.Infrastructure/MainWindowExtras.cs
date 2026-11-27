@@ -10,7 +10,7 @@ using Metamorph.Core.Services;
 
 namespace Metamorph.App.Infrastructure;
 
-// Добавляет в главное окно вкладки «🎵 Музыка» и «⏰ Напоминания» и кнопки в нижнюю строку,
+// Добавляет в главное окно вкладки «🎵 Музыка», «⏰ Напоминания» и «✅ Задачи» и наводит порядок во вкладках,
 // не трогая разметку MainWindow (окно достраивается при каждом открытии).
 internal static class MainWindowExtras
 {
@@ -57,6 +57,7 @@ internal static class MainWindowExtras
 		try
 		{
 			TabControl tabs = main.Tabs;
+			TabItem? themesTab = tabs.Items.Count > 0 ? tabs.Items[0] as TabItem : null;
 			TabItem reminders = new TabItem
 			{
 				Header = "⏰ " + Loc.T("Напоминания"),
@@ -70,15 +71,23 @@ internal static class MainWindowExtras
 			{
 				tabs.SelectedItem = reminders;
 			});
-			int at = Math.Min(1, tabs.Items.Count);
-			tabs.Items.Insert(at, music);
-			tabs.Items.Insert(at + 1, reminders);
-			tabs.Items.Insert(at + 2, new TabItem
+			TabItem tasks = new TabItem
 			{
 				Header = "✅ " + Loc.T("Задачи"),
 				Content = new Metamorph.App.Plus.TasksPanel()
-			});
-			AddFooterButtons(main, tabs, music, reminders);
+			};
+			// Порядок вкладок: сначала оформление (Темы, Обои, Редактор, Галерея, Мета-тян),
+			// потом «полезное» (Музыка, Напоминания, Задачи) и в самом конце — Настройки.
+			if (main.GalleryTab != null && main.EditorTab != null && tabs.Items.Contains(main.GalleryTab) && tabs.Items.Contains(main.EditorTab))
+			{
+				tabs.Items.Remove(main.GalleryTab);
+				tabs.Items.Insert(tabs.Items.IndexOf(main.EditorTab) + 1, main.GalleryTab);
+			}
+			int at = main.SettingsTab != null && tabs.Items.Contains(main.SettingsTab) ? tabs.Items.IndexOf(main.SettingsTab) : tabs.Items.Count;
+			tabs.Items.Insert(at, music);
+			tabs.Items.Insert(at + 1, reminders);
+			tabs.Items.Insert(at + 2, tasks);
+			ScopeThemeButtons(main, tabs, themesTab);
 		}
 		catch (Exception ex)
 		{
@@ -86,20 +95,36 @@ internal static class MainWindowExtras
 		}
 	}
 
-	// Кнопки «🎵 Плеер» и «⏰ Напоминания» рядом с «Папка тем» в нижней строке окна.
-	private static void AddFooterButtons(MainWindow main, TabControl tabs, TabItem music, TabItem reminders)
+	// «Папка тем» и «Обновить список» нужны только на вкладке «Темы» — на остальных их прячем.
+	// (Раньше сюда же добавлялись кнопки «🎵 Плеер» и «⏰ Напоминания», дублировавшие вкладки, — убраны.)
+	private static void ScopeThemeButtons(MainWindow main, TabControl tabs, TabItem? themesTab)
 	{
-		Button? anchor = FindButton(main, Loc.T("Папка тем")) ?? FindButton(main, "Папка тем");
-		if (anchor?.Parent is not Panel panel)
+		if (themesTab == null)
 		{
 			return;
 		}
-		int index = panel.Children.IndexOf(anchor);
-		panel.Children.Insert(index, Copy(anchor, "⏰ " + Loc.T("Напоминания"), delegate
+		Button? folder = FindButton(main, Loc.T("Папка тем")) ?? FindButton(main, "Папка тем");
+		Button? reload = FindButton(main, Loc.T("Обновить список")) ?? FindButton(main, "Обновить список");
+		void Sync()
 		{
-			tabs.SelectedItem = reminders;
-		}));
-		panel.Children.Insert(index, Copy(anchor, "🎵 " + Loc.T("Плеер"), MusicHub.Show));
+			Visibility visibility = tabs.SelectedItem == themesTab ? Visibility.Visible : Visibility.Collapsed;
+			if (folder != null)
+			{
+				folder.Visibility = visibility;
+			}
+			if (reload != null)
+			{
+				reload.Visibility = visibility;
+			}
+		}
+		tabs.SelectionChanged += delegate(object sender, SelectionChangedEventArgs args)
+		{
+			if (ReferenceEquals(args.OriginalSource, tabs))
+			{
+				Sync();
+			}
+		};
+		Sync();
 	}
 
 	private static Button Copy(Button sample, string text, Action click)

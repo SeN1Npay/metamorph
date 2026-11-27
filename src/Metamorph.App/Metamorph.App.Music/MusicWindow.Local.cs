@@ -13,7 +13,7 @@ internal sealed partial class MusicWindow
 	{
 		string sub = LocalMusic.Folders.Count == 0 ? "Добавьте папку с MP3 / FLAC — играет и без входа в Яндекс" : string.Join(" · ", LocalMusic.Folders.Select(f => Path.GetFileName(f.TrimEnd('\\')) is { Length: > 0 } n ? n : f));
 		int token = BeginList("Музыка на компьютере", "💽", null, sub);
-		SetTracks(LocalMusic.Tracks, "Музыка на компьютере");
+		SetTracks(LocalMusic.Tracks, "Музыка на компьютере", refresh: false);
 		if (LocalMusic.Tracks.Count == 0)
 		{
 			_headerSub.Text = sub;
@@ -22,14 +22,14 @@ internal sealed partial class MusicWindow
 		if (LocalMusic.Folders.Count > 0)
 		{
 			_headerButtons.Children.Add(Btn("⟳  Обновить", RescanLocal, transparent: true, tip: "Заново просканировать папки"));
-			_headerButtons.Children.Add(Btn("✕  Убрать папки", delegate
+			_headerButtons.Children.Add(Danger(Btn("🗑  Убрать папки", delegate
 			{
-				if (MessageBox.Show("Убрать все папки из раздела? Файлы на диске не удаляются.", "Музыка", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+				if (MessageBox.Show(this, "Убрать все папки из раздела? Файлы на диске не удаляются.", "Музыка", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 				{
 					LocalMusic.ClearFolders();
 					ShowLocal();
 				}
-			}, transparent: true));
+			}, transparent: true)));
 		}
 		foreach (UIElement b in _headerButtons.Children)
 		{

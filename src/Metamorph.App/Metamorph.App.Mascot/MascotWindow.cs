@@ -27,6 +27,11 @@ namespace Metamorph.App.Mascot;
 
 internal sealed class MascotWindow : Window
 {
+	static MascotWindow()
+	{
+		Loc.AddEnglish(("Действия", "Actions"), ("Двойной клик", "Double-click"), ("Двойной клик — поговорить · ПКМ — меню", "Double-click to talk · right-click for menu"));
+	}
+
 	private const double BubbleSpace = 140.0;
 
 	private readonly App _app;
@@ -200,6 +205,8 @@ internal sealed class MascotWindow : Window
 			e.Handled = true;
 		};
 		_canvas.Cursor = Cursors.Hand;
+		_canvas.ToolTip = Loc.T("Двойной клик — поговорить · ПКМ — меню");
+		ToolTipService.SetInitialShowDelay(_canvas, 1200);
 		Brain.SpeechChanged += OnSpeech;
 		_timer.Tick += delegate
 		{
@@ -595,29 +602,34 @@ internal sealed class MascotWindow : Window
 			Placement = PlacementMode.MousePoint,
 			PlacementTarget = _canvas
 		};
-		Add(Loc.T("Поговорить…"), _app.ShowAssistant);
+		Add(Loc.T("Поговорить…"), _app.ShowAssistant).InputGestureText = Loc.T("Двойной клик");
 		menu.Items.Add(new Separator());
+		// Команды-анимации — в подменю «Действия», рядом с «Поиграем».
+		MenuItem actions = new MenuItem
+		{
+			Header = Loc.T("Действия")
+		};
 		Add(Loc.T("Помаши"), delegate
 		{
 			Brain.Command(MascotAction.Wave);
-		});
+		}, actions);
 		Add(Loc.T("Потанцуй"), delegate
 		{
 			Brain.Command(MascotAction.Dance);
-		});
+		}, actions);
 		Add(Loc.T("Подпрыгни"), delegate
 		{
 			Brain.Command(MascotAction.Jump);
-		});
+		}, actions);
 		Add(Loc.T("Посиди"), delegate
 		{
 			Brain.Command(MascotAction.Sit);
-		});
+		}, actions);
 		Add(Loc.T("Поспи"), delegate
 		{
 			Brain.Command(MascotAction.Sleep);
-		});
-		menu.Items.Add(new Separator());
+		}, actions);
+		menu.Items.Add(actions);
 		Metamorph.App.Games.GameHub.RegisterStrings();
 		MenuItem games = new MenuItem
 		{
@@ -654,7 +666,7 @@ internal sealed class MascotWindow : Window
 		Add(Loc.T("Настройки Мета-тян…"), _app.ShowMascotTab);
 		Add(Loc.T("Спрятать"), _app.ToggleMascot);
 		menu.IsOpen = true;
-		void Add(string text, Action action)
+		MenuItem Add(string text, Action action, MenuItem? parent = null)
 		{
 			Action action2 = action;
 			MenuItem menuItem = new MenuItem
@@ -672,7 +684,8 @@ internal sealed class MascotWindow : Window
 					Log.Error("Маскот: меню", ex);
 				}
 			};
-			menu.Items.Add(menuItem);
+			(parent?.Items ?? menu.Items).Add(menuItem);
+			return menuItem;
 		}
 	}
 

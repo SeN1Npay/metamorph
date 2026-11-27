@@ -15,6 +15,12 @@ namespace Metamorph.App.Desktop.Cards;
 // Стеклянные карточки на рабочем столе. API используется SessionController — сигнатуры не менять.
 internal sealed class CardsController : IDisposable
 {
+	static CardsController()
+	{
+		Loc.AddEnglish(("Удалить карточку", "Remove card"), ("Сбросить раскладку…", "Reset layout…"),
+			("Сбросить раскладку карточек? Все карточки вернутся к набору и положению по умолчанию.", "Reset the card layout? All cards return to the default set and positions."));
+	}
+
 	private readonly ThemeProfile _profile;
 
 	private readonly CardsSettings _settings;
@@ -315,6 +321,11 @@ internal sealed class CardsController : IDisposable
 			menu.PlacementTarget = target;
 			if (EditMode)
 			{
+				// «Готово» — первым пунктом; разрушительный «Сбросить раскладку» — в конце, после разделителя и с подтверждением.
+				MenuItem done = Item(Loc.T("Готово"), ExitEdit);
+				done.FontWeight = FontWeights.SemiBold;
+				menu.Items.Add(done);
+				menu.Items.Add(new Separator { Style = separatorStyle });
 				MenuItem add = new MenuItem
 				{
 					Header = Loc.T("Добавить карточку"),
@@ -331,14 +342,19 @@ internal sealed class CardsController : IDisposable
 				menu.Items.Add(add);
 				if (window != null)
 				{
-					menu.Items.Add(Item(Loc.T("Удалить"), delegate
+					menu.Items.Add(Item(Loc.T("Удалить карточку"), delegate
 					{
 						RemoveCard(window);
 					}));
 				}
 				menu.Items.Add(new Separator { Style = separatorStyle });
-				menu.Items.Add(Item(Loc.T("Сбросить раскладку"), ResetLayout));
-				menu.Items.Add(Item(Loc.T("Готово"), ExitEdit));
+				menu.Items.Add(Item(Loc.T("Сбросить раскладку…"), delegate
+				{
+					if (System.Windows.MessageBox.Show(Loc.T("Сбросить раскладку карточек? Все карточки вернутся к набору и положению по умолчанию."), Loc.T("Сбросить раскладку"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+					{
+						ResetLayout();
+					}
+				}));
 			}
 			else
 			{

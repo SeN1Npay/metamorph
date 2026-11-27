@@ -21,6 +21,8 @@ internal sealed class GalleryView : UserControl
 
 	private readonly TextBox _url;
 
+	private readonly Button _loadButton;
+
 	private readonly WrapPanel _list = new WrapPanel();
 
 	private readonly TextBlock _info = new TextBlock
@@ -53,7 +55,8 @@ internal sealed class GalleryView : UserControl
 			Orientation = Orientation.Horizontal,
 			Margin = new Thickness(8.0, 0.0, 0.0, 0.0)
 		};
-		stackPanel2.Children.Add(Ui.Button("Загрузить", Load, primary: true));
+		_loadButton = Ui.Button("Загрузить", Load, primary: true);
+		stackPanel2.Children.Add(_loadButton);
 		stackPanel2.Children.Add(Ui.Button("Файл…", Browse));
 		DockPanel.SetDock(stackPanel2, System.Windows.Controls.Dock.Right);
 		dockPanel.Children.Add(stackPanel2);
@@ -90,8 +93,16 @@ internal sealed class GalleryView : UserControl
 		string url = _url.Text.Trim();
 		if (url.Length == 0)
 		{
+			_info.Text = Loc.T("Введите адрес галереи (index.json) или выберите файл кнопкой «Файл…».");
+			Motion.Shake(_url);
+			_url.Focus();
 			return;
 		}
+		if (!_loadButton.IsEnabled)
+		{
+			return;
+		}
+		_loadButton.IsEnabled = false;
 		_list.Children.Clear();
 		_info.Text = Loc.T("Загружаю…");
 		try
@@ -114,6 +125,10 @@ internal sealed class GalleryView : UserControl
 		catch (Exception ex)
 		{
 			_info.Text = Loc.T("Не удалось загрузить галерею: ") + ex.Message;
+		}
+		finally
+		{
+			_loadButton.IsEnabled = true;
 		}
 	}
 

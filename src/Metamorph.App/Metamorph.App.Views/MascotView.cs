@@ -155,19 +155,31 @@ internal sealed class MascotView : UserControl
 		_status = status;
 		_llmInfo.Foreground = Ui.Res("SubTextBrush");
 		_tgOwner.Foreground = Ui.Res("SubTextBrush");
-		StackPanel stackPanel = new StackPanel
+		// Шапка (заголовок, подсказка, главные действия) и превью закреплены; настройки — в сворачиваемых разделах справа.
+		StackPanel top = new StackPanel();
+		top.Children.Add(Ui.Header("Мета-тян"));
+		top.Children.Add(Ui.Hint("Чиби-маскот на рабочем столе. Гуляет, спит, танцует под музыку, реагирует на темы. Её можно тащить и бросать мышью, клик — потыкать, клик по голове — погладить, двойной клик или Ctrl+Alt+A — чат, правый клик — меню."));
+		WrapPanel wrapPanel2 = new WrapPanel
 		{
-			Margin = new Thickness(0.0, 0.0, 10.0, 0.0)
+			Margin = new Thickness(0.0, 4.0, 0.0, 4.0)
 		};
-		stackPanel.Children.Add(Ui.Header("Мета-тян"));
-		stackPanel.Children.Add(Ui.Hint("Чиби-маскот на рабочем столе. Гуляет, спит, танцует под музыку, реагирует на темы. Её можно тащить и бросать мышью, клик — потыкать, клик по голове — погладить, двойной клик или Ctrl+Alt+A — чат, правый клик — меню."));
-		DockPanel dockPanel = new DockPanel
+		wrapPanel2.Children.Add(Ui.Button("Чат с Метой (Ctrl+Alt+A)", _app.ShowAssistant, primary: true));
+		wrapPanel2.Children.Add(Ui.Button("Позвать сюда", delegate
 		{
-			Margin = new Thickness(0.0, 6.0, 0.0, 6.0)
-		};
+			if (!_app.IsMascotVisible)
+			{
+				_app.ToggleMascot();
+			}
+			_app.MascotBrain?.Command(MascotAction.Wave);
+		}));
+		wrapPanel2.Children.Add(Ui.Button("🎮 Игры с Метой", delegate
+		{
+			global::Metamorph.App.Games.GameHub.Show(_app);
+		}));
+		top.Children.Add(wrapPanel2);
 		StackPanel stackPanel2 = new StackPanel
 		{
-			Margin = new Thickness(0.0, 0.0, 20.0, 0.0)
+			Margin = new Thickness(0.0, 6.0, 20.0, 0.0)
 		};
 		stackPanel2.Children.Add(new Border
 		{
@@ -206,8 +218,10 @@ internal sealed class MascotView : UserControl
 			wrapPanel.Children.Add(button);
 		}
 		stackPanel2.Children.Add(wrapPanel);
-		DockPanel.SetDock(stackPanel2, System.Windows.Controls.Dock.Left);
-		dockPanel.Children.Add(stackPanel2);
+		StackPanel stackPanel = new StackPanel
+		{
+			Margin = new Thickness(0.0, 0.0, 10.0, 0.0)
+		};
 		StackPanel stackPanel3 = new StackPanel
 		{
 			Children = 
@@ -235,42 +249,30 @@ internal sealed class MascotView : UserControl
 			array2[i].Margin = new Thickness(0.0, 0.0, 14.0, 0.0);
 		}
 		stackPanel3.Children.Add(stackPanel4);
-		stackPanel3.Children.Add(_walk);
-		stackPanel3.Children.Add(_dance);
-		stackPanel3.Children.Add(_speech);
-		stackPanel3.Children.Add(Ui.Row("Болтливость", _chatty, "0 — молчит, пока не спросят; 3 — болтушка.", 160.0));
-		stackPanel3.Children.Add(_sleep);
-		stackPanel3.Children.Add(_hideFs);
-		WrapPanel wrapPanel2 = new WrapPanel
-		{
-			Margin = new Thickness(0.0, 8.0, 0.0, 0.0)
-		};
-		wrapPanel2.Children.Add(Ui.Button("Чат с Метой (Ctrl+Alt+A)", _app.ShowAssistant, primary: true));
-		wrapPanel2.Children.Add(Ui.Button("Позвать сюда", delegate
-		{
-			if (!_app.IsMascotVisible)
-			{
-				_app.ToggleMascot();
-			}
-			_app.MascotBrain?.Command(MascotAction.Wave);
-		}));
-		stackPanel3.Children.Add(wrapPanel2);
-		dockPanel.Children.Add(stackPanel3);
-		stackPanel.Children.Add(dockPanel);
-		stackPanel.Children.Add(Ui.Header("Голос"));
-		stackPanel.Children.Add(Ui.Hint("Синтез речи Windows. Русские голоса (например, Irina) ставятся с языковым пакетом: Параметры → Время и язык → Речь."));
-		stackPanel.Children.Add(_speak);
-		stackPanel.Children.Add(Ui.Row("Голос", _voice));
-		stackPanel.Children.Add(Ui.Row("Высота", _pitch, "Чиби-голос — чуть выше обычного."));
-		stackPanel.Children.Add(Ui.Row("Скорость", _rate));
-		stackPanel.Children.Add(Ui.Button("Проверить голос", delegate
+		stackPanel.Children.Add(Ui.Section("Внешность", stackPanel3, expanded: true));
+		StackPanel behavior = new StackPanel();
+		behavior.Children.Add(_walk);
+		behavior.Children.Add(_dance);
+		behavior.Children.Add(_speech);
+		behavior.Children.Add(Ui.Row("Болтливость", _chatty, "0 — молчит, пока не спросят; 3 — болтушка.", 160.0));
+		behavior.Children.Add(_sleep);
+		behavior.Children.Add(_hideFs);
+		stackPanel.Children.Add(Ui.Section("Поведение", behavior));
+		StackPanel voice = new StackPanel();
+		voice.Children.Add(Ui.Hint("Синтез речи Windows. Русские голоса (например, Irina) ставятся с языковым пакетом: Параметры → Время и язык → Речь."));
+		voice.Children.Add(_speak);
+		voice.Children.Add(Ui.Row("Голос", _voice));
+		voice.Children.Add(Ui.Row("Высота", _pitch, "Чиби-голос — чуть выше обычного."));
+		voice.Children.Add(Ui.Row("Скорость", _rate));
+		voice.Children.Add(Ui.Button("Проверить голос", delegate
 		{
 			_app.Voice.SpeakAsync(Loc.F("Привет! Я {0}. Так звучит мой голос.", _app.Services.Settings.Current.Mascot.Name), _app.Services.Settings.Current.Assistant);
 		}));
-		stackPanel.Children.Add(_voiceInput);
-		stackPanel.Children.Add(Ui.Header("Языковая модель"));
-		stackPanel.Children.Add(Ui.Hint("Без модели Мета понимает простые команды. С моделью — разговаривает и сама решает, что сделать (сменить тему, обои, громкость, поставить таймер). Подходит любой OpenAI-совместимый API: Ollama и LM Studio работают локально и бесплатно, OpenRouter/OpenAI — по ключу."));
-		stackPanel.Children.Add(_llmOn);
+		voice.Children.Add(_voiceInput);
+		stackPanel.Children.Add(Ui.Section("Голос", voice));
+		StackPanel llm = new StackPanel();
+		llm.Children.Add(Ui.Hint("Без модели Мета понимает простые команды. С моделью — разговаривает и сама решает, что сделать (сменить тему, обои, громкость, поставить таймер). Подходит любой OpenAI-совместимый API: Ollama и LM Studio работают локально и бесплатно, OpenRouter/OpenAI — по ключу."));
+		llm.Children.Add(_llmOn);
 		WrapPanel wrapPanel3 = new WrapPanel
 		{
 			Margin = new Thickness(0.0, 4.0, 0.0, 4.0)
@@ -291,19 +293,20 @@ internal sealed class MascotView : UserControl
 		{
 			SetEndpoint("https://api.openai.com/v1", "gpt-4o-mini");
 		}));
-		stackPanel.Children.Add(Ui.Row("Готовые адреса", wrapPanel3));
-		stackPanel.Children.Add(Ui.Row("Адрес API", _endpoint));
-		stackPanel.Children.Add(Ui.Row("Модель", _model));
-		stackPanel.Children.Add(Ui.Row("Ключ API", _apiKey, "Хранится зашифрованным (DPAPI) только для вашей учётной записи Windows. Для локальных моделей не нужен."));
-		stackPanel.Children.Add(Ui.Row("Характер (дополнительно)", _persona, "Свои инструкции: как говорить, о чём помнить."));
-		stackPanel.Children.Add(Ui.Row("Креативность", _temperature));
-		stackPanel.Children.Add(Ui.Button("Проверить подключение", TestLlm));
-		stackPanel.Children.Add(_llmInfo);
-		stackPanel.Children.Add(Ui.Header("Telegram"));
-		stackPanel.Children.Add(Ui.Hint("Мета может отвечать вам в Telegram, пока компьютер включён. Создайте бота у @BotFather (команда /newbot), вставьте токен, нажмите «Привязать» и отправьте боту код — после этого он отвечает только вам."));
-		stackPanel.Children.Add(_tgOn);
-		stackPanel.Children.Add(Ui.Row("Токен бота", _token, "Хранится зашифрованным (DPAPI)."));
-		stackPanel.Children.Add(_tgCommands);
+		llm.Children.Add(Ui.Row("Готовые адреса", wrapPanel3));
+		llm.Children.Add(Ui.Row("Адрес API", _endpoint));
+		llm.Children.Add(Ui.Row("Модель", _model));
+		llm.Children.Add(Ui.Row("Ключ API", _apiKey, "Хранится зашифрованным (DPAPI) только для вашей учётной записи Windows. Для локальных моделей не нужен."));
+		llm.Children.Add(Ui.Row("Характер (дополнительно)", _persona, "Свои инструкции: как говорить, о чём помнить."));
+		llm.Children.Add(Ui.Row("Креативность", _temperature));
+		llm.Children.Add(Ui.Button("Проверить подключение", TestLlm));
+		llm.Children.Add(_llmInfo);
+		stackPanel.Children.Add(Ui.Section("Языковая модель", llm));
+		StackPanel telegram = new StackPanel();
+		telegram.Children.Add(Ui.Hint("Мета может отвечать вам в Telegram, пока компьютер включён. Создайте бота у @BotFather (команда /newbot), вставьте токен, нажмите «Привязать» и отправьте боту код — после этого он отвечает только вам."));
+		telegram.Children.Add(_tgOn);
+		telegram.Children.Add(Ui.Row("Токен бота", _token, "Хранится зашифрованным (DPAPI)."));
+		telegram.Children.Add(_tgCommands);
 		WrapPanel wrapPanel4 = new WrapPanel
 		{
 			Margin = new Thickness(0.0, 4.0, 0.0, 0.0)
@@ -311,17 +314,23 @@ internal sealed class MascotView : UserControl
 		wrapPanel4.Children.Add(Ui.Button("Сохранить токен", SaveToken, primary: true));
 		wrapPanel4.Children.Add(Ui.Button("Привязать", Pair));
 		wrapPanel4.Children.Add(Ui.Button("Отвязать", Unpair));
-		stackPanel.Children.Add(wrapPanel4);
-		stackPanel.Children.Add(_tgStatus);
-		stackPanel.Children.Add(_tgOwner);
-		stackPanel.Children.Add(_tgCode);
-		stackPanel.Children.Add(Ui.Header("Discord"));
-		stackPanel.Children.Add(Ui.Hint("Discord-бот — в следующей версии: те же ответы и команды через Gateway, привязка владельца кодом."));
-		base.Content = Ui.Card(new ScrollViewer
+		telegram.Children.Add(wrapPanel4);
+		telegram.Children.Add(_tgStatus);
+		telegram.Children.Add(_tgOwner);
+		telegram.Children.Add(_tgCode);
+		stackPanel.Children.Add(Ui.Section("Telegram", telegram));
+		DockPanel dockPanel = new DockPanel();
+		DockPanel.SetDock(top, System.Windows.Controls.Dock.Top);
+		dockPanel.Children.Add(top);
+		DockPanel.SetDock(stackPanel2, System.Windows.Controls.Dock.Left);
+		dockPanel.Children.Add(stackPanel2);
+		dockPanel.Children.Add(new ScrollViewer
 		{
 			Content = stackPanel,
-			VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+			VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		});
+		base.Content = Ui.Card(dockPanel);
 		CheckBox[] array3 = new CheckBox[12]
 		{
 			_enabled, _themeColors, _walk, _dance, _speech, _sleep, _hideFs, _speak, _voiceInput, _llmOn,
@@ -400,7 +409,7 @@ internal sealed class MascotView : UserControl
 	{
 		return new CheckBox
 		{
-			Content = Loc.T(text),
+			Content = Ui.WrapText(text),
 			Margin = new Thickness(0.0, 3.0, 0.0, 3.0)
 		};
 	}
@@ -624,12 +633,17 @@ internal sealed class MascotView : UserControl
 
 	private void Unpair()
 	{
+		if (!Ui.Confirm(this, Loc.T("Отвязать владельца Telegram? Бот перестанет отвечать вам, пока вы не привяжете его заново кодом.")))
+		{
+			return;
+		}
 		AppSettings appSettings = _app.Services.Settings.Load();
 		appSettings.Assistant.Telegram.OwnerId = null;
 		appSettings.Assistant.Telegram.OwnerName = null;
 		_app.Services.Settings.Save(appSettings);
 		_tgCode.Text = "";
 		UpdateTelegram();
+		_status(Loc.T("Владелец Telegram отвязан"), arg2: false);
 	}
 
 	private void UpdateTelegram()

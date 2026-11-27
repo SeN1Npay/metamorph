@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Reminders;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Reminders;
 
 namespace Metamorph.App.Plus;
@@ -18,10 +19,18 @@ internal sealed class FocusPill : Window
 	private readonly Grid _track = new Grid();
 	private readonly Border _card;
 
+	static FocusPill()
+	{
+		Loc.AddEnglish(("Фокус", "Focus"), ("Дальше (фокус ⇄ перерыв)", "Next (focus ⇄ break)"), ("Остановить фокус", "Stop focus"),
+			("Скрыть плашку (таймер продолжит работу)", "Hide the pill (the timer keeps running)"), ("Скрыть плашку", "Hide the pill"),
+			("Фокус «Помодоро» — ПКМ: скрыть плашку; настройки во вкладке «✅ Задачи»", "Pomodoro focus — right-click to hide; settings in the «✅ Tasks» tab"),
+			("☕ Перерыв · ", "☕ Break · "), ("🍅 Фокус · ", "🍅 Focus · "));
+	}
+
 	public FocusPill()
 	{
 		ReminderTheme.Apply(Resources);
-		Title = "Фокус";
+		Title = Loc.T("Фокус");
 		WindowStyle = WindowStyle.None;
 		AllowsTransparency = true;
 		Background = Brushes.Transparent;
@@ -38,6 +47,7 @@ internal sealed class FocusPill : Window
 		StackPanel row = new StackPanel { Orientation = Orientation.Horizontal };
 		row.Children.Add(_text);
 		row.Children.Add(Small("⏭", FocusService.Skip, "Дальше (фокус ⇄ перерыв)"));
+		row.Children.Add(Small("—", Close, "Скрыть плашку (таймер продолжит работу)"));
 		row.Children.Add(Small("✕", FocusService.Stop, "Остановить фокус"));
 		_track.Height = 3.0;
 		_track.Margin = new Thickness(2.0, 5.0, 2.0, 0.0);
@@ -61,8 +71,14 @@ internal sealed class FocusPill : Window
 			Opacity = 0.0,
 			RenderTransform = new TranslateTransform(0.0, -10.0),
 			Cursor = Cursors.Hand,
-			ToolTip = "Фокус «Помодоро» — настройки во вкладке «✅ Задачи»"
+			ToolTip = Loc.T("Фокус «Помодоро» — ПКМ: скрыть плашку; настройки во вкладке «✅ Задачи»")
 		};
+		ContextMenu menu = new ContextMenu();
+		menu.Items.Add(MenuItemOf("Скрыть плашку", Close));
+		menu.Items.Add(MenuItemOf("Дальше (фокус ⇄ перерыв)", FocusService.Skip));
+		menu.Items.Add(new Separator());
+		menu.Items.Add(MenuItemOf("Остановить фокус", FocusService.Stop));
+		_card.ContextMenu = menu;
 		Content = _card;
 		SizeChanged += delegate
 		{
@@ -83,6 +99,16 @@ internal sealed class FocusPill : Window
 		return b;
 	}
 
+	private static MenuItem MenuItemOf(string header, Action click)
+	{
+		MenuItem item = new MenuItem { Header = Loc.T(header) };
+		item.Click += delegate
+		{
+			click();
+		};
+		return item;
+	}
+
 	private void Place()
 	{
 		Rect area = SystemParameters.WorkArea;
@@ -92,7 +118,7 @@ internal sealed class FocusPill : Window
 
 	public void Update()
 	{
-		_text.Text = (FocusService.InBreak ? "☕ Перерыв · " : "🍅 Фокус · ") + FocusPlan.Clock(FocusService.Left);
+		_text.Text = (FocusService.InBreak ? Loc.T("☕ Перерыв · ") : Loc.T("🍅 Фокус · ")) + FocusPlan.Clock(FocusService.Left);
 		_fill.Background = FocusService.InBreak ? ReminderTheme.Alpha(ReminderTheme.Fg, 0.6) : ReminderTheme.Accent;
 		_fill.Width = Math.Max(0.0, _track.ActualWidth * FocusService.Progress);
 	}

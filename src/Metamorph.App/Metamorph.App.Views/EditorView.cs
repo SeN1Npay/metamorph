@@ -56,6 +56,8 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 
 	private bool _builtIn;
 
+	private System.Windows.Controls.Button? _saveButton;
+
 	private static readonly (string Title, Func<ThemeProfile, object> Get)[] Sections = new(string, Func<ThemeProfile, object>)[13]
 	{
 		("Общее", (ThemeProfile p) => p),
@@ -242,13 +244,22 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		{
 			Margin = new Thickness(0.0, 0.0, 0.0, 10.0)
 		};
+		// Главные действия — первыми, служебные (палитра, импорт/экспорт) — после разделителя.
+		wrapPanel.Children.Add(Ui.Button("Применить", Apply, primary: true));
+		_saveButton = Ui.Button("Сохранить как свою", Save);
+		wrapPanel.Children.Add(_saveButton);
+		wrapPanel.Children.Add(new Border
+		{
+			Width = 1.0,
+			Height = 24.0,
+			Margin = new Thickness(4.0, 0.0, 12.0, 8.0),
+			Background = Ui.Res("BorderBrush")
+		});
 		wrapPanel.Children.Add(Ui.Button("Палитра из картинки…", PaletteFromImage));
 		wrapPanel.Children.Add(Ui.Button("Импорт base16…", ImportBase16));
 		wrapPanel.Children.Add(Ui.Button("Экспорт base16…", ExportBase16));
 		wrapPanel.Children.Add(Ui.Button("Импорт .mmtheme…", ImportPackage));
 		wrapPanel.Children.Add(Ui.Button("Экспорт .mmtheme…", ExportPackage));
-		wrapPanel.Children.Add(Ui.Button("Сохранить как свою", Save));
-		wrapPanel.Children.Add(Ui.Button("Применить", Apply, primary: true));
 		DockPanel dockPanel = new DockPanel();
 		DockPanel.SetDock(_title, System.Windows.Controls.Dock.Top);
 		dockPanel.Children.Add(_title);
@@ -281,6 +292,7 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		_profile.SourcePath = _sourcePath;
 		_profile.IsBuiltIn = _builtIn;
 		Dirty = false;
+		MarkSave(dirty: false);
 		ShowSection();
 	}
 
@@ -288,6 +300,16 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 	{
 		Dirty = true;
 		_title.Text = _profile.Name + " *";
+		MarkSave(dirty: true);
+	}
+
+	// Несохранённые правки — кнопка «Сохранить как свою» выделяется жирным.
+	private void MarkSave(bool dirty)
+	{
+		if (_saveButton != null)
+		{
+			_saveButton.FontWeight = (dirty ? FontWeights.Bold : FontWeights.Normal);
+		}
 	}
 
 	private void ShowSection()
@@ -560,6 +582,13 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		PropertyInfo p2 = p;
 		object target2 = target;
 		System.Windows.Controls.TextBox box = Ui.TextBox((string)p2.GetValue(target2));
+		if (p2.Name == "Id" && target2 is ThemeProfile)
+		{
+			// Идентификатор задаёт имя файла темы: правка вручную ломала связь с сохранённой темой.
+			box.IsReadOnly = true;
+			box.Opacity = 0.7;
+			box.ToolTip = Loc.T("Идентификатор задаётся автоматически. Чтобы получить новую тему, нажмите «Сохранить как свою» → «Нет» (сохранить копией).");
+		}
 		DockPanel dockPanel = new DockPanel();
 		Border swatch;
 		if (IsColor(target2, p2.Name))
@@ -780,12 +809,29 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		{
 			return;
 		}
+		bool asCopy = _builtIn || string.IsNullOrWhiteSpace(_profile.Id);
+		if (!asCopy && _sourcePath != null && File.Exists(_sourcePath))
+		{
+			// Перезапись существующей пользовательской темы: Да — перезаписать, Нет — сохранить копией, Отмена — ничего.
+			System.Windows.Window? owner = System.Windows.Window.GetWindow(this);
+			string message = Loc.F("Тема «{0}» уже сохранена. Перезаписать её?", _profile.Name) + "\n\n" + Loc.T("Да — перезаписать, Нет — сохранить копией, Отмена — ничего не делать.");
+			MessageBoxResult answer = ((owner != null) ? System.Windows.MessageBox.Show(owner, message, "Metamorph", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) : System.Windows.MessageBox.Show(message, "Metamorph", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel));
+			if (answer == MessageBoxResult.Cancel || answer == MessageBoxResult.None)
+			{
+				return;
+			}
+			asCopy = answer == MessageBoxResult.No;
+		}
 		try
 		{
 			ThemeProfile themeProfile;
-			if (_builtIn || string.IsNullOrWhiteSpace(_profile.Id))
+			if (asCopy)
 			{
 				themeProfile = _app.Services.Profiles.CreateCopy(_profile, _profile.Name);
+				// Дальнейшие сохранения должны идти в эту копию (её Id и пути), а не в исходный файл.
+				_profile = ThemeJson.Clone(themeProfile);
+				_profile.SourcePath = themeProfile.SourcePath;
+				_profile.IsBuiltIn = false;
 			}
 			else
 			{
@@ -795,6 +841,11 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 			_builtIn = false;
 			_sourcePath = themeProfile.SourcePath;
 			Dirty = false;
+			MarkSave(dirty: false);
+			if (asCopy)
+			{
+				ShowSection();
+			}
 			_title.Text = themeProfile.Name;
 			_reloadThemes(themeProfile.Id);
 			_status(Loc.F("Тема сохранена: {0}", themeProfile.SourcePath), arg2: false);
@@ -933,6 +984,10 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		};
 		if (openFileDialog.ShowDialog().GetValueOrDefault())
 		{
+			if (Dirty && !Ui.Confirm(this, Loc.T("В редакторе есть несохранённые правки. Открыть импортированную тему и потерять их?")))
+			{
+				return;
+			}
 			ThemeProfile themeProfile = _app.ImportThemeFile(openFileDialog.FileName, askToApply: false);
 			if (themeProfile != null)
 			{

@@ -12,6 +12,8 @@ using System.Windows.Threading;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Music;
 using Metamorph.App.Reminders;
+using Metamorph.App.Views;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Reminders;
 
 namespace Metamorph.App.Plus;
@@ -35,13 +37,61 @@ internal sealed class TasksPanel : Border
 	private readonly Random _rnd = new Random();
 	private int _noteCount = -1;
 	private bool _showDone;
+	private static bool _locReady;
+
+	// Английские подписи вкладки — регистрируются один раз при первом создании панели.
+	private static void EnsureLoc()
+	{
+		if (_locReady)
+		{
+			return;
+		}
+		_locReady = true;
+		Loc.AddEnglish(
+			("▶  Начать фокус", "▶  Start focus"),
+			("■  Остановить", "■  Stop"),
+			("⏭  Дальше", "⏭  Next"),
+			("Фокус ⇄ перерыв сразу", "Switch focus ⇄ break now"),
+			("Фокус", "Focus"),
+			("Перерыв", "Break"),
+			("{0} мин", "{0} min"),
+			("🎵  Включать музыку в фокусе («Моя волна» или текущая очередь)", "🎵  Play music during focus (\"My Wave\" or the current queue)"),
+			("⏸  Ставить музыку на паузу в перерыве", "⏸  Pause music during breaks"),
+			("Ctrl+Alt+P — включить/выключить из любой программы · «Мета, фокус на 45 минут»", "Ctrl+Alt+P — toggle from any app · \"Meta, focus for 45 minutes\""),
+			("🍅  Фокус «Помодоро + музыка»", "🍅  Focus: Pomodoro + music"),
+			("Готовы? Музыка включится сама 🎧", "Ready? Music will start by itself 🎧"),
+			("☕ Перерыв — разомнись", "☕ Break — stretch a bit"),
+			("🍅 Фокус — не отвлекайся", "🍅 Focus — stay on task"),
+			("Сегодня: {0} 🍅 · всего в фокусе: {1} ч", "Today: {0} 🍅 · total focus: {1} h"),
+			("✅  Задачи", "✅  Tasks"),
+			("＋  Добавить", "＋  Add"),
+			("→ «{0}» · срок {1} (напомню)", "→ \"{0}\" · due {1} (I'll remind you)"),
+			("Можно со сроком: «сдать отчёт завтра в 10», «купить хлеб через час». Или скажите Мете: «добавь задачу …»", "You can add a due time: \"send the report tomorrow at 10\", \"buy bread in an hour\". Or tell Meta: \"add a task …\""),
+			("Пока пусто — добавьте первую задачу ✨", "Nothing here yet — add your first task ✨"),
+			("Выполнено ({0})", "Done ({0})"),
+			("Очистить", "Clear"),
+			("Удалить выполненные задачи ({0})? Это действие нельзя отменить.", "Delete completed tasks ({0})? This cannot be undone."),
+			("⚠ просрочено · ", "⚠ overdue · "),
+			("Важное — наверх", "Important — to the top"),
+			("Удалить", "Delete"),
+			("Удалить задачу «{0}»?", "Delete task \"{0}\"?"),
+			("Новая заметка этого цвета", "New note in this color"),
+			("📝  Заметки", "📝  Notes"),
+			("＋  Новая заметка", "＋  New note"),
+			("🎙  Голосом", "🎙  By voice"),
+			("Голосовая заметка (Ctrl+Alt+N). Со сроком — станет задачей", "Voice note (Ctrl+Alt+N). With a due time it becomes a task"),
+			("Или скажите Мете: «запиши код от домофона 1234»", "Or tell Meta: \"note the intercom code 1234\""),
+			("Закрепить сверху", "Pin to top"),
+			("Удалить заметку? Её текст будет потерян.", "Delete this note? Its text will be lost."));
+	}
 
 	public TasksPanel()
 	{
+		EnsureLoc();
 		ReminderTheme.Apply(Resources);
 		Background = Brushes.Transparent;
 		TextElement.SetForeground(this, ReminderTheme.Fg);
-		_start = ReminderTheme.Btn("▶  Начать фокус", FocusService.Toggle, accent: true);
+		_start = ReminderTheme.Btn(Loc.T("▶  Начать фокус"), FocusService.Toggle, accent: true);
 		Grid grid = new Grid { Margin = new Thickness(18.0, 14.0, 18.0, 14.0) };
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3.0, GridUnitType.Star) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22.0) });
@@ -76,7 +126,7 @@ internal sealed class TasksPanel : Border
 
 	private static TextBlock Header(string text)
 	{
-		return new TextBlock { Text = text, FontSize = 17.0, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0.0, 0.0, 0.0, 2.0) };
+		return new TextBlock { Text = Loc.T(text), FontSize = 17.0, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0.0, 0.0, 0.0, 2.0) };
 	}
 
 	private static UIElement Wave()
@@ -138,7 +188,7 @@ internal sealed class TasksPanel : Border
 		_start.Padding = new Thickness(16.0, 8.0, 16.0, 8.0);
 		_start.Margin = new Thickness(0.0, 0.0, 8.0, 8.0);
 		buttons.Children.Add(_start);
-		Button skip = ReminderTheme.Btn("⏭  Дальше", FocusService.Skip, tip: "Фокус ⇄ перерыв сразу");
+		Button skip = ReminderTheme.Btn(Loc.T("⏭  Дальше"), FocusService.Skip, tip: Loc.T("Фокус ⇄ перерыв сразу"));
 		skip.Padding = new Thickness(14.0, 8.0, 14.0, 8.0);
 		skip.Margin = new Thickness(0.0, 0.0, 8.0, 8.0);
 		buttons.Children.Add(skip);
@@ -147,18 +197,18 @@ internal sealed class TasksPanel : Border
 		sp.Children.Add(buttons);
 		sp.Children.Add(Check("🎵  Включать музыку в фокусе («Моя волна» или текущая очередь)", data.FocusMusic, v => data.FocusMusic = v));
 		sp.Children.Add(Check("⏸  Ставить музыку на паузу в перерыве", data.FocusPauseMusicOnBreak, v => data.FocusPauseMusicOnBreak = v));
-		sp.Children.Add(new TextBlock { Text = "Ctrl+Alt+P — включить/выключить из любой программы · «Мета, фокус на 45 минут»", Foreground = ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(0.0, 6.0, 0.0, 0.0), TextWrapping = TextWrapping.Wrap });
+		sp.Children.Add(new TextBlock { Text = Loc.T("Ctrl+Alt+P — включить/выключить из любой программы · «Мета, фокус на 45 минут»"), Foreground = ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(0.0, 6.0, 0.0, 0.0), TextWrapping = TextWrapping.Wrap });
 		return Card(sp);
 	}
 
 	private static UIElement Pick(string label, int[] values, int current, Action<int> apply)
 	{
 		StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4.0, 0.0, 10.0, 8.0) };
-		row.Children.Add(new TextBlock { Text = label + ":", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 6.0, 0.0) });
+		row.Children.Add(new TextBlock { Text = Loc.T(label) + ":", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 6.0, 0.0) });
 		ComboBox combo = new ComboBox { Width = 88.0 };
 		foreach (int v in values)
 		{
-			combo.Items.Add(v + " мин");
+			combo.Items.Add(Loc.F("{0} мин", v));
 		}
 		combo.SelectedIndex = Math.Max(0, Array.IndexOf(values, current));
 		combo.SelectionChanged += delegate
@@ -175,7 +225,7 @@ internal sealed class TasksPanel : Border
 
 	private static CheckBox Check(string text, bool value, Action<bool> apply)
 	{
-		CheckBox box = new CheckBox { Content = text, IsChecked = value, Foreground = ReminderTheme.Fg, Margin = new Thickness(0.0, 3.0, 0.0, 3.0) };
+		CheckBox box = new CheckBox { Content = new TextBlock { Text = Loc.T(text), TextWrapping = TextWrapping.Wrap }, IsChecked = value, Foreground = ReminderTheme.Fg, Margin = new Thickness(0.0, 3.0, 0.0, 3.0) };
 		box.Click += delegate
 		{
 			apply(box.IsChecked == true);
@@ -189,9 +239,9 @@ internal sealed class TasksPanel : Border
 	{
 		ProductivityData data = Productivity.Data;
 		_clock.Text = FocusPlan.Clock(FocusService.Left);
-		_state.Text = !FocusService.Running ? "Готовы? Музыка включится сама 🎧" : (FocusService.InBreak ? "☕ Перерыв — разомнись" : "🍅 Фокус — не отвлекайся");
-		_stats.Text = "Сегодня: " + (data.FocusDay.Date == DateTime.Today ? data.FocusSessionsToday : 0) + " 🍅 · всего в фокусе: " + Math.Round(data.FocusTotalMinutes / 60.0, 1) + " ч";
-		_start.Content = FocusService.Running ? "■  Остановить" : "▶  Начать фокус";
+		_state.Text = !FocusService.Running ? Loc.T("Готовы? Музыка включится сама 🎧") : (FocusService.InBreak ? Loc.T("☕ Перерыв — разомнись") : Loc.T("🍅 Фокус — не отвлекайся"));
+		_stats.Text = Loc.F("Сегодня: {0} 🍅 · всего в фокусе: {1} ч", data.FocusDay.Date == DateTime.Today ? data.FocusSessionsToday : 0, Math.Round(data.FocusTotalMinutes / 60.0, 1));
+		_start.Content = FocusService.Running ? Loc.T("■  Остановить") : Loc.T("▶  Начать фокус");
 		_fill.Background = FocusService.InBreak ? ReminderTheme.Alpha(ReminderTheme.Fg, 0.55) : ReminderTheme.Accent;
 		_fill.Width = Math.Max(0.0, _track.ActualWidth * FocusService.Progress);
 	}
@@ -225,7 +275,7 @@ internal sealed class TasksPanel : Border
 			Hint();
 		};
 		input.Children.Add(_input);
-		Button add = ReminderTheme.Btn("＋  Добавить", Add, accent: true);
+		Button add = ReminderTheme.Btn(Loc.T("＋  Добавить"), Add, accent: true);
 		add.Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
 		add.Padding = new Thickness(14.0, 6.0, 14.0, 6.0);
 		Grid.SetColumn(add, 1);
@@ -246,12 +296,12 @@ internal sealed class TasksPanel : Border
 		if (text.Length > 0 && ReminderLogic.TryParseFree(text, DateTime.Now, out DateTime due, out string title) && title.Length > 0)
 		{
 			_hint.Foreground = ReminderTheme.Accent;
-			_hint.Text = "→ «" + title + "» · срок " + ReminderLogic.Describe(due, DateTime.Now) + " (напомню)";
+			_hint.Text = Loc.F("→ «{0}» · срок {1} (напомню)", title, ReminderLogic.Describe(due, DateTime.Now));
 		}
 		else
 		{
 			_hint.Foreground = ReminderTheme.Muted;
-			_hint.Text = "Можно со сроком: «сдать отчёт завтра в 10», «купить хлеб через час». Или скажите Мете: «добавь задачу …»";
+			_hint.Text = Loc.T("Можно со сроком: «сдать отчёт завтра в 10», «купить хлеб через час». Или скажите Мете: «добавь задачу …»");
 		}
 	}
 
@@ -286,7 +336,7 @@ internal sealed class TasksPanel : Border
 		List<TaskItem> done = all.Where(t => t.Done).OrderByDescending(t => t.DoneAt).ToList();
 		if (open.Count == 0)
 		{
-			_tasks.Children.Add(new TextBlock { Text = "Пока пусто — добавьте первую задачу ✨", Foreground = ReminderTheme.Muted, Margin = new Thickness(2.0, 4.0, 0.0, 6.0) });
+			_tasks.Children.Add(new TextBlock { Text = Loc.T("Пока пусто — добавьте первую задачу ✨"), Foreground = ReminderTheme.Muted, Margin = new Thickness(2.0, 4.0, 0.0, 6.0) });
 		}
 		foreach (TaskItem task in open)
 		{
@@ -297,12 +347,19 @@ internal sealed class TasksPanel : Border
 			return;
 		}
 		StackPanel footer = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0.0, 10.0, 0.0, 4.0) };
-		footer.Children.Add(ReminderTheme.Btn((_showDone ? "▾ " : "▸ ") + "Выполнено (" + done.Count + ")", delegate
+		footer.Children.Add(ReminderTheme.Btn((_showDone ? "▾ " : "▸ ") + Loc.F("Выполнено ({0})", done.Count), delegate
 		{
 			_showDone = !_showDone;
 			RebuildTasks();
 		}, transparent: true));
-		footer.Children.Add(ReminderTheme.Btn("Очистить", Productivity.ClearDone, transparent: true));
+		int doneCount = done.Count;
+		footer.Children.Add(ReminderTheme.Btn(Loc.T("Очистить"), delegate
+		{
+			if (Ui.Confirm(this, Loc.F("Удалить выполненные задачи ({0})? Это действие нельзя отменить.", doneCount)))
+			{
+				Productivity.ClearDone();
+			}
+		}, transparent: true));
 		_tasks.Children.Add(footer);
 		if (_showDone)
 		{
@@ -329,7 +386,7 @@ internal sealed class TasksPanel : Border
 		if (task.Due.HasValue && !task.Done)
 		{
 			bool late = task.Due.Value < DateTime.Now;
-			text.Children.Add(new TextBlock { Text = (late ? "⚠ просрочено · " : "⏰ ") + task.Due.Value.ToString("d MMM, HH:mm"), FontSize = 11.0, Foreground = late ? Brushes.IndianRed : ReminderTheme.Muted });
+			text.Children.Add(new TextBlock { Text = (late ? Loc.T("⚠ просрочено · ") : "⏰ ") + task.Due.Value.ToString("d MMM, HH:mm"), FontSize = 11.0, Foreground = late ? Brushes.IndianRed : ReminderTheme.Muted });
 		}
 		box.Content = text;
 		box.Click += delegate
@@ -342,10 +399,21 @@ internal sealed class TasksPanel : Border
 		};
 		g.Children.Add(box);
 		StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-		Button star = ReminderTheme.Btn(task.Starred ? "★" : "☆", () => Productivity.Star(task), transparent: true, tip: "Важное — наверх");
+		Button star = ReminderTheme.Btn(task.Starred ? "★" : "☆", () => Productivity.Star(task), transparent: true, tip: Loc.T("Важное — наверх"));
 		star.Foreground = task.Starred ? ReminderTheme.Accent : ReminderTheme.Muted;
+		star.MinWidth = 30.0;
+		star.MinHeight = 30.0;
 		actions.Children.Add(star);
-		actions.Children.Add(ReminderTheme.Btn("✕", () => Productivity.Remove(task), transparent: true, tip: "Удалить"));
+		Button remove = ReminderTheme.Btn("✕", delegate
+		{
+			if (Ui.Confirm(this, Loc.F("Удалить задачу «{0}»?", task.Title)))
+			{
+				Productivity.Remove(task);
+			}
+		}, transparent: true, tip: Loc.T("Удалить"));
+		remove.MinWidth = 30.0;
+		remove.MinHeight = 30.0;
+		actions.Children.Add(remove);
 		Grid.SetColumn(actions, 1);
 		g.Children.Add(actions);
 		return new Border { CornerRadius = new CornerRadius(12.0), Padding = new Thickness(8.0, 4.0, 4.0, 4.0), Background = ReminderTheme.Alpha(ReminderTheme.Bg, task.Done ? 0.15 : 0.35), Margin = new Thickness(0.0, 0.0, 0.0, 4.0), Child = g };
@@ -361,11 +429,19 @@ internal sealed class TasksPanel : Border
 		foreach (string hex in NoteColors)
 		{
 			Color c = (Color)ColorConverter.ConvertFromString(hex);
-			Border dot = new Border { Width = 20.0, Height = 20.0, CornerRadius = new CornerRadius(10.0), Background = new SolidColorBrush(c), Margin = new Thickness(4.0, 0.0, 0.0, 0.0), Cursor = Cursors.Hand, ToolTip = "Новая заметка этого цвета" };
+			Border dot = new Border { Width = 20.0, Height = 20.0, CornerRadius = new CornerRadius(10.0), Background = new SolidColorBrush(c), Margin = new Thickness(4.0, 0.0, 0.0, 0.0), Cursor = Cursors.Hand, ToolTip = Loc.T("Новая заметка этого цвета"), Focusable = true };
 			string color = hex;
 			dot.MouseLeftButtonUp += delegate
 			{
 				NewNote(color);
+			};
+			dot.KeyDown += (_, e) =>
+			{
+				if (e.Key == Key.Return || e.Key == Key.Space)
+				{
+					NewNote(color);
+					e.Handled = true;
+				}
 			};
 			colors.Children.Add(dot);
 		}
@@ -374,18 +450,18 @@ internal sealed class TasksPanel : Border
 		head.Children.Add(Header("📝  Заметки"));
 		sp.Children.Add(head);
 		sp.Children.Add(Wave());
-		Button add = ReminderTheme.Btn("＋  Новая заметка", () => NewNote(NoteColors[_rnd.Next(NoteColors.Length)]), accent: true);
+		Button add = ReminderTheme.Btn(Loc.T("＋  Новая заметка"), () => NewNote(NoteColors[_rnd.Next(NoteColors.Length)]), accent: true);
 		add.HorizontalAlignment = HorizontalAlignment.Left;
 		add.Padding = new Thickness(14.0, 6.0, 14.0, 6.0);
 		add.Margin = new Thickness(0.0, 0.0, 8.0, 0.0);
-		Button voice = ReminderTheme.Btn("🎙  Голосом", VoiceNote.Start, tip: "Голосовая заметка (Ctrl+Alt+N). Со сроком — станет задачей");
+		Button voice = ReminderTheme.Btn(Loc.T("🎙  Голосом"), VoiceNote.Start, tip: Loc.T("Голосовая заметка (Ctrl+Alt+N). Со сроком — станет задачей"));
 		voice.Padding = new Thickness(14.0, 6.0, 14.0, 6.0);
 		StackPanel addRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0.0, 0.0, 0.0, 12.0) };
 		addRow.Children.Add(add);
 		addRow.Children.Add(voice);
 		sp.Children.Add(addRow);
 		sp.Children.Add(_notes);
-		sp.Children.Add(new TextBlock { Text = "Или скажите Мете: «запиши код от домофона 1234»", Foreground = ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(0.0, 6.0, 0.0, 0.0), TextWrapping = TextWrapping.Wrap });
+		sp.Children.Add(new TextBlock { Text = Loc.T("Или скажите Мете: «запиши код от домофона 1234»"), Foreground = ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(0.0, 6.0, 0.0, 0.0), TextWrapping = TextWrapping.Wrap });
 		return sp;
 	}
 
@@ -440,7 +516,7 @@ internal sealed class TasksPanel : Border
 		};
 		DockPanel dock = new DockPanel();
 		StackPanel tools = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-		Button pin = new Button { Content = note.Pinned ? "📌" : "📍", Background = Brushes.Transparent, BorderThickness = new Thickness(0.0), Foreground = ink, Padding = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = "Закрепить сверху" };
+		Button pin = new Button { Content = note.Pinned ? "📌" : "📍", Background = Brushes.Transparent, BorderThickness = new Thickness(0.0), Foreground = ink, Padding = new Thickness(4.0, 0.0, 4.0, 0.0), MinWidth = 30.0, MinHeight = 30.0, ToolTip = Loc.T("Закрепить сверху") };
 		pin.Click += delegate
 		{
 			Productivity.UpdateNote(note, box.Text);
@@ -448,10 +524,14 @@ internal sealed class TasksPanel : Border
 			Productivity.Save();
 			RebuildNotes();
 		};
-		Button del = new Button { Content = "✕", Background = Brushes.Transparent, BorderThickness = new Thickness(0.0), Foreground = ink, Padding = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = "Удалить" };
+		Button del = new Button { Content = "✕", Background = Brushes.Transparent, BorderThickness = new Thickness(0.0), Foreground = ink, Padding = new Thickness(4.0, 0.0, 4.0, 0.0), MinWidth = 30.0, MinHeight = 30.0, ToolTip = Loc.T("Удалить") };
 		del.Click += delegate
 		{
-			Productivity.RemoveNote(note);
+			// Пустую заметку удаляем сразу, заметку с текстом — только после подтверждения.
+			if (box.Text.Trim().Length == 0 || Ui.Confirm(this, Loc.T("Удалить заметку? Её текст будет потерян.")))
+			{
+				Productivity.RemoveNote(note);
+			}
 		};
 		tools.Children.Add(new TextBlock { Text = note.UpdatedAt.ToString("d MMM"), Foreground = new SolidColorBrush(Color.FromArgb(150, 30, 30, 46)), FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 6.0, 0.0) });
 		tools.Children.Add(pin);

@@ -14,6 +14,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Metamorph.App.Desktop;
 using Metamorph.App.Infrastructure;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Models;
 using Metamorph.Core.Native;
 using Metamorph.Core.Services;
@@ -86,6 +87,52 @@ public class BarWindow : Window, IComponentConnector
 
 	public event EventHandler? ExplorerRestarted;
 
+	static BarWindow()
+	{
+		Loc.AddEnglish(("Скрыть панель (вернуть: трей → Вид → Показать/скрыть панель)", "Hide bar (restore: tray → View → Show/hide bar)"));
+	}
+
+	private void ShowBarMenu(Action openMainWindow)
+	{
+		try
+		{
+			ContextMenu menu = new ContextMenu
+			{
+				PlacementTarget = Root,
+				Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint
+			};
+			MenuItem open = new MenuItem { Header = Loc.T("Открыть Metamorph") };
+			open.Click += delegate
+			{
+				openMainWindow();
+			};
+			menu.Items.Add(open);
+			menu.Items.Add(new Separator());
+			MenuItem hide = new MenuItem { Header = Loc.T("Скрыть панель (вернуть: трей → Вид → Показать/скрыть панель)") };
+			hide.Click += delegate
+			{
+				// Закрываем панель после того, как меню закроется.
+				base.Dispatcher.BeginInvoke(new Action(delegate
+				{
+					try
+					{
+						global::Metamorph.App.App.Current.Session.ToggleBar();
+					}
+					catch (Exception ex)
+					{
+						Log.Error("Панель: скрыть", ex);
+					}
+				}));
+			};
+			menu.Items.Add(hide);
+			menu.IsOpen = true;
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Панель: меню", ex);
+		}
+	}
+
 	public BarWindow(ThemeProfile profile, Display display, Action openMainWindow, MetamorphServices? services = null)
 	{
 		InitializeComponent();
@@ -130,6 +177,15 @@ public class BarWindow : Window, IComponentConnector
 			break;
 		}
 		_hoverColor = BrushFactory.ToColor(palette.Surface, 0.75);
+		// ПКМ по пустому месту панели (не по модулю — у модулей свои действия на правый клик).
+		Root.MouseRightButtonUp += delegate(object _, System.Windows.Input.MouseButtonEventArgs e)
+		{
+			if (ReferenceEquals(e.OriginalSource, Root))
+			{
+				e.Handled = true;
+				ShowBarMenu(openMainWindow);
+			}
+		};
 		Root.RenderTransform = _slide;
 		if (bar.AutoHide || bar.Animations)
 		{

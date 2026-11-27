@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Reminders;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Reminders;
 using Metamorph.Core.Services;
 using Windows.Media.SpeechRecognition;
@@ -17,6 +18,35 @@ internal static class VoiceNote
 {
 	private static bool _busy;
 
+	private static bool _cancelled;
+
+	private static global::Windows.Foundation.IAsyncInfo? _op;
+
+	static VoiceNote()
+	{
+		Loc.AddEnglish(("🎙  Слушаю… говорите", "🎙  Listening… speak"), ("Не расслышала — попробуйте ещё раз", "Didn't catch that — please try again"),
+			("✅ Задача: «", "✅ Task: «"), ("📝 Записала: «", "📝 Noted: «"),
+			("Включите: Параметры → Конфиденциальность → Голосовые функции → «Распознавание голоса в сети»", "Turn on: Settings → Privacy → Speech → «Online speech recognition»"),
+			("Не получилось: ", "Failed: "), ("Отменить (Esc)", "Cancel (Esc)"), ("Закрыть", "Close"));
+	}
+
+	// ✕ / Esc на плашке: прерывает распознавание, ничего не сохраняет.
+	private static void Cancel()
+	{
+		if (!_busy)
+		{
+			return;
+		}
+		_cancelled = true;
+		try
+		{
+			_op?.Cancel();
+		}
+		catch
+		{
+		}
+	}
+
 	public static async void Start()
 	{
 		if (_busy)
@@ -24,37 +54,50 @@ internal static class VoiceNote
 			return;
 		}
 		_busy = true;
+		_cancelled = false;
 		ListeningPill pill = new ListeningPill();
 		pill.Show();
 		UiSounds.Pop();
 		try
 		{
 			string text = await ListenAsync();
-			if (text.Trim().Length == 0)
+			if (_cancelled)
 			{
-				pill.Say("Не расслышала — попробуйте ещё раз");
+				pill.CloseNow();
+			}
+			else if (text.Trim().Length == 0)
+			{
+				pill.Say(Loc.T("Не расслышала — попробуйте ещё раз"));
 			}
 			else if (ReminderLogic.TryParseFree(text, DateTime.Now, out DateTime due, out string what) && what.Length > 0)
 			{
 				TaskItem task = Productivity.AddTask(text);
-				pill.Say("✅ Задача: «" + task.Title + "» · " + ReminderLogic.Describe(due, DateTime.Now));
+				pill.Say(Loc.T("✅ Задача: «") + task.Title + "» · " + ReminderLogic.Describe(due, DateTime.Now));
 				UiSounds.Success();
 			}
 			else
 			{
 				Productivity.AddNote(char.ToUpper(text[0]) + text.Substring(1));
-				pill.Say("📝 Записала: «" + (text.Length > 60 ? text.Substring(0, 59) + "…" : text) + "»");
+				pill.Say(Loc.T("📝 Записала: «") + (text.Length > 60 ? text.Substring(0, 59) + "…" : text) + "»");
 				UiSounds.Success();
 			}
 		}
 		catch (Exception ex)
 		{
-			Log.Warn("Голосовая заметка: " + ex.Message);
-			pill.Say(ex.HResult == unchecked((int)0x80045509) ? "Включите: Параметры → Конфиденциальность → Голосовые функции → «Распознавание голоса в сети»" : "Не получилось: " + ex.Message);
+			if (_cancelled)
+			{
+				pill.CloseNow();
+			}
+			else
+			{
+				Log.Warn("Голосовая заметка: " + ex.Message);
+				pill.Say(ex.HResult == unchecked((int)0x80045509) ? Loc.T("Включите: Параметры → Конфиденциальность → Голосовые функции → «Распознавание голоса в сети»") : Loc.T("Не получилось: ") + ex.Message);
+			}
 		}
 		finally
 		{
 			_busy = false;
+			_op = null;
 			pill.CloseLater();
 		}
 	}
@@ -80,14 +123,22 @@ internal static class VoiceNote
 			}
 			recognizer.Timeouts.InitialSilenceTimeout = TimeSpan.FromSeconds(6.0);
 			recognizer.Timeouts.EndSilenceTimeout = TimeSpan.FromSeconds(1.2);
-			SpeechRecognitionResult result = await recognizer.RecognizeAsync().AsTask();
+			if (_cancelled)
+			{
+				return "";
+			}
+			var operation = recognizer.RecognizeAsync();
+			_op = operation;
+			SpeechRecognitionResult result = await operation.AsTask();
 			return result.Status == SpeechRecognitionResultStatus.Success ? result.Text : "";
 		}
 	}
 
 	private sealed class ListeningPill : Window
 	{
-		private readonly TextBlock _text = new TextBlock { Text = "🎙  Слушаю… говорите", FontSize = 14.0, FontWeight = FontWeights.SemiBold };
+		private readonly TextBlock _text = new TextBlock { Text = Loc.T("🎙  Слушаю… говорите"), FontSize = 14.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+
+		private bool _closed;
 
 		public ListeningPill()
 		{
@@ -101,6 +152,24 @@ internal static class VoiceNote
 			Topmost = true;
 			SizeToContent = SizeToContent.WidthAndHeight;
 			_text.Foreground = ReminderTheme.Fg;
+			Closed += delegate
+			{
+				_closed = true;
+			};
+			Button close = ReminderTheme.Btn("✕", OnCloseClick, transparent: true, tip: "Отменить (Esc)");
+			close.Padding = new Thickness(7.0, 1.0, 7.0, 1.0);
+			close.Margin = new Thickness(10.0, 0.0, -8.0, 0.0);
+			StackPanel row = new StackPanel { Orientation = Orientation.Horizontal };
+			row.Children.Add(_text);
+			row.Children.Add(close);
+			KeyDown += (_, e) =>
+			{
+				if (e.Key == System.Windows.Input.Key.Escape)
+				{
+					OnCloseClick();
+					e.Handled = true;
+				}
+			};
 			Border card = new Border
 			{
 				Margin = new Thickness(8.0),
@@ -109,7 +178,7 @@ internal static class VoiceNote
 				Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.96),
 				BorderBrush = ReminderTheme.Accent,
 				BorderThickness = new Thickness(1.4),
-				Child = _text,
+				Child = row,
 				Opacity = 0.0,
 				RenderTransformOrigin = new Point(0.5, 0.0),
 				RenderTransform = new ScaleTransform(0.9, 0.9)
@@ -127,6 +196,21 @@ internal static class VoiceNote
 			};
 		}
 
+		private void OnCloseClick()
+		{
+			VoiceNote.Cancel();
+			CloseNow();
+		}
+
+		public void CloseNow()
+		{
+			if (!_closed)
+			{
+				_closed = true;
+				Close();
+			}
+		}
+
 		public void Say(string text)
 		{
 			_text.Text = text;
@@ -139,7 +223,7 @@ internal static class VoiceNote
 			t.Tick += delegate
 			{
 				t.Stop();
-				Close();
+				CloseNow();
 			};
 			t.Start();
 		}

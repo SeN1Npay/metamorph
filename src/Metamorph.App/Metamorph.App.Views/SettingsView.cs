@@ -76,6 +76,14 @@ internal sealed class SettingsView : UserControl
 	{
 		_root.Children.Clear();
 		AppSettings s = _settings;
+		Loc.AddEnglish(("Изменения в разделах ниже применяются кнопкой «Сохранить настройки» (она есть и в конце страницы). Пункты «Metamorph Плюс» и «Тема по времени суток» сохраняются сразу.", "Changes below are applied with \"Save settings\" (also at the end of the page). The Metamorph Plus and time-of-day theme options are saved immediately."));
+		WrapPanel topSave = new WrapPanel
+		{
+			Margin = new Thickness(0.0, 0.0, 0.0, 6.0)
+		};
+		topSave.Children.Add(Ui.Button("Сохранить настройки", Save, primary: true));
+		_root.Children.Add(topSave);
+		_root.Children.Add(Ui.Hint("Изменения в разделах ниже применяются кнопкой «Сохранить настройки» (она есть и в конце страницы). Пункты «Metamorph Плюс» и «Тема по времени суток» сохраняются сразу."));
 		_root.Children.Add(Ui.Header("Язык интерфейса"));
 		ComboBox language = new ComboBox
 		{
@@ -197,6 +205,8 @@ internal sealed class SettingsView : UserControl
 		{
 			s.Schedule.Longitude = v;
 		})));
+		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildLook);
+		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildGeneral);
 		_root.Children.Add(Ui.Header("Обновления"));
 		_root.Children.Add(Ui.Hint("Обновления берутся из релизов GitHub-репозитория (owner/repo). Архив проверяется по SHA256SUMS.txt из релиза."));
 		TextBox repo = Ui.TextBox(s.Updates.Repository, 320.0);
@@ -232,6 +242,7 @@ internal sealed class SettingsView : UserControl
 		_updateStatus.Foreground = Ui.Res("SubTextBrush");
 		_updateStatus.Text = Loc.F("Текущая версия: {0} ({1})", App.VersionText, App.IsStandalone ? Loc.T("со встроенным .NET") : Loc.T("требует .NET 8 Desktop Runtime"));
 		ShowUpdate();
+		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildRebuild);
 		_root.Children.Add(Ui.Header("Установка"));
 		_root.Children.Add(Ui.Hint(Installer.IsInstalled ? Loc.F("Установлен для текущего пользователя: {0}", Installer.InstallDir) : Loc.T("Сейчас Metamorph запущен из папки без установки. Установка копирует его в %LocalAppData%\\Programs\\Metamorph, добавляет ярлык в «Пуск», запись в «Приложения и возможности» и связывает файлы .mmtheme. Права администратора не нужны.")));
 		WrapPanel wrapPanel2 = new WrapPanel();
@@ -317,6 +328,19 @@ internal sealed class SettingsView : UserControl
 			}
 		}));
 		_root.Children.Add(wrapPanel5);
+	}
+
+	// Разделы «Metamorph Плюс» строятся отдельно: если один из них упадёт, остальная вкладка всё равно откроется.
+	private void AddSafe(Func<UIElement> build)
+	{
+		try
+		{
+			_root.Children.Add(build());
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Настройки: раздел «Metamorph Плюс»", ex);
+		}
 	}
 
 	private static ComboBox ThemeCombo(IReadOnlyList<ThemeProfile> themes, string selected, Action<string> set)

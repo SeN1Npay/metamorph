@@ -53,6 +53,8 @@ internal sealed class NowPlayingWindow : Window
 	private DateTime _lastMove = DateTime.UtcNow;
 	private DateTime _opened = DateTime.UtcNow;
 	private bool _closing;
+	private bool _chromeDim;
+	private Border? _escHint;
 
 	public static bool IsOpen => _instance != null;
 
@@ -119,6 +121,7 @@ internal sealed class NowPlayingWindow : Window
 			Tick();
 			_tick.Start();
 			Motion.SpringIn(_content);
+			_escHint?.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, new Duration(TimeSpan.FromMilliseconds(600.0))) { BeginTime = TimeSpan.FromSeconds(3.5) });
 		};
 		Closed += delegate
 		{
@@ -212,6 +215,21 @@ internal sealed class NowPlayingWindow : Window
 		_chrome.Children.Add(ChromeButton("✕", Dismiss, "Закрыть (Esc)"));
 		_chrome.Visibility = _idle ? Visibility.Collapsed : Visibility.Visible;
 		root.Children.Add(_chrome);
+		if (!_idle)
+		{
+			_escHint = new Border
+			{
+				Background = MusicTheme.Alpha(MusicTheme.Surface, 0.85),
+				CornerRadius = new CornerRadius(16.0),
+				Padding = new Thickness(16.0, 8.0, 16.0, 8.0),
+				HorizontalAlignment = HorizontalAlignment.Center,
+				VerticalAlignment = VerticalAlignment.Top,
+				Margin = new Thickness(0.0, 24.0, 0.0, 0.0),
+				IsHitTestVisible = false,
+				Child = new TextBlock { Text = "Esc — выход", FontSize = 14.0, Foreground = MusicTheme.Fg }
+			};
+			root.Children.Add(_escHint);
+		}
 		return root;
 	}
 
@@ -405,9 +423,11 @@ internal sealed class NowPlayingWindow : Window
 		_like.Foreground = liked ? _live : MusicTheme.Fg;
 		_clock.Text = DateTime.Now.ToString("HH:mm") + "\n" + DateTime.Now.ToString("dddd, d MMMM");
 		UpdateLyrics(position);
-		if (!_idle && _chrome.Opacity > 0.0 && (DateTime.UtcNow - _lastMove).TotalSeconds > 3.0)
+		// Кнопки не прячем полностью: ✕ остаётся полупрозрачным и кликабельным.
+		if (!_idle && !_chromeDim && (DateTime.UtcNow - _lastMove).TotalSeconds > 3.0)
 		{
-			_chrome.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, new Duration(TimeSpan.FromMilliseconds(400.0))));
+			_chromeDim = true;
+			_chrome.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.35, new Duration(TimeSpan.FromMilliseconds(400.0))));
 			Cursor = Cursors.None;
 		}
 		if (_idle && !_player.IsPlaying && (DateTime.UtcNow - _opened).TotalSeconds > 5.0)
@@ -567,8 +587,9 @@ internal sealed class NowPlayingWindow : Window
 			return;
 		}
 		_lastMove = DateTime.UtcNow;
-		if (_chrome.Opacity < 1.0)
+		if (_chromeDim)
 		{
+			_chromeDim = false;
 			_chrome.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1.0, new Duration(TimeSpan.FromMilliseconds(200.0))));
 		}
 		Cursor = null;

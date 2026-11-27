@@ -8,6 +8,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Reminders;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Native;
 
 namespace Metamorph.App.Plus;
@@ -21,6 +22,16 @@ internal sealed class ClipboardWindow : Window
 	private readonly ListBox _list = new ListBox();
 	private readonly nint _target;
 	private bool _closing;
+
+	static ClipboardWindow()
+	{
+		Loc.AddEnglish(("История буфера", "Clipboard history"), ("📋  История буфера", "📋  Clipboard history"), ("Очистить", "Clear"),
+			("Закреплённые останутся", "Pinned items are kept"), ("Закрыть (Esc)", "Close (Esc)"),
+			("Enter — вставить · ↑↓ — выбор · Ctrl+P — закрепить · Del — удалить · Esc — закрыть", "Enter — paste · ↑↓ — select · Ctrl+P — pin · Del — delete · Esc — close"),
+			("Пока пусто — скопируйте что-нибудь (Ctrl+C).", "Nothing yet — copy something (Ctrl+C)."),
+			("История буфера выключена — включите во вкладке «Музыка» → Metamorph Плюс.", "Clipboard history is off — turn it on in the «Music» tab → Metamorph Plus."),
+			("★ закреплено · ", "★ pinned · "), (" симв.", " chars"), ("Закрепить", "Pin"), ("Открепить", "Unpin"), ("Удалить запись", "Delete entry"));
+	}
 
 	public static void ShowSingle()
 	{
@@ -42,7 +53,7 @@ internal sealed class ClipboardWindow : Window
 	{
 		_target = target;
 		ReminderTheme.Apply(Resources);
-		Title = "История буфера";
+		Title = Loc.T("История буфера");
 		WindowStyle = WindowStyle.None;
 		AllowsTransparency = true;
 		Background = Brushes.Transparent;
@@ -54,6 +65,7 @@ internal sealed class ClipboardWindow : Window
 		Foreground = ReminderTheme.Fg;
 		FontSize = 13.0;
 		Rect area = SystemParameters.WorkArea;
+		Height = Math.Min(Height, Math.Max(320.0, area.Height - 40.0));
 		Left = area.Left + (area.Width - Width) / 2.0;
 		Top = Math.Max(ScreenBands.TopInset(includeIsland: true) + 10.0, area.Top + (area.Height - Height) / 3.0);
 		Content = Build();
@@ -64,7 +76,11 @@ internal sealed class ClipboardWindow : Window
 		};
 		Deactivated += delegate
 		{
-			SoftClose();
+			// С введённым поиском не теряем историю при случайном клике мимо — закрыть можно ✕ или Esc.
+			if (_search.Text.Length == 0)
+			{
+				SoftClose();
+			}
 		};
 		Loaded += delegate
 		{
@@ -80,9 +96,13 @@ internal sealed class ClipboardWindow : Window
 		DockPanel dock = new DockPanel();
 		DockPanel head = new DockPanel { Margin = new Thickness(0.0, 0.0, 0.0, 10.0) };
 		Button clear = ReminderTheme.Btn("Очистить", ClipboardHistory.ClearUnpinned, transparent: true, tip: "Закреплённые останутся");
+		Button close = ReminderTheme.Btn("✕", SoftClose, transparent: true, tip: "Закрыть (Esc)");
+		close.Margin = new Thickness(4.0, 0.0, 0.0, 0.0);
+		DockPanel.SetDock(close, System.Windows.Controls.Dock.Right);
+		head.Children.Add(close);
 		DockPanel.SetDock(clear, System.Windows.Controls.Dock.Right);
 		head.Children.Add(clear);
-		head.Children.Add(new TextBlock { Text = "📋  История буфера", FontSize = 18.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+		head.Children.Add(new TextBlock { Text = Loc.T("📋  История буфера"), FontSize = 18.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
 		DockPanel.SetDock(head, System.Windows.Controls.Dock.Top);
 		dock.Children.Add(head);
 		_search.Background = ReminderTheme.Alpha(ReminderTheme.Bg, 0.6);
@@ -97,7 +117,7 @@ internal sealed class ClipboardWindow : Window
 		};
 		DockPanel.SetDock(_search, System.Windows.Controls.Dock.Top);
 		dock.Children.Add(_search);
-		TextBlock hint = new TextBlock { Text = "Enter — вставить · ↑↓ — выбор · Ctrl+P — закрепить · Del — удалить · Esc — закрыть", Foreground = ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(2.0, 8.0, 0.0, 0.0) };
+		TextBlock hint = new TextBlock { Text = Loc.T("Enter — вставить · ↑↓ — выбор · Ctrl+P — закрепить · Del — удалить · Esc — закрыть"), TextWrapping = TextWrapping.Wrap, Foreground = ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(2.0, 8.0, 0.0, 0.0) };
 		DockPanel.SetDock(hint, System.Windows.Controls.Dock.Bottom);
 		dock.Children.Add(hint);
 		_list.Background = Brushes.Transparent;
@@ -142,7 +162,7 @@ internal sealed class ClipboardWindow : Window
 		}
 		if (_list.Items.Count == 0)
 		{
-			_list.Items.Add(new TextBlock { Text = ClipboardHistory.Enabled ? "Пока пусто — скопируйте что-нибудь (Ctrl+C)." : "История буфера выключена — включите во вкладке «Музыка» → Metamorph Плюс.", Foreground = ReminderTheme.Muted, Margin = new Thickness(6.0), TextWrapping = TextWrapping.Wrap });
+			_list.Items.Add(new TextBlock { Text = ClipboardHistory.Enabled ? Loc.T("Пока пусто — скопируйте что-нибудь (Ctrl+C).") : Loc.T("История буфера выключена — включите во вкладке «Музыка» → Metamorph Плюс."), Foreground = ReminderTheme.Muted, Margin = new Thickness(6.0), TextWrapping = TextWrapping.Wrap });
 			return;
 		}
 		_list.SelectedIndex = Math.Min(selected, _list.Items.Count - 1);
@@ -156,12 +176,12 @@ internal sealed class ClipboardWindow : Window
 		StackPanel text = new StackPanel();
 		string preview = entry.Text.Replace("\r", "").Replace("\n", " ↵ ").Trim();
 		text.Children.Add(new TextBlock { Text = preview.Length > 220 ? preview.Substring(0, 220) + "…" : preview, TextWrapping = TextWrapping.Wrap, MaxHeight = 40.0, TextTrimming = TextTrimming.CharacterEllipsis });
-		text.Children.Add(new TextBlock { Text = (entry.Pinned ? "★ закреплено · " : "") + entry.At.ToString("HH:mm") + " · " + entry.Text.Length + " симв.", Foreground = entry.Pinned ? ReminderTheme.Accent : ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(0.0, 2.0, 0.0, 0.0) });
+		text.Children.Add(new TextBlock { Text = (entry.Pinned ? Loc.T("★ закреплено · ") : "") + entry.At.ToString("HH:mm") + " · " + entry.Text.Length + Loc.T(" симв."), Foreground = entry.Pinned ? ReminderTheme.Accent : ReminderTheme.Muted, FontSize = 11.0, Margin = new Thickness(0.0, 2.0, 0.0, 0.0) });
 		Grid.SetColumn(text, 0);
 		g.Children.Add(text);
 		StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-		buttons.Children.Add(Small(entry.Pinned ? "★" : "☆", () => ClipboardHistory.TogglePin(entry), "Закрепить"));
-		buttons.Children.Add(Small("✕", () => ClipboardHistory.Remove(entry), "Удалить"));
+		buttons.Children.Add(Small(entry.Pinned ? "★" : "☆", () => ClipboardHistory.TogglePin(entry), entry.Pinned ? "Открепить" : "Закрепить"));
+		buttons.Children.Add(Small("🗑", () => ClipboardHistory.Remove(entry), "Удалить запись"));
 		Grid.SetColumn(buttons, 1);
 		g.Children.Add(buttons);
 		return g;

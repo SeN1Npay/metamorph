@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
 using Metamorph.App.Infrastructure;
+using Metamorph.Core.Localization;
 
 namespace Metamorph.App.Reminders;
 
@@ -70,7 +71,7 @@ internal static class ReminderTheme
 
 	public static Button Btn(string text, Action click, bool accent = false, bool transparent = false, string? tip = null)
 	{
-		Button b = new Button { Content = text };
+		Button b = new Button { Content = Loc.T(text) };
 		if (accent)
 		{
 			b.Background = Accent;
@@ -83,7 +84,7 @@ internal static class ReminderTheme
 		}
 		if (tip != null)
 		{
-			b.ToolTip = tip;
+			b.ToolTip = Loc.T(tip);
 		}
 		b.Click += delegate
 		{

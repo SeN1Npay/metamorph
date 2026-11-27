@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Metamorph.App.Infrastructure;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Reminders;
 
 namespace Metamorph.App.Reminders;
@@ -19,6 +20,14 @@ internal sealed class QuickReminderWindow : Window
 	private readonly TextBlock _preview = new TextBlock();
 	private readonly Border _card;
 	private bool _closing;
+
+	static QuickReminderWindow()
+	{
+		Loc.AddEnglish(("Быстрое напоминание", "Quick reminder"),
+			("Например: «через 20 мин чай» · «в 18:30 тренировка» · «завтра в 9 врач»  —  Enter, Esc", "For example: «in 20 min tea» · «at 18:30 workout» · «tomorrow at 9 doctor»  —  Enter, Esc"),
+			("Допишите время: «через 10 мин», «в 18:00», «завтра в 9»…", "Add a time: «in 10 min», «at 18:00», «tomorrow at 9»…"),
+			("✓ Напомню ", "✓ I'll remind you "), ("Создать", "Create"), ("Напоминание", "Reminder"), ("Создать напоминание (Enter)", "Create reminder (Enter)"), ("Закрыть (Esc)", "Close (Esc)"));
+	}
 
 	public static void ShowSingle()
 	{
@@ -40,7 +49,7 @@ internal sealed class QuickReminderWindow : Window
 	private QuickReminderWindow()
 	{
 		ReminderTheme.Apply(Resources);
-		Title = "Быстрое напоминание";
+		Title = Loc.T("Быстрое напоминание");
 		WindowStyle = WindowStyle.None;
 		AllowsTransparency = true;
 		Background = Brushes.Transparent;
@@ -48,7 +57,7 @@ internal sealed class QuickReminderWindow : Window
 		ShowInTaskbar = false;
 		Topmost = true;
 		Width = 640.0;
-		Height = 140.0;
+		SizeToContent = SizeToContent.Height;
 		Foreground = ReminderTheme.Fg;
 		Rect area = SystemParameters.WorkArea;
 		Left = area.Left + (area.Width - Width) / 2.0;
@@ -56,6 +65,7 @@ internal sealed class QuickReminderWindow : Window
 		Grid grid = new Grid();
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		TextBlock icon = new TextBlock { Text = "⏰", FontSize = 28.0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 14.0, 0.0) };
 		grid.Children.Add(icon);
 		StackPanel stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -73,10 +83,19 @@ internal sealed class QuickReminderWindow : Window
 		_preview.Foreground = ReminderTheme.Muted;
 		_preview.FontSize = 12.5;
 		_preview.Margin = new Thickness(0.0, 6.0, 0.0, 0.0);
-		_preview.TextTrimming = TextTrimming.CharacterEllipsis;
+		_preview.TextWrapping = TextWrapping.Wrap;
 		stack.Children.Add(_preview);
 		Grid.SetColumn(stack, 1);
 		grid.Children.Add(stack);
+		StackPanel actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12.0, 0.0, -6.0, 0.0) };
+		Button create = ReminderTheme.Btn("Создать", Submit, accent: true, tip: "Создать напоминание (Enter)");
+		create.Margin = new Thickness(0.0, 0.0, 4.0, 0.0);
+		actions.Children.Add(create);
+		Button close = ReminderTheme.Btn("✕", SoftClose, transparent: true, tip: "Закрыть (Esc)");
+		close.Padding = new Thickness(8.0, 2.0, 8.0, 2.0);
+		actions.Children.Add(close);
+		Grid.SetColumn(actions, 2);
+		grid.Children.Add(actions);
 		_card = new Border
 		{
 			Margin = new Thickness(14.0),
@@ -102,7 +121,11 @@ internal sealed class QuickReminderWindow : Window
 		};
 		Deactivated += delegate
 		{
-			SoftClose();
+			// Начатый текст не теряем при случайном клике мимо — закрыть можно ✕ или Esc.
+			if (_input.Text.Trim().Length == 0)
+			{
+				SoftClose();
+			}
 		};
 		PreviewKeyDown += (_, e) =>
 		{
@@ -125,24 +148,24 @@ internal sealed class QuickReminderWindow : Window
 		if (input.Length == 0)
 		{
 			_preview.Foreground = ReminderTheme.Muted;
-			_preview.Text = "Например: «через 20 мин чай» · «в 18:30 тренировка» · «завтра в 9 врач»  —  Enter, Esc";
+			_preview.Text = Loc.T("Например: «через 20 мин чай» · «в 18:30 тренировка» · «завтра в 9 врач»  —  Enter, Esc");
 			return;
 		}
 		if (ReminderLogic.TryParse(input, DateTime.Now, out DateTime due, out string text))
 		{
 			_preview.Foreground = ReminderTheme.Accent;
-			_preview.Text = "→ " + ReminderLogic.Describe(due, DateTime.Now) + " · «" + (text.Length > 0 ? text : "Напоминание") + "»";
+			_preview.Text = "→ " + ReminderLogic.Describe(due, DateTime.Now) + " · «" + (text.Length > 0 ? text : Loc.T("Напоминание")) + "»";
 		}
 		else
 		{
 			_preview.Foreground = ReminderTheme.Muted;
-			_preview.Text = "Допишите время: «через 10 мин», «в 18:00», «завтра в 9»…";
+			_preview.Text = Loc.T("Допишите время: «через 10 мин», «в 18:00», «завтра в 9»…");
 		}
 	}
 
 	private void Submit()
 	{
-		if (_closing)
+		if (_closing || !_input.IsEnabled)
 		{
 			return;
 		}
@@ -155,7 +178,7 @@ internal sealed class QuickReminderWindow : Window
 		Reminder r = ReminderService.Add(text, due, ReminderRepeat.None, "⏰");
 		UiSounds.Success();
 		_preview.Foreground = ReminderTheme.Accent;
-		_preview.Text = "✓ Напомню " + ReminderLogic.Describe(r.DueAt, DateTime.Now) + ": «" + r.Text + "»";
+		_preview.Text = Loc.T("✓ Напомню ") + ReminderLogic.Describe(r.DueAt, DateTime.Now) + ": «" + r.Text + "»";
 		_input.IsEnabled = false;
 		Motion.Pop(_preview, 1.06);
 		DispatcherTimer close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800.0) };

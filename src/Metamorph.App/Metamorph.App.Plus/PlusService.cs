@@ -45,7 +45,7 @@ internal sealed class PlusSettings
 // окно «Что нового». Запускается из TrayIcon вместе с приложением.
 internal static class PlusService
 {
-	public const string Version = "plus-2026-11c";
+	public const string Version = "plus-2026-11d";
 
 	private static PlusSettings _settings = new PlusSettings();
 
@@ -231,7 +231,7 @@ internal static class PlusService
 	{
 		try
 		{
-			new WhatsNewWindow().Show();
+			WhatsNewWindow.ShowSingle();
 			_settings.WhatsNew = Version;
 			MusicSettingsStore.Write(FilePath, _settings);
 		}

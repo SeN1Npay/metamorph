@@ -2408,7 +2408,7 @@ public class DockWindow : Window, IComponentConnector
 		{
 			Separator();
 		}
-		Add("Настройки Metamorph", _openMainWindow);
+		Add("Открыть Metamorph", _openMainWindow);
 		menu.Closed += delegate
 		{
 			_menuOpen = false;

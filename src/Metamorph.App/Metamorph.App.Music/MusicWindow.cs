@@ -43,6 +43,7 @@ internal sealed partial class MusicWindow : Window
 	private readonly DispatcherTimer _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7.0) };
 	private readonly Dictionary<Section, Button> _nav = new Dictionary<Section, Button>();
 	private readonly Dictionary<Section, Button> _rail = new Dictionary<Section, Button>();
+	private readonly Dictionary<Button, object?> _navTips = new Dictionary<Button, object?>();
 	private readonly Stack<Func<Task>> _back = new Stack<Func<Task>>();
 	private Func<Task>? _currentView;
 	private int _viewToken;
@@ -74,9 +75,9 @@ internal sealed partial class MusicWindow : Window
 		MusicTheme.Load(_cfg);
 		MusicTheme.Apply(Resources);
 		Title = "Metamorph — Музыка";
-		Width = Math.Max(960.0, _cfg.Width);
+		Width = Math.Max(1100.0, _cfg.Width);
 		Height = Math.Max(600.0, _cfg.Height);
-		MinWidth = 960.0;
+		MinWidth = 1100.0;
 		MinHeight = 600.0;
 		WindowStartupLocation = WindowStartupLocation.CenterScreen;
 		Background = MusicTheme.Bg;
@@ -459,6 +460,7 @@ internal sealed partial class MusicWindow : Window
 			section = Section.Login;
 		}
 		_section = section;
+		UpdateNavLock();
 		foreach (KeyValuePair<Section, Button> kv in _nav)
 		{
 			bool on = kv.Key == section;
@@ -478,6 +480,23 @@ internal sealed partial class MusicWindow : Window
 		}
 		_back.Clear();
 		ShowView(() => LoadSectionAsync(section), push: false);
+	}
+
+	// Без входа разделы Яндекса ведут на страницу входа — объясняем это подсказкой.
+	private void UpdateNavLock()
+	{
+		bool locked = _player.Yandex == null;
+		foreach (KeyValuePair<Section, Button> kv in _nav.Concat(_rail))
+		{
+			Button b = kv.Value;
+			if (!_navTips.ContainsKey(b))
+			{
+				_navTips[b] = b.ToolTip;
+			}
+			object? tip = _navTips[b];
+			bool needsLogin = kv.Key != Section.Settings && kv.Key != Section.Stats && kv.Key != Section.History && kv.Key != Section.Local;
+			b.ToolTip = locked && needsLogin ? (tip is string s ? s + " — нужен вход в Яндекс Музыку" : "Нужен вход в Яндекс Музыку") : tip;
+		}
 	}
 
 	private void ShowView(Func<Task> view, bool push)
@@ -755,7 +774,7 @@ internal sealed partial class MusicWindow : Window
 		_status.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 	}
 
-	private void SetTracks(IReadOnlyList<MusicTrack> tracks, string title)
+	private void SetTracks(IReadOnlyList<MusicTrack> tracks, string title, bool refresh = true)
 	{
 		_viewTracks = tracks;
 		_viewTitle = title;
@@ -766,7 +785,10 @@ internal sealed partial class MusicWindow : Window
 			_headerButtons.Children.Add(Spaced(Btn("▶  Слушать", () => Run(() => _player.PlayListAsync(tracks, 0, title)), accent: true)));
 			_headerButtons.Children.Add(Spaced(Btn("🔀  Перемешать", () => Run(() => _player.PlayListAsync(tracks, Random.Shared.Next(tracks.Count), title, shuffle: true)))));
 		}
-		_headerButtons.Children.Add(Spaced(Btn("⟳  Обновить", Refresh)));
+		if (refresh)
+		{
+			_headerButtons.Children.Add(Spaced(Btn("⟳  Обновить", Refresh)));
+		}
 		SetRows(tracks.Select((t, i) => RowVm.FromTrack(t, i + 1, _player.IsLiked(t))).ToList(), "Здесь пока пусто.");
 	}
 
@@ -812,14 +834,14 @@ internal sealed partial class MusicWindow : Window
 			ShowStatus("Здесь появятся треки, которые вы слушали в Metamorph.");
 			return;
 		}
-		_headerButtons.Children.Add(Spaced(Btn("🗑  Очистить", delegate
+		_headerButtons.Children.Add(Spaced(Danger(Btn("🗑  Очистить", delegate
 		{
 			if (MessageBox.Show(this, "Очистить историю прослушиваний?", "Музыка", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_player.ClearHistory();
 				Refresh();
 			}
-		})));
+		}))));
 	}
 
 	private void ShowWave()
@@ -827,7 +849,7 @@ internal sealed partial class MusicWindow : Window
 		BeginList("Моя волна", "🌊", null, "Настроение: " + WaveOptions.LabelOf(WaveOptions.Moods, _cfg.WaveMood) + " · " + WaveOptions.LabelOf(WaveOptions.Diversity, _cfg.WaveDiversity) + ". Подстраивается под лайки и пропуски.");
 		_filterBox.Visibility = Visibility.Collapsed;
 		_headerButtons.Children.Add(Spaced(Btn(_player.IsWave ? "▶  Перезапустить волну" : "▶  Запустить волну", () => Run(_player.StartWaveAsync), accent: true)));
-		_headerButtons.Children.Add(Spaced(Btn("⚙  Настроение", () => Navigate(Section.Home))));
+		_headerButtons.Children.Add(Spaced(Btn("⚙  Настроение", () => Navigate(Section.Settings), tip: "Настройки → «Моя волна»")));
 		ShowWaveQueue();
 	}
 
@@ -999,6 +1021,11 @@ internal sealed partial class MusicWindow : Window
 			e.Handled = true;
 			return;
 		}
+		if (key == Key.Escape && CloseOpenPopup())
+		{
+			e.Handled = true;
+			return;
+		}
 		if (Keyboard.FocusedElement is TextBox)
 		{
 			return;
@@ -1097,6 +1124,15 @@ internal sealed partial class MusicWindow : Window
 		{
 			click();
 		};
+		return b;
+	}
+
+	// Деструктивные действия (выход, сброс, очистка) — красноватые, чтобы не путать с обычными.
+	private static Button Danger(Button b)
+	{
+		Color red = Color.FromRgb(0xE5, 0x48, 0x4D);
+		b.Foreground = new SolidColorBrush(red);
+		b.Background = new SolidColorBrush(Color.FromArgb(0x26, red.R, red.G, red.B));
 		return b;
 	}
 
