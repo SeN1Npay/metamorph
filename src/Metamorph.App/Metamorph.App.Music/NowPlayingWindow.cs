@@ -9,6 +9,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Metamorph.App.Infrastructure;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
 
@@ -95,11 +96,12 @@ internal sealed class NowPlayingWindow : Window
 
 	private NowPlayingWindow(MusicPlayer player, bool idle)
 	{
+		MusicStringsB.Ensure();
 		_player = player;
 		_idle = idle;
 		MusicTheme.Load(player.Settings);
 		MusicTheme.Apply(Resources);
-		Title = "Metamorph — сейчас играет";
+		Title = Loc.T("Metamorph — сейчас играет");
 		WindowStyle = WindowStyle.None;
 		ResizeMode = ResizeMode.NoResize;
 		Topmost = true;
@@ -205,14 +207,14 @@ internal sealed class NowPlayingWindow : Window
 		_chrome.Margin = new Thickness(0.0, 18.0, 22.0, 0.0);
 		if (System.Windows.Forms.Screen.AllScreens.Length > 1)
 		{
-			_chrome.Children.Add(ChromeButton("🖥", NextScreen, "На другой монитор (витрина)"));
+			_chrome.Children.Add(ChromeButton("🖥", NextScreen, Loc.T("На другой монитор (витрина)")));
 		}
 		_chrome.Children.Add(ChromeButton("🎵", delegate
 		{
 			Dismiss();
 			MusicHub.Show();
-		}, "Открыть плеер"));
-		_chrome.Children.Add(ChromeButton("✕", Dismiss, "Закрыть (Esc)"));
+		}, Loc.T("Открыть плеер")));
+		_chrome.Children.Add(ChromeButton("✕", Dismiss, Loc.T("Закрыть (Esc)")));
 		_chrome.Visibility = _idle ? Visibility.Collapsed : Visibility.Visible;
 		root.Children.Add(_chrome);
 		if (!_idle)
@@ -226,7 +228,7 @@ internal sealed class NowPlayingWindow : Window
 				VerticalAlignment = VerticalAlignment.Top,
 				Margin = new Thickness(0.0, 24.0, 0.0, 0.0),
 				IsHitTestVisible = false,
-				Child = new TextBlock { Text = "Esc — выход", FontSize = 14.0, Foreground = MusicTheme.Fg }
+				Child = new TextBlock { Text = Loc.T("Esc — выход"), FontSize = 14.0, Foreground = MusicTheme.Fg }
 			};
 			root.Children.Add(_escHint);
 		}
@@ -421,7 +423,7 @@ internal sealed class NowPlayingWindow : Window
 		bool liked = _player.IsLiked(t);
 		_like.Content = liked ? "♥" : "♡";
 		_like.Foreground = liked ? _live : MusicTheme.Fg;
-		_clock.Text = DateTime.Now.ToString("HH:mm") + "\n" + DateTime.Now.ToString("dddd, d MMMM");
+		_clock.Text = DateTime.Now.ToString("HH:mm", Loc.Culture) + "\n" + DateTime.Now.ToString("dddd, d MMMM", Loc.Culture);
 		UpdateLyrics(position);
 		// Кнопки не прячем полностью: ✕ остаётся полупрозрачным и кликабельным.
 		if (!_idle && !_chromeDim && (DateTime.UtcNow - _lastMove).TotalSeconds > 3.0)
@@ -448,7 +450,7 @@ internal sealed class NowPlayingWindow : Window
 
 	private void OnTrack(MusicTrack? track)
 	{
-		_title.Text = track?.FullTitle ?? "Ничего не играет";
+		_title.Text = track?.FullTitle ?? Loc.T("Ничего не играет");
 		_artist.Text = track?.ArtistText ?? "";
 		_album.Text = track?.AlbumTitle ?? "";
 		_cover.Source = CoverCache.Get(track?.Cover(1000), 800);
@@ -489,7 +491,7 @@ internal sealed class NowPlayingWindow : Window
 		if (lyrics == null || lyrics.Lines.Count == 0)
 		{
 			_lyrics.Children.Add(new TextBlock { Text = "♪", FontSize = 64.0, Foreground = MusicTheme.Muted, Opacity = 0.5 });
-			_lyrics.Children.Add(new TextBlock { Text = "Текста нет — просто слушайте", FontSize = 22.0, Foreground = MusicTheme.Muted });
+			_lyrics.Children.Add(new TextBlock { Text = Loc.T("Текста нет — просто слушайте"), FontSize = 22.0, Foreground = MusicTheme.Muted });
 			return;
 		}
 		_lyricsData = lyrics;

@@ -10,7 +10,9 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using Metamorph.App.Infrastructure;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
+using System.Globalization;
 
 namespace Metamorph.App.Music;
 
@@ -135,7 +137,7 @@ internal sealed partial class MusicWindow
 			Margin = new Thickness(0.0, 0.0, 12.0, 0.0),
 			Child = BarCoverContent(),
 			Cursor = Cursors.Hand,
-			ToolTip = "Открыть текст песни"
+			ToolTip = Loc.T("Открыть текст песни")
 		};
 		cover.MouseLeftButtonUp += delegate
 		{
@@ -143,7 +145,7 @@ internal sealed partial class MusicWindow
 		};
 		DockPanel.SetDock(cover, System.Windows.Controls.Dock.Left);
 		left.Children.Add(cover);
-		_like = Btn("♡", () => Run(ToggleLikeCurrentAsync), transparent: true, tip: "Нравится (Ctrl+L)");
+		_like = Btn("♡", () => Run(ToggleLikeCurrentAsync), transparent: true, tip: Loc.T("Нравится (Ctrl+L)"));
 		_like.FontSize = 18.0;
 		_like.Click += delegate
 		{
@@ -192,13 +194,13 @@ internal sealed partial class MusicWindow
 			Orientation = Orientation.Horizontal,
 			HorizontalAlignment = HorizontalAlignment.Center
 		};
-		_repeat = Btn("🔁", _player.CycleRepeat, transparent: true, tip: "Повтор: выкл → все → один трек");
-		Button prev = Btn("⏮", () => Run(_player.PreviousAsync), transparent: true, tip: "Предыдущий (Ctrl+←)");
-		_play = Btn("▶", _player.TogglePlay, tip: "Играть / пауза (пробел)");
-		Button next = Btn("⏭", () => Run(() => _player.NextAsync(userSkip: true)), transparent: true, tip: "Следующий (Ctrl+→)");
-		_shuffle = Btn("🔀", () => _player.SetShuffle(!_player.Shuffle), transparent: true, tip: "Перемешивание");
+		_repeat = Btn("🔁", _player.CycleRepeat, transparent: true, tip: Loc.T("Повтор: выкл → все → один трек"));
+		Button prev = Btn("⏮", () => Run(_player.PreviousAsync), transparent: true, tip: Loc.T("Предыдущий (Ctrl+←)"));
+		_play = Btn("▶", _player.TogglePlay, tip: Loc.T("Играть / пауза (пробел)"));
+		Button next = Btn("⏭", () => Run(() => _player.NextAsync(userSkip: true)), transparent: true, tip: Loc.T("Следующий (Ctrl+→)"));
+		_shuffle = Btn("🔀", () => _player.SetShuffle(!_player.Shuffle), transparent: true, tip: Loc.T("Перемешивание"));
 		ToolTipService.SetShowOnDisabled(_shuffle, true);
-		_dislike = Btn("👎", () => Run(_player.DislikeCurrentAsync), transparent: true, tip: "Не нравится — больше не предлагать в волне");
+		_dislike = Btn("👎", () => Run(_player.DislikeCurrentAsync), transparent: true, tip: Loc.T("Не нравится — больше не предлагать в волне"));
 		foreach (Button b in new[] { _repeat, prev, next, _shuffle, _dislike })
 		{
 			b.FontSize = 16.0;
@@ -267,22 +269,22 @@ internal sealed partial class MusicWindow
 		center.Children.Add(buttons);
 		center.Children.Add(progress);
 		Add(grid, center, 1);
-		_speedButton = PillButton("1×", () => TogglePopup(ref _speedPopup, _speedButton, BuildSpeedPanel, 300.0), "Скорость воспроизведения ([ и ])");
+		_speedButton = PillButton("1×", () => TogglePopup(ref _speedPopup, _speedButton, BuildSpeedPanel, 300.0), Loc.T("Скорость воспроизведения ([ и ])"));
 		_speedButton.FontSize = 12.0;
 		_speedButton.FontWeight = FontWeights.SemiBold;
 		_speedButton.MinWidth = 58.0;
-		_sleepButton = PillButton("⏲", () => TogglePopup(ref _sleepPopup, _sleepButton, BuildSleepPanel, 280.0), "Таймер сна");
-		_volumeButton = PillButton("🔊", () => TogglePopup(ref _volumePopup, _volumeButton, BuildVolumePanel, 260.0), "Громкость (Ctrl+↑/↓, колёсико)");
+		_sleepButton = PillButton("⏲", () => TogglePopup(ref _sleepPopup, _sleepButton, BuildSleepPanel, 280.0), Loc.T("Таймер сна"));
+		_volumeButton = PillButton("🔊", () => TogglePopup(ref _volumePopup, _volumeButton, BuildVolumePanel, 260.0), Loc.T("Громкость (Ctrl+↑/↓, колёсико)"));
 		_volumeButton.MouseWheel += (_, e) =>
 		{
 			ChangeVolume(e.Delta > 0 ? 0.05 : -0.05);
 			e.Handled = true;
 		};
-		_addButton = PillButton("＋", OpenAddPopup, "Добавить в плейлист");
-		_lyricsButton = PillButton("📝", () => ToggleDrawer("lyrics"), "Текст песни");
-		_queueButton = PillButton("☰", () => ToggleDrawer("queue"), "Очередь");
-		Button mini = PillButton("⧉", MusicHub.ToggleMini, "Мини-плеер (Ctrl+M)");
-		Button full = PillButton("⛶", () => NowPlayingWindow.Toggle(idle: false), "Полный экран (Ctrl+Alt+F)");
+		_addButton = PillButton("＋", OpenAddPopup, Loc.T("Добавить в плейлист"));
+		_lyricsButton = PillButton("📝", () => ToggleDrawer("lyrics"), Loc.T("Текст песни"));
+		_queueButton = PillButton("☰", () => ToggleDrawer("queue"), Loc.T("Очередь"));
+		Button mini = PillButton("⧉", MusicHub.ToggleMini, Loc.T("Мини-плеер (Ctrl+M)"));
+		Button full = PillButton("⛶", () => NowPlayingWindow.Toggle(idle: false), Loc.T("Полный экран (Ctrl+Alt+F)"));
 		Typography.SetNumeralAlignment(_sleepButton, FontNumeralAlignment.Tabular);
 		StackPanel tools = new StackPanel { Orientation = Orientation.Horizontal };
 		foreach (Button b in new[] { _speedButton, _sleepButton, _volumeButton, _addButton, _lyricsButton, _queueButton, full, mini })
@@ -351,7 +353,7 @@ internal sealed partial class MusicWindow
 			Child = new Border { Padding = new Thickness(12.0), Child = frame },
 			Tag = box
 		};
-		Button close = Btn("✕", () => popup.IsOpen = false, transparent: true, tip: "Закрыть (Esc)");
+		Button close = Btn("✕", () => popup.IsOpen = false, transparent: true, tip: Loc.T("Закрыть (Esc)"));
 		close.Width = 26.0;
 		close.Height = 26.0;
 		close.Padding = new Thickness(0.0);
@@ -431,7 +433,7 @@ internal sealed partial class MusicWindow
 	private UIElement BuildSpeedPanel()
 	{
 		StackPanel sp = new StackPanel();
-		sp.Children.Add(PopupTitle("Скорость"));
+		sp.Children.Add(PopupTitle(Loc.T("Скорость")));
 		_rateText = new TextBlock { Foreground = MusicTheme.Muted, Margin = new Thickness(0.0, 0.0, 0.0, 10.0) };
 		sp.Children.Add(_rateText);
 		WrapPanel presets = new WrapPanel();
@@ -472,15 +474,15 @@ internal sealed partial class MusicWindow
 		};
 		sp.Children.Add(_rateSlider);
 		Grid scale = new Grid();
-		scale.Children.Add(new TextBlock { Text = "0,5×", Foreground = MusicTheme.Muted, FontSize = 11.0, HorizontalAlignment = HorizontalAlignment.Left });
+		scale.Children.Add(new TextBlock { Text = (0.5).ToString("0.#", CultureInfo.CurrentCulture) + "×", Foreground = MusicTheme.Muted, FontSize = 11.0, HorizontalAlignment = HorizontalAlignment.Left });
 		scale.Children.Add(new TextBlock { Text = "1×", Foreground = MusicTheme.Muted, FontSize = 11.0, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0.0, 0.0, 90.0, 0.0) });
 		scale.Children.Add(new TextBlock { Text = "2×", Foreground = MusicTheme.Muted, FontSize = 11.0, HorizontalAlignment = HorizontalAlignment.Right });
 		sp.Children.Add(scale);
-		Button reset = Btn("Сбросить до 1×", () => _player.SetRate(1.0));
+		Button reset = Btn(Loc.T("Сбросить до 1×"), () => _player.SetRate(1.0));
 		reset.Margin = new Thickness(0.0, 10.0, 0.0, 0.0);
 		reset.HorizontalAlignment = HorizontalAlignment.Left;
 		sp.Children.Add(reset);
-		sp.Children.Add(new TextBlock { Text = "[ и ] на клавиатуре — шаг 0,05. Меняется на лету, сохраняется между треками.", Foreground = MusicTheme.Muted, FontSize = 11.0, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, 8.0, 0.0, 0.0) });
+		sp.Children.Add(new TextBlock { Text = Loc.T("[ и ] на клавиатуре — шаг 0,05. Меняется на лету, сохраняется между треками."), Foreground = MusicTheme.Muted, FontSize = 11.0, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, 8.0, 0.0, 0.0) });
 		OnRateChanged();
 		return sp;
 	}
@@ -488,22 +490,22 @@ internal sealed partial class MusicWindow
 	private UIElement BuildSleepPanel()
 	{
 		StackPanel sp = new StackPanel();
-		sp.Children.Add(PopupTitle("Таймер сна"));
+		sp.Children.Add(PopupTitle(Loc.T("Таймер сна")));
 		_sleepText = new TextBlock { Foreground = MusicTheme.Muted, Margin = new Thickness(0.0, 0.0, 0.0, 10.0) };
 		sp.Children.Add(_sleepText);
 		WrapPanel times = new WrapPanel();
 		foreach (int minutes in new[] { 15, 30, 45, 60, 90 })
 		{
 			int m = minutes;
-			Button b = Btn(m + " мин", () => _player.SetSleepTimer(TimeSpan.FromMinutes(m)));
+			Button b = Btn(m + " " + Loc.T("мин"), () => _player.SetSleepTimer(TimeSpan.FromMinutes(m)));
 			b.Margin = new Thickness(0.0, 0.0, 6.0, 6.0);
 			times.Children.Add(b);
 		}
 		sp.Children.Add(times);
-		sp.Children.Add(MenuButton("⏹  После текущего трека", _player.SetSleepAfterTrack));
-		_cancelSleepButton = MenuButton("⊘  Выключить таймер", _player.CancelSleep);
+		sp.Children.Add(MenuButton("⏹  " + Loc.T("После текущего трека"), _player.SetSleepAfterTrack));
+		_cancelSleepButton = MenuButton("⊘  " + Loc.T("Выключить таймер"), _player.CancelSleep);
 		sp.Children.Add(_cancelSleepButton);
-		sp.Children.Add(new TextBlock { Text = "В конце музыка плавно затихает за 4 секунды.", Foreground = MusicTheme.Muted, FontSize = 11.0, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, 8.0, 0.0, 0.0) });
+		sp.Children.Add(new TextBlock { Text = Loc.T("В конце музыка плавно затихает за 4 секунды."), Foreground = MusicTheme.Muted, FontSize = 11.0, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, 8.0, 0.0, 0.0) });
 		OnSleepChanged();
 		return sp;
 	}
@@ -511,7 +513,7 @@ internal sealed partial class MusicWindow
 	private UIElement BuildVolumePanel()
 	{
 		StackPanel sp = new StackPanel();
-		sp.Children.Add(PopupTitle("Громкость"));
+		sp.Children.Add(PopupTitle(Loc.T("Громкость")));
 		DockPanel row = new DockPanel { Margin = new Thickness(0.0, 6.0, 0.0, 6.0) };
 		_volumeText = new TextBlock { Width = 44.0, TextAlignment = TextAlignment.Right, Foreground = MusicTheme.Muted, VerticalAlignment = VerticalAlignment.Center };
 		DockPanel.SetDock(_volumeText, System.Windows.Controls.Dock.Right);
@@ -527,7 +529,7 @@ internal sealed partial class MusicWindow
 		_volumeSlider.ValueChanged += (_, e) => SetVolume(e.NewValue);
 		row.Children.Add(_volumeSlider);
 		sp.Children.Add(row);
-		sp.Children.Add(MenuButton("🔇  Выключить / вернуть звук", ToggleMute));
+		sp.Children.Add(MenuButton("🔇  " + Loc.T("Выключить / вернуть звук"), ToggleMute));
 		UpdateVolumeUi();
 		return sp;
 	}
@@ -546,24 +548,24 @@ internal sealed partial class MusicWindow
 		MusicTrack? track = _player.Current;
 		if (track == null)
 		{
-			Toast("Сначала включите трек.");
+			Toast(Loc.T("Сначала включите трек."));
 			return;
 		}
 		Popup popup = _addPopup ??= MakePopup(_addButton, 300.0);
 		StackPanel sp = new StackPanel();
-		sp.Children.Add(PopupTitle("Добавить «" + track.FullTitle + "»"));
-		sp.Children.Add(MenuButton(_player.IsLiked(track) ? "💔  Убрать из «Моих треков»" : "♥  В «Мои треки»", delegate
+		sp.Children.Add(PopupTitle(Loc.F("Добавить «{0}»", track.FullTitle)));
+		sp.Children.Add(MenuButton(_player.IsLiked(track) ? "💔  " + Loc.T("Убрать из «Моих треков»") : "♥  " + Loc.T("В «Мои треки»"), delegate
 		{
 			popup.IsOpen = false;
 			Run(() => _player.ToggleLikeAsync(track));
 		}));
-		sp.Children.Add(MenuButton("⏭  Играть следующим ещё раз", delegate
+		sp.Children.Add(MenuButton("⏭  " + Loc.T("Играть следующим ещё раз"), delegate
 		{
 			popup.IsOpen = false;
 			_player.PlayNext(track);
-			Notice("Будет сыгран снова после текущего.");
+			Notice(Loc.T("Будет сыгран снова после текущего."));
 		}));
-		TextBlock loading = new TextBlock { Text = "Загружаю плейлисты…", Foreground = MusicTheme.Muted, Margin = new Thickness(0.0, 10.0, 0.0, 4.0) };
+		TextBlock loading = new TextBlock { Text = Loc.T("Загружаю плейлисты…"), Foreground = MusicTheme.Muted, Margin = new Thickness(0.0, 10.0, 0.0, 4.0) };
 		sp.Children.Add(loading);
 		StackPanel list = new StackPanel();
 		sp.Children.Add(new ScrollViewer
@@ -577,7 +579,7 @@ internal sealed partial class MusicWindow
 		Run(async () =>
 		{
 			IReadOnlyList<MusicCollection> playlists = await _player.GetMyPlaylistsAsync();
-			loading.Text = playlists.Count == 0 ? "Своих плейлистов пока нет." : "В плейлист:";
+			loading.Text = playlists.Count == 0 ? Loc.T("Своих плейлистов пока нет.") : Loc.T("В плейлист:");
 			foreach (MusicCollection playlist in playlists)
 			{
 				MusicCollection target = playlist;
@@ -587,7 +589,7 @@ internal sealed partial class MusicWindow
 					Run(async () =>
 					{
 						await _player.AddToPlaylistAsync(target, track);
-						Notice("Добавлено в «" + target.Title + "»");
+						Notice(Loc.F("Добавлено в «{0}»", target.Title));
 					});
 				}));
 			}
@@ -641,9 +643,9 @@ internal sealed partial class MusicWindow
 	{
 		MusicTrack? t = _player.Current;
 		UpdateLiveColor(t);
-		AnimateTrackInfo(t, t?.FullTitle ?? "Ничего не играет", t == null ? "Выберите трек или запустите «Мою волну»" : t.ArtistText, CoverCache.Get(t?.Cover(200), 116));
+		AnimateTrackInfo(t, t?.FullTitle ?? Loc.T("Ничего не играет"), t == null ? Loc.T("Выберите трек или запустите «Мою волну»") : t.ArtistText, CoverCache.Get(t?.Cover(200), 116));
 		UpdateBackdropCover(t);
-		Title = t == null ? "Metamorph — Музыка" : t.ArtistText + " — " + t.FullTitle + " · Metamorph";
+		Title = t == null ? Loc.T("Metamorph — Музыка") : t.ArtistText + " — " + t.FullTitle + " · Metamorph";
 		_dislike.Visibility = _player.IsWave ? Visibility.Visible : Visibility.Collapsed;
 		UpdateLikeButton();
 		MarkCurrent();
@@ -657,7 +659,7 @@ internal sealed partial class MusicWindow
 		SetPlayGlyph(_player.IsLoading ? "…" : (_player.IsPlaying ? "⏸" : "▶"));
 		_shuffle.Foreground = _player.Shuffle ? MusicTheme.Accent : MusicTheme.Muted;
 		_shuffle.IsEnabled = !_player.IsWave;
-		_shuffle.ToolTip = _player.IsWave ? "В «Моей волне» перемешивание недоступно" : "Перемешивание";
+		_shuffle.ToolTip = _player.IsWave ? Loc.T("В «Моей волне» перемешивание недоступно") : Loc.T("Перемешивание");
 		_repeat.Content = _player.Queue.Repeat == RepeatMode.One ? "🔂" : "🔁";
 		_repeat.Foreground = _player.Queue.Repeat == RepeatMode.Off ? MusicTheme.Muted : MusicTheme.Accent;
 		_dislike.Visibility = _player.IsWave ? Visibility.Visible : Visibility.Collapsed;
@@ -671,7 +673,7 @@ internal sealed partial class MusicWindow
 		_speedButton.Foreground = Math.Abs(rate - 1.0) > 0.001 ? MusicTheme.Accent : MusicTheme.Fg;
 		if (_rateText != null)
 		{
-			_rateText.Text = "Сейчас: " + rate.ToString("0.00") + "× · " + SpeedPresets.Describe(rate);
+			_rateText.Text = Loc.F("Сейчас: {0}× · {1}", rate.ToString("0.00", CultureInfo.CurrentCulture), SpeedPresets.Describe(rate));
 		}
 		if (_rateSlider != null && Math.Abs(_rateSlider.Value - rate) > 0.001)
 		{
@@ -695,19 +697,19 @@ internal sealed partial class MusicWindow
 			string clock = left.TotalHours >= 1.0 ? left.ToString("h\\:mm\\:ss") : left.ToString("m\\:ss");
 			_sleepButton.Content = "⏲ " + clock;
 			_sleepButton.Foreground = MusicTheme.Accent;
-			state = "Пауза через " + clock;
+			state = Loc.F("Пауза через {0}", clock);
 		}
 		else if (_player.SleepAfterTrack)
 		{
 			_sleepButton.Content = "⏲ ⏹";
 			_sleepButton.Foreground = MusicTheme.Accent;
-			state = "Пауза после текущего трека";
+			state = Loc.T("Пауза после текущего трека");
 		}
 		else
 		{
 			_sleepButton.Content = "⏲";
 			_sleepButton.Foreground = MusicTheme.Fg;
-			state = "Таймер выключен";
+			state = Loc.T("Таймер выключен");
 		}
 		if (_sleepText != null)
 		{
@@ -761,16 +763,16 @@ internal sealed partial class MusicWindow
 		YandexMusicClient? y = _player.Yandex;
 		if (y == null)
 		{
-			_account.Text = "Вход не выполнен";
+			_account.Text = Loc.T("Вход не выполнен");
 			return;
 		}
 		MusicAccount? a = y.Account;
 		if (a != null)
 		{
-			_account.Text = a.DisplayName + (a.HasPlus ? " · Плюс" : "");
+			_account.Text = a.DisplayName + (a.HasPlus ? " · " + Loc.T("Плюс") : "");
 			return;
 		}
-		_account.Text = "Подключаюсь…";
+		_account.Text = Loc.T("Подключаюсь…");
 		Run(async () =>
 		{
 			try
@@ -779,12 +781,12 @@ internal sealed partial class MusicWindow
 			}
 			catch
 			{
-				_account.Text = "Нет связи с Яндексом";
+				_account.Text = Loc.T("Нет связи с Яндексом");
 				throw;
 			}
 			if (y.Account != null)
 			{
-				_account.Text = y.Account.DisplayName + (y.Account.HasPlus ? " · Плюс" : "");
+				_account.Text = y.Account.DisplayName + (y.Account.HasPlus ? " · " + Loc.T("Плюс") : "");
 			}
 		});
 	}

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using Metamorph.App.Infrastructure;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
 using Windows.Media;
@@ -217,11 +218,11 @@ internal sealed partial class MusicPlayer : IDisposable
 		}
 		if (tracks.Count == 0)
 		{
-			throw new InvalidOperationException("Волна не вернула треков — попробуйте позже.");
+			throw new InvalidOperationException(Loc.T("Волна не вернула треков — попробуйте позже."));
 		}
 		ReportCurrentEnd(skipped: true);
 		IsWave = true;
-		SourceTitle = "Моя волна";
+		SourceTitle = Loc.T("Моя волна");
 		Queue.Set(tracks, 0, shuffle: false);
 		Background(() => y.WaveFeedbackAsync("radioStarted", null, 0.0));
 		await LoadCurrentAsync(0);
@@ -442,7 +443,7 @@ internal sealed partial class MusicPlayer : IDisposable
 
 	private YandexMusicClient RequireYandex()
 	{
-		return Yandex ?? throw new InvalidOperationException("Сначала войдите в Яндекс Музыку.");
+		return Yandex ?? throw new InvalidOperationException(Loc.T("Сначала войдите в Яндекс Музыку."));
 	}
 
 	private async Task LoadCurrentAsync(int attempt)
@@ -458,7 +459,7 @@ internal sealed partial class MusicPlayer : IDisposable
 		YandexMusicClient? y = Yandex;
 		if (y == null && !LocalMusic.IsLocal(track))
 		{
-			ErrorOccurred?.Invoke("Сначала войдите в Яндекс Музыку.");
+			ErrorOccurred?.Invoke(Loc.T("Сначала войдите в Яндекс Музыку."));
 			return;
 		}
 		IsLoading = true;
@@ -468,7 +469,7 @@ internal sealed partial class MusicPlayer : IDisposable
 		{
 			if (!track.Available)
 			{
-				throw new InvalidOperationException("трек недоступен (регион или подписка)");
+				throw new InvalidOperationException(Loc.T("трек недоступен (регион или подписка)"));
 			}
 			Uri url = LocalMusic.IsLocal(track) ? LocalMusic.UriOf(track) : await y!.GetStreamUrlAsync(track, Settings.PreferredKbps);
 			if (token != _loadToken || _disposed)
@@ -518,7 +519,7 @@ internal sealed partial class MusicPlayer : IDisposable
 			if (token == _loadToken)
 			{
 				Log.Warn("Музыка: «" + track.FullTitle + "» — " + ex.Message);
-				ErrorOccurred?.Invoke("Не удалось включить «" + track.FullTitle + "»: " + ex.Message);
+				ErrorOccurred?.Invoke(Loc.F("Не удалось включить «{0}»: {1}", track.FullTitle, ex.Message));
 				retry = attempt < 5;
 			}
 		}
@@ -594,7 +595,7 @@ internal sealed partial class MusicPlayer : IDisposable
 	{
 		MusicTrack? track = Current;
 		Log.Warn("Музыка: ошибка воспроизведения «" + track?.FullTitle + "» — " + message);
-		ErrorOccurred?.Invoke("Ошибка воспроизведения: " + message);
+		ErrorOccurred?.Invoke(Loc.F("Ошибка воспроизведения: {0}", message));
 		if (Queue.Remaining > 0 || IsWave)
 		{
 			Fire(NextAsync(userSkip: true));

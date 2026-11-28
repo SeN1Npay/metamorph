@@ -1,0 +1,118 @@
+using Metamorph.Core.Localization;
+
+namespace Metamorph.App.Music;
+
+// Английские переводы строк, добавленных этим агентом (часть A):
+// MusicWindow.cs, MusicWindow.Home.cs, MusicWindow.Drawer.cs, MusicWindow.Local.cs, LocalMusic.cs.
+internal static class MusicStringsA
+{
+	private static bool _done;
+
+	public static void Ensure()
+	{
+		if (_done)
+		{
+			return;
+		}
+		_done = true;
+		Loc.AddEnglish(
+			("Metamorph — Музыка", "Metamorph — Music"),
+			("← Назад", "← Back"),
+			("Metamorph Музыка", "Metamorph Music"),
+			("Главная", "Home"),
+			("Моя волна", "My Wave"),
+			("Поиск (Ctrl+F)", "Search (Ctrl+F)"),
+			("Библиотека", "Library"),
+			("Музыка на компьютере", "Music on this computer"),
+			("История", "History"),
+			("Настройки", "Settings"),
+			("Статистика", "Statistics"),
+			("Яндекс Музыка", "Yandex Music"),
+			("Мои треки", "My Tracks"),
+			("Мои альбомы", "My Albums"),
+			("Мои исполнители", "My Artists"),
+			("Мои плейлисты", "My Playlists"),
+			("Любимые плейлисты", "Liked Playlists"),
+			("На компьютере", "On this computer"),
+			("Поиск", "Search"),
+			("Фильтр по списку", "Filter the list"),
+			("▶  Играть", "▶  Play"),
+			("⏭  Играть следующим", "⏭  Play next"),
+			("💔  Убрать из «Моих треков»", "💔  Remove from \u201cMy Tracks\u201d"),
+			("♥  Добавить в «Мои треки»", "♥  Add to \u201cMy Tracks\u201d"),
+			("📋  Копировать «Исполнитель — Название»", "📋  Copy \u201cArtist — Title\u201d"),
+			(" — нужен вход в Яндекс Музыку", " — sign in to Yandex Music required"),
+			("Нужен вход в Яндекс Музыку", "Sign in to Yandex Music required"),
+			("Не удалось загрузить: {0}\nПроверьте интернет и нажмите «Обновить» (F5).", "Couldn't load: {0}\nCheck your internet connection and click \u201cRefresh\u201d (F5)."),
+			("⟳  Обновить", "⟳  Refresh"),
+			("Оформление, воспроизведение, волна и аккаунт", "Appearance, playback, wave and account"),
+			("Считается только на этом компьютере", "Counted only on this computer"),
+			("Вход", "Sign in"),
+			("Подключите аккаунт Яндекс Музыки", "Connect your Yandex Music account"),
+			("Альбом", "Album"),
+			("Исполнитель", "Artist"),
+			("Плейлист", "Playlist"),
+			("В «{0}» нет треков.", "\u201c{0}\u201d has no tracks."),
+			("Загрузка…", "Loading…"),
+			("▶  Слушать", "▶  Listen"),
+			("🔀  Перемешать", "🔀  Shuffle"),
+			("Здесь пока пусто.", "Nothing here yet."),
+			("Всего: {0}", "Total: {0}"),
+			("Здесь появятся треки, которые вы слушали в Metamorph.", "Tracks you listen to in Metamorph will show up here."),
+			("🗑  Очистить", "🗑  Clear"),
+			("Очистить историю прослушиваний?", "Clear your listening history?"),
+			("Настроение: {0} · {1}. Подстраивается под лайки и пропуски.", "Mood: {0} · {1}. Adjusts to your likes and skips."),
+			("▶  Перезапустить волну", "▶  Restart the wave"),
+			("▶  Запустить волну", "▶  Start the wave"),
+			("⚙  Настроение", "⚙  Mood"),
+			("Настройки → «Моя волна»", "Settings → \u201cMy Wave\u201d"),
+			("Нажмите «Запустить волну» — Яндекс подберёт музыку под ваш вкус.", "Click \u201cStart the wave\u201d — Yandex will pick music to match your taste."),
+			("Волна подбирает треки…", "The wave is picking tracks…"),
+			("Треки, альбомы, исполнители и плейлисты Яндекс Музыки", "Tracks, albums, artists and playlists from Yandex Music"),
+			("Найти", "Search"),
+			("Введите запрос и нажмите Enter.", "Enter a query and press Enter."),
+			("Ищу «{0}»…", "Searching \u201c{0}\u201d…"),
+			("Поиск: {0}", "Search: {0}"),
+			("Треков: {0} · исполнителей: {1} · альбомов: {2} · плейлистов: {3}", "Tracks: {0} · artists: {1} · albums: {2} · playlists: {3}"),
+			("Ничего не нашлось.", "Nothing found."),
+			("Недавно играло", "Recently played"),
+			("Для вас", "For you"),
+			("Подборки Яндекса не загрузились: {0}", "Yandex's picks didn't load: {0}"),
+			("⟳  Повторить", "⟳  Retry"),
+			("Яндекс пока не прислал подборок.", "Yandex hasn't sent any picks yet."),
+			("Доброй ночи", "Good night"),
+			("Доброе утро", "Good morning"),
+			("Добрый день", "Good afternoon"),
+			("Добрый вечер", "Good evening"),
+			("Сейчас: {0}", "Now: {0}"),
+			("Бесконечный поток музыки под ваше настроение", "An endless stream of music to match your mood"),
+			("Дальше: {0}", "Next up: {0}"),
+			("Слушать волну", "Play the wave"),
+			("Моя волна: {0}", "My Wave: {0}"),
+			("Слушать", "Listen"),
+			("Скрыть панель", "Hide panel"),
+			("☰  Очередь", "☰  Queue"),
+			("📝  Текст", "📝  Lyrics"),
+			("Очередь пуста — включите трек, плейлист или волну", "Queue is empty — play a track, playlist or wave"),
+			("Из: {0} · ", "From: {0} · "),
+			("Включите трек — здесь появится его текст.", "Play a track — its lyrics will show up here."),
+			("Войдите в Яндекс Музыку, чтобы видеть тексты.", "Sign in to Yandex Music to see lyrics."),
+			("Загружаю текст…", "Loading lyrics…"),
+			("Текст не загрузился: {0}", "Lyrics didn't load: {0}"),
+			("Для этого трека нет текста в Яндекс Музыке.", "There are no lyrics for this track on Yandex Music."),
+			("  ·  без синхронизации", "  ·  not synced"),
+			("Авторы: {0}", "Credits: {0}"),
+			("Добавьте папку с MP3 / FLAC — играет и без входа в Яндекс", "Add a folder with MP3 / FLAC files — plays even without signing in to Yandex"),
+			("📁  Добавить папку", "📁  Add folder"),
+			("Папка с музыкой (подпапки тоже)", "Folder with music (subfolders too)"),
+			("Заново просканировать папки", "Rescan folders"),
+			("🗑  Убрать папки", "🗑  Remove folders"),
+			("Убрать все папки из раздела? Файлы на диске не удаляются.", "Remove all folders from this section? Files on disk are not deleted."),
+			("Музыка", "Music"),
+			("Папка с музыкой", "Folder with music"),
+			("Сканирую папки с музыкой…", "Scanning music folders…"),
+			("Не удалось просканировать: {0}", "Couldn't scan: {0}"),
+			("Файл рядом с треком", "File next to the track")
+		);
+	}
+}

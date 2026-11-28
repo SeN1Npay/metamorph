@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
 
@@ -116,7 +117,7 @@ internal sealed class RowVm : INotifyPropertyChanged
 		}
 		if (!t.Available)
 		{
-			sub = "недоступен · " + sub;
+			sub = Loc.T("недоступен") + " · " + sub;
 		}
 		return new RowVm(t, t.FullTitle, sub, t.Cover(100), MusicFormat.Time(t.Duration), t.Explicit, number > 0 && MusicTheme.ShowNumbers ? number.ToString() : "", "♪")
 		{
@@ -195,7 +196,7 @@ internal static class MusicFormat
 		return t.TotalHours >= 1.0 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
 	}
 
-	public static string Tracks(int n) => n + " " + Plural(n, "трек", "трека", "треков");
+	public static string Tracks(int n) => n + " " + (Loc.IsEnglish ? (n == 1 ? "track" : "tracks") : Plural(n, "трек", "трека", "треков"));
 
 	public static string Plural(int n, string one, string few, string many)
 	{
@@ -215,6 +216,10 @@ internal static class MusicFormat
 	public static string Total(IEnumerable<MusicTrack> tracks)
 	{
 		TimeSpan sum = TimeSpan.FromTicks(tracks.Sum(t => t.Duration.Ticks));
+		if (Loc.IsEnglish)
+		{
+			return sum.TotalHours >= 1.0 ? $"{(int)sum.TotalHours} hr {sum.Minutes} min" : $"{(int)Math.Ceiling(sum.TotalMinutes)} min";
+		}
 		return sum.TotalHours >= 1.0 ? $"{(int)sum.TotalHours} ч {sum.Minutes} мин" : $"{(int)Math.Ceiling(sum.TotalMinutes)} мин";
 	}
 }

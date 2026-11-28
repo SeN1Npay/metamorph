@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
 using Windows.Storage;
@@ -87,7 +88,7 @@ internal static class LocalMusic
 				string candidate = System.IO.Path.ChangeExtension(path, ext);
 				if (File.Exists(candidate))
 				{
-					return LyricsParser.Parse(File.ReadAllText(candidate), "Файл рядом с треком");
+					return LyricsParser.Parse(File.ReadAllText(candidate), Loc.T("Файл рядом с треком"));
 				}
 			}
 		}

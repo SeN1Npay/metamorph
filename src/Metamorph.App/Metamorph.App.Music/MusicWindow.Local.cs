@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 
 namespace Metamorph.App.Music;
@@ -11,20 +12,20 @@ internal sealed partial class MusicWindow
 {
 	private async void ShowLocal()
 	{
-		string sub = LocalMusic.Folders.Count == 0 ? "Добавьте папку с MP3 / FLAC — играет и без входа в Яндекс" : string.Join(" · ", LocalMusic.Folders.Select(f => Path.GetFileName(f.TrimEnd('\\')) is { Length: > 0 } n ? n : f));
-		int token = BeginList("Музыка на компьютере", "💽", null, sub);
-		SetTracks(LocalMusic.Tracks, "Музыка на компьютере", refresh: false);
+		string sub = LocalMusic.Folders.Count == 0 ? Loc.T("Добавьте папку с MP3 / FLAC — играет и без входа в Яндекс") : string.Join(" · ", LocalMusic.Folders.Select(f => Path.GetFileName(f.TrimEnd('\\')) is { Length: > 0 } n ? n : f));
+		int token = BeginList(Loc.T("Музыка на компьютере"), "💽", null, sub);
+		SetTracks(LocalMusic.Tracks, Loc.T("Музыка на компьютере"), refresh: false);
 		if (LocalMusic.Tracks.Count == 0)
 		{
 			_headerSub.Text = sub;
 		}
-		_headerButtons.Children.Add(Btn("📁  Добавить папку", AddLocalFolder, tip: "Папка с музыкой (подпапки тоже)"));
+		_headerButtons.Children.Add(Btn(Loc.T("📁  Добавить папку"), AddLocalFolder, tip: Loc.T("Папка с музыкой (подпапки тоже)")));
 		if (LocalMusic.Folders.Count > 0)
 		{
-			_headerButtons.Children.Add(Btn("⟳  Обновить", RescanLocal, transparent: true, tip: "Заново просканировать папки"));
-			_headerButtons.Children.Add(Danger(Btn("🗑  Убрать папки", delegate
+			_headerButtons.Children.Add(Btn(Loc.T("⟳  Обновить"), RescanLocal, transparent: true, tip: Loc.T("Заново просканировать папки")));
+			_headerButtons.Children.Add(Danger(Btn(Loc.T("🗑  Убрать папки"), delegate
 			{
-				if (MessageBox.Show(this, "Убрать все папки из раздела? Файлы на диске не удаляются.", "Музыка", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+				if (MessageBox.Show(this, Loc.T("Убрать все папки из раздела? Файлы на диске не удаляются."), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 				{
 					LocalMusic.ClearFolders();
 					ShowLocal();
@@ -52,7 +53,7 @@ internal sealed partial class MusicWindow
 	{
 		using System.Windows.Forms.FolderBrowserDialog dialog = new System.Windows.Forms.FolderBrowserDialog
 		{
-			Description = "Папка с музыкой",
+			Description = Loc.T("Папка с музыкой"),
 			UseDescriptionForTitle = true,
 			ShowNewFolderButton = false
 		};
@@ -66,15 +67,15 @@ internal sealed partial class MusicWindow
 
 	private async void RescanLocal()
 	{
-		Toast("Сканирую папки с музыкой…");
+		Toast(Loc.T("Сканирую папки с музыкой…"));
 		try
 		{
 			int count = await LocalMusic.RescanAsync();
-			Toast("Найдено треков: " + count);
+			Toast(Loc.IsEnglish ? (count == 1 ? "Found 1 track." : $"Found {count} tracks.") : "Найдено треков: " + count);
 		}
 		catch (Exception ex)
 		{
-			Toast("Не удалось просканировать: " + ex.Message);
+			Toast(Loc.F("Не удалось просканировать: {0}", ex.Message));
 		}
 		if (_section == Section.Local)
 		{

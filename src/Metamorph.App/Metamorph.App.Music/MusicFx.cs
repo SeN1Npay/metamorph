@@ -11,6 +11,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Metamorph.App.Audio;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
 
@@ -37,16 +38,18 @@ internal static class CoverShapes
 
 	public static double Radius { get; set; } = 8.0;
 
-	public static readonly (CoverShape Shape, string Label)[] Options =
+	// Метод, а не статическое поле: подписи читаются заново при каждом вызове,
+	// чтобы переключение языка на лету (Loc.SetLanguage) сразу отражалось в настройках.
+	public static (CoverShape Shape, string Label)[] Options => new[]
 	{
-		(CoverShape.Auto, "Авто — разные для треков, артистов и плейлистов"),
-		(CoverShape.Squircle, "Сквиркл (как иконки iOS)"),
-		(CoverShape.Rounded, "Скруглённый квадрат"),
-		(CoverShape.Circle, "Круг"),
-		(CoverShape.Cookie, "Печенька (Material You)"),
-		(CoverShape.Flower, "Цветок"),
-		(CoverShape.Clover, "Клевер"),
-		(CoverShape.Vinyl, "Пластинка (крутится, пока играет)")
+		(CoverShape.Auto, Loc.T("Авто — разные для треков, артистов и плейлистов")),
+		(CoverShape.Squircle, Loc.T("Сквиркл (как иконки iOS)")),
+		(CoverShape.Rounded, Loc.T("Скруглённый квадрат")),
+		(CoverShape.Circle, Loc.T("Круг")),
+		(CoverShape.Cookie, Loc.T("Печенька (Material You)")),
+		(CoverShape.Flower, Loc.T("Цветок")),
+		(CoverShape.Clover, Loc.T("Клевер")),
+		(CoverShape.Vinyl, Loc.T("Пластинка (крутится, пока играет)"))
 	};
 
 	public static CoverShape ForTrack() => Current == CoverShape.Auto ? CoverShape.Squircle : Current;

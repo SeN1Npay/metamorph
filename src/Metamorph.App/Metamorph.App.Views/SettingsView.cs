@@ -31,7 +31,7 @@ internal sealed class SettingsView : UserControl
 
 	private Button? _installUpdate;
 
-	private static readonly Dictionary<string, string> ActionNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+	internal static readonly Dictionary<string, string> ActionNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 	{
 		["launcher"] = "Лаунчер",
 		["toggleDock"] = "Показать/скрыть док",
@@ -130,6 +130,10 @@ internal sealed class SettingsView : UserControl
 			textBlock.Foreground = Ui.Res("DangerBrush");
 			_root.Children.Add(textBlock);
 		}
+		_root.Children.Add(Ui.Button("⌨ Все горячие клавиши…", delegate
+		{
+			Metamorph.App.Plus.HotkeysSheet.ShowWindow(_app);
+		}));
 		_root.Children.Add(Ui.Header("Лаунчер"));
 		CheckBox checkBox = new CheckBox
 		{

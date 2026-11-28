@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 
 namespace Metamorph.App.Music;
@@ -27,10 +28,11 @@ internal sealed class MiniPlayerWindow : Window
 
 	public MiniPlayerWindow(MusicPlayer player)
 	{
+		MusicStringsB.Ensure();
 		_player = player;
 		MusicTheme.Load(player.Settings);
 		MusicTheme.Apply(Resources);
-		Title = "Metamorph — мини-плеер";
+		Title = Loc.T("Metamorph — мини-плеер");
 		WindowStyle = WindowStyle.None;
 		AllowsTransparency = true;
 		Background = Brushes.Transparent;
@@ -52,8 +54,8 @@ internal sealed class MiniPlayerWindow : Window
 		}
 		Left = left;
 		Top = top;
-		_play = Small("▶", _player.TogglePlay, "Играть / пауза");
-		_like = Small("♡", () => Run(ToggleLikeAsync), "Нравится");
+		_play = Small("▶", _player.TogglePlay, Loc.T("Играть / пауза"));
+		_like = Small("♡", () => Run(ToggleLikeAsync), Loc.T("Нравится"));
 		Content = Build();
 		_player.TrackChanged += Update;
 		_player.StateChanged += Update;
@@ -96,7 +98,7 @@ internal sealed class MiniPlayerWindow : Window
 		MouseWheel += (_, e) =>
 		{
 			_player.Volume = Math.Clamp(_player.Volume + (e.Delta > 0 ? 0.05 : -0.05), 0.0, 1.0);
-			ToolTip = "Громкость: " + Math.Round(_player.Volume * 100.0) + "%";
+			ToolTip = Loc.F("Громкость: {0}%", Math.Round(_player.Volume * 100.0));
 		};
 		KeyDown += (_, e) =>
 		{
@@ -126,7 +128,7 @@ internal sealed class MiniPlayerWindow : Window
 			Background = MusicTheme.Surface,
 			Clip = CoverShapes.Get(CoverShapes.ForNowPlaying() == CoverShape.Vinyl ? CoverShape.Circle : CoverShapes.ForNowPlaying(), 74.0),
 			Child = _cover,
-			ToolTip = "Двойной клик — открыть «Музыку»"
+			ToolTip = Loc.T("Двойной клик — открыть «Музыку»")
 		};
 		_coverBox = cover;
 		Grid.SetColumn(cover, 0);
@@ -145,21 +147,21 @@ internal sealed class MiniPlayerWindow : Window
 		middle.Children.Add(_title);
 		middle.Children.Add(_artist);
 		StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-8.0, 4.0, 0.0, 0.0) };
-		buttons.Children.Add(Small("⏮", () => Run(_player.PreviousAsync), "Предыдущий"));
+		buttons.Children.Add(Small("⏮", () => Run(_player.PreviousAsync), Loc.T("Предыдущий")));
 		_play.Background = MusicTheme.Fg;
 		_play.Foreground = MusicTheme.Bg;
 		_play.Width = 36.0;
 		_play.Height = 36.0;
 		_play.Padding = new Thickness(0.0);
 		buttons.Children.Add(_play);
-		buttons.Children.Add(Small("⏭", () => Run(() => _player.NextAsync(userSkip: true)), "Следующий"));
+		buttons.Children.Add(Small("⏭", () => Run(() => _player.NextAsync(userSkip: true)), Loc.T("Следующий")));
 		buttons.Children.Add(_like);
 		middle.Children.Add(buttons);
 		Grid.SetColumn(middle, 1);
 		grid.Children.Add(middle);
 		StackPanel side = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
-		side.Children.Add(Small("⤢", MusicHub.Show, "Открыть большое окно"));
-		side.Children.Add(Small("✕", Close, "Закрыть мини-плеер (музыка продолжит играть)"));
+		side.Children.Add(Small("⤢", MusicHub.Show, Loc.T("Открыть большое окно")));
+		side.Children.Add(Small("✕", Close, Loc.T("Закрыть мини-плеер (музыка продолжит играть)")));
 		Grid.SetColumn(side, 2);
 		grid.Children.Add(side);
 		_track.Height = 4.0;
@@ -225,8 +227,8 @@ internal sealed class MiniPlayerWindow : Window
 	private void Update()
 	{
 		MusicTrack? t = _player.Current;
-		_title.Text = t?.FullTitle ?? "Ничего не играет";
-		_artist.Text = t?.ArtistText ?? "Откройте «Музыку» и выберите трек";
+		_title.Text = t?.FullTitle ?? Loc.T("Ничего не играет");
+		_artist.Text = t?.ArtistText ?? Loc.T("Откройте «Музыку» и выберите трек");
 		string key = t?.CoverUri ?? "";
 		if (key != _coverKey)
 		{

@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 
 namespace Metamorph.App.Music;
@@ -37,13 +38,13 @@ internal sealed partial class MusicWindow
 		_drawerTab = _cfg.DrawerTab == "lyrics" ? "lyrics" : "queue";
 		DockPanel dock = new DockPanel();
 		DockPanel head = new DockPanel { Margin = new Thickness(2.0, 0.0, 2.0, 12.0) };
-		Button close = Btn("✕", () => ToggleDrawer(_drawerTab), transparent: true, tip: "Скрыть панель");
+		Button close = Btn("✕", () => ToggleDrawer(_drawerTab), transparent: true, tip: Loc.T("Скрыть панель"));
 		close.Padding = new Thickness(10.0, 4.0, 10.0, 4.0);
 		DockPanel.SetDock(close, System.Windows.Controls.Dock.Right);
 		head.Children.Add(close);
 		StackPanel tabs = new StackPanel { Orientation = Orientation.Horizontal };
-		_tabQueue = Btn("☰  Очередь", () => SetDrawerTab("queue"), transparent: true);
-		_tabLyrics = Btn("📝  Текст", () => SetDrawerTab("lyrics"), transparent: true);
+		_tabQueue = Btn(Loc.T("☰  Очередь"), () => SetDrawerTab("queue"), transparent: true);
+		_tabLyrics = Btn(Loc.T("📝  Текст"), () => SetDrawerTab("lyrics"), transparent: true);
 		_tabQueue.Margin = new Thickness(0.0, 0.0, 6.0, 0.0);
 		tabs.Children.Add(_tabQueue);
 		tabs.Children.Add(_tabLyrics);
@@ -180,7 +181,7 @@ internal sealed partial class MusicWindow
 	{
 		UpdateDrawerButtons();
 		PlayQueue q = _player.Queue;
-		_queueSource.Text = q.Count == 0 ? "Очередь пуста — включите трек, плейлист или волну" : (_player.SourceTitle.Length > 0 ? "Из: " + _player.SourceTitle + " · " : "") + MusicFormat.Tracks(q.Count);
+		_queueSource.Text = q.Count == 0 ? Loc.T("Очередь пуста — включите трек, плейлист или волну") : (_player.SourceTitle.Length > 0 ? Loc.F("Из: {0} · ", _player.SourceTitle) : "") + MusicFormat.Tracks(q.Count);
 		if (_drawer.Visibility != Visibility.Visible || _drawerTab != "queue")
 		{
 			return;
@@ -204,7 +205,7 @@ internal sealed partial class MusicWindow
 		if (track == null)
 		{
 			_lyricsTrackId = null;
-			ClearLyrics("Включите трек — здесь появится его текст.");
+			ClearLyrics(Loc.T("Включите трек — здесь появится его текст."));
 			return;
 		}
 		if (track.Id == _lyricsTrackId)
@@ -213,12 +214,12 @@ internal sealed partial class MusicWindow
 		}
 		if (_player.Yandex == null)
 		{
-			ClearLyrics("Войдите в Яндекс Музыку, чтобы видеть тексты.");
+			ClearLyrics(Loc.T("Войдите в Яндекс Музыку, чтобы видеть тексты."));
 			return;
 		}
 		string id = track.Id;
 		_lyricsTrackId = id;
-		ClearLyrics("Загружаю текст…");
+		ClearLyrics(Loc.T("Загружаю текст…"));
 		Run(async () =>
 		{
 			MusicLyrics? lyrics;
@@ -231,7 +232,7 @@ internal sealed partial class MusicWindow
 				if (_lyricsTrackId == id)
 				{
 					_lyricsTrackId = null;
-					ClearLyrics("Текст не загрузился: " + ex.Message);
+					ClearLyrics(Loc.F("Текст не загрузился: {0}", ex.Message));
 				}
 				return;
 			}
@@ -256,7 +257,7 @@ internal sealed partial class MusicWindow
 	{
 		if (lyrics == null || lyrics.Lines.Count == 0)
 		{
-			ClearLyrics("Для этого трека нет текста в Яндекс Музыке.");
+			ClearLyrics(Loc.T("Для этого трека нет текста в Яндекс Музыке."));
 			return;
 		}
 		ClearLyrics("");
@@ -271,7 +272,7 @@ internal sealed partial class MusicWindow
 		});
 		_lyricsPanel.Children.Add(new TextBlock
 		{
-			Text = track.ArtistText + (lyrics.Synced ? "" : "  ·  без синхронизации"),
+			Text = track.ArtistText + (lyrics.Synced ? "" : Loc.T("  ·  без синхронизации")),
 			Foreground = MusicTheme.Muted,
 			TextWrapping = TextWrapping.Wrap,
 			Margin = new Thickness(0.0, 2.0, 0.0, 18.0)
@@ -308,7 +309,7 @@ internal sealed partial class MusicWindow
 		{
 			_lyricsPanel.Children.Add(new TextBlock
 			{
-				Text = "Авторы: " + lyrics.Source,
+				Text = Loc.F("Авторы: {0}", lyrics.Source),
 				Foreground = MusicTheme.Muted,
 				FontSize = 11.0,
 				TextWrapping = TextWrapping.Wrap,

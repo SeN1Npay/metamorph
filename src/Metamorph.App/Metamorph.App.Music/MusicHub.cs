@@ -1,10 +1,11 @@
 using System;
 using System.Windows;
+using System.Windows.Threading;
 using Metamorph.Core.Services;
 
 namespace Metamorph.App.Music;
 
-// Один плеер на приложение; окно и мини-плеер можно закрывать — музыка продолжит играть.
+// Один плеер на приложение; окно и мини-плеер можно закрывать — музыка продолжает играть.
 internal static class MusicHub
 {
 	private static MusicPlayer? _player;
@@ -14,6 +15,10 @@ internal static class MusicHub
 	private static MiniPlayerWindow? _mini;
 
 	private static bool _exitHooked;
+
+	// Частые Restyle() подряд (например, при перетаскивании ползунка масштаба/скругления) схлопываются
+	// в одну пересборку окна — таймер перезапускается при каждом новом вызове.
+	private static DispatcherTimer? _restyleTimer;
 
 	public static bool IsStarted => _player != null;
 
@@ -83,28 +88,91 @@ internal static class MusicHub
 		_window = window;
 	}
 
-	// Пересобрать окно после смены оформления (цвета, плотность, масштаб) на том же месте.
+	// Перестроить окно после смены оформления (цвета, плотность, масштаб) на том же месте, без мигания:
+	// новое окно создаётся и показывается ДО закрытия старого, а раздел/прокрутка/панель — восстанавливаются.
+	// Частые вызовы подряд (перетаскивание слайдера) схлопываются в одну пересборку через debounce ~250 мс.
 	public static void Restyle()
+	{
+		if (_window == null)
+		{
+			return;
+		}
+		if (_restyleTimer == null)
+		{
+			_restyleTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250.0) };
+			_restyleTimer.Tick += delegate
+			{
+				_restyleTimer!.Stop();
+				DoRestyle();
+			};
+		}
+		_restyleTimer.Stop();
+		_restyleTimer.Start();
+	}
+
+	private static void DoRestyle()
 	{
 		MusicWindow? old = _window;
 		if (old == null)
 		{
 			return;
 		}
-		Rect bounds = old.WindowState == WindowState.Normal ? new Rect(old.Left, old.Top, old.ActualWidth, old.ActualHeight) : old.RestoreBounds;
-		bool maximized = old.WindowState == WindowState.Maximized;
-		_window = null;
-		old.Close();
-		Open(bounds);
-		if (maximized)
+		try
 		{
-			_window!.WindowState = WindowState.Maximized;
+			MusicWindow.ViewState state = old.CaptureState();
+			Rect bounds = old.WindowState == WindowState.Normal ? new Rect(old.Left, old.Top, old.ActualWidth, old.ActualHeight) : old.RestoreBounds;
+			bool maximized = old.WindowState == WindowState.Maximized;
+			Open(bounds);
+			MusicWindow created = _window!;
+			if (maximized)
+			{
+				created.WindowState = WindowState.Maximized;
+			}
+			created.ContentRendered += OnCreatedRendered;
+			Show();
+			RestyleMini();
+			old.Close();
+
+			void OnCreatedRendered(object? sender, EventArgs e)
+			{
+				created.ContentRendered -= OnCreatedRendered;
+				created.Dispatcher.BeginInvoke(new Action(() => created.RestoreState(state)), DispatcherPriority.ContextIdle);
+			}
 		}
-		Show();
-		if (_mini != null)
+		catch (Exception ex)
 		{
-			_mini.Close();
-			ToggleMini();
+			Log.Error("Окно «Музыка» — смена оформления", ex);
+		}
+	}
+
+	// Мини-плеер зависит от той же темы (цвет, скругление), поэтому пересоздаётся вместе с окном;
+	// позицию переносим напрямую (без промежуточного чтения/записи настроек), новый — создаём до закрытия старого.
+	private static void RestyleMini()
+	{
+		MiniPlayerWindow? oldMini = _mini;
+		if (oldMini == null)
+		{
+			return;
+		}
+		try
+		{
+			Player.Settings.MiniLeft = oldMini.Left;
+			Player.Settings.MiniTop = oldMini.Top;
+			MiniPlayerWindow newMini = new MiniPlayerWindow(Player);
+			newMini.Closed += delegate
+			{
+				if (_mini == newMini)
+				{
+					_mini = null;
+				}
+			};
+			_mini = newMini;
+			newMini.Show();
+			oldMini.Close();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Мини-плеер — смена оформления", ex);
 		}
 	}
 
@@ -150,6 +218,7 @@ internal static class MusicHub
 	{
 		try
 		{
+			_restyleTimer?.Stop();
 			_mini?.Close();
 			_window?.Close();
 		}

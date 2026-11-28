@@ -8,12 +8,14 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Metamorph.App.Views;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Reminders;
 
 namespace Metamorph.App.Reminders;
 
 // Список и создание напоминаний. Используется и в отдельном окне, и во вкладке главного окна Metamorph.
+// Оформление — общие ресурсы приложения (Metamorph.App.Views.Ui), как у остальных вкладок.
 internal sealed class ReminderPanel : Border
 {
 	private static readonly string[] Icons = { "⏰", "💊", "📞", "💧", "🍳", "🏃", "📚", "💼", "🎮", "🎂", "🛒", "❤" };
@@ -45,12 +47,13 @@ internal sealed class ReminderPanel : Border
 		_strings = true;
 		Loc.AddEnglish(("🎵  Будильник: включить «Мою волну» и плавно прибавить громкость", "🎵  Alarm: start «My Wave» and gently raise the volume"),
 			("⏰  Напоминания", "⏰  Reminders"),
-			("Сработают баннером вверху экрана, на острове и у Меты — даже если это окно закрыто. Пишите как удобно: «через 20 мин чай», «в 18:30 тренировка», «завтра в 9 позвонить врачу».", "They pop up as a banner at the top of the screen, on the island and with Meta — even if this window is closed. Write it any way you like: «in 20 min tea», «at 18:30 workout», «tomorrow at 9 call the doctor»."),
+			("Срабатывают баннером вверху экрана, на острове и у Меты — даже если это окно закрыто. Пишите как удобно: «через 20 мин чай», «в 18:30 тренировка», «завтра в 9 позвонить врачу».", "They pop up as a banner at the top of the screen, on the island and with Meta — even if this window is closed. Write it any way you like: «in 20 min tea», «at 18:30 workout», «tomorrow at 9 call the doctor»."),
 			("Добавить", "Add"), ("Напишите, что и когда напомнить, и нажмите Enter.", "Type what and when to remind you, then press Enter."),
 			("Или выберите время кнопкой (текст возьмётся из поля):", "Or pick a time with a button (the text is taken from the field):"),
 			("5 мин", "5 min"), ("15 мин", "15 min"), ("30 мин", "30 min"), ("1 час", "1 hour"), ("3 часа", "3 hours"),
 			("Вечером в 20:00", "Tonight at 20:00"), ("Завтра в 9:00", "Tomorrow at 9:00"),
 			("Один раз", "Once"), ("Каждый день", "Every day"), ("По будням", "Weekdays"), ("Каждую неделю", "Every week"), ("Повтор", "Repeat"),
+			("Дополнительно", "Extra"), ("Параметры", "Options"),
 			("Ближайшее в углу экрана", "Next one in the screen corner"), ("Звук", "Sound"), ("Мета-тян напоминает", "Meta-chan reminds"),
 			("Telegram, если меня нет за ПК", "Telegram if I'm away from the PC"),
 			("Справа сверху, под панелью", "Top right, under the bar"), ("Язычок у правого края", "Tab at the right edge"), ("Справа снизу, над доком", "Bottom right, above the dock"),
@@ -62,16 +65,18 @@ internal sealed class ReminderPanel : Border
 			("Очистить", "Clear"), ("Выполнено", "Done"), ("выполнено ", "done "), ("сработало ", "fired "), (" · 🎵 будильник", " · 🎵 alarm"),
 			("+5 мин", "+5 min"), ("+15 мин", "+15 min"), ("+1 час", "+1 hour"),
 			("Отложить на 5 минут", "Snooze for 5 minutes"), ("Отложить на 15 минут", "Snooze for 15 minutes"), ("Отложить на 1 час", "Snooze for 1 hour"),
-			("Удалить", "Delete"), ("Metamorph — Напоминания", "Metamorph — Reminders"));
+			("Удалить", "Delete"), ("Metamorph — Напоминания", "Metamorph — Reminders"),
+			("Удалить выполненные напоминания ({0})? Это действие нельзя отменить.", "Delete completed reminders ({0})? This cannot be undone."));
 	}
 
 	public ReminderPanel(bool focusOnLoad)
 	{
 		_focus = focusOnLoad;
 		ReminderService.Start();
-		ReminderTheme.Apply(Resources);
-		TextElement.SetForeground(this, ReminderTheme.Fg);
-		TextElement.SetFontSize(this, 13.0);
+		ReminderTheme.Load();
+		Background = Ui.Res("PanelBrush");
+		CornerRadius = new CornerRadius(14.0);
+		Padding = new Thickness(20.0);
 		Child = Build();
 		_refresh.Tick += delegate
 		{
@@ -97,20 +102,16 @@ internal sealed class ReminderPanel : Border
 
 	private UIElement Build()
 	{
-		DockPanel root = new DockPanel { Margin = new Thickness(22.0, 18.0, 22.0, 14.0) };
+		DockPanel root = new DockPanel();
 		StackPanel top = new StackPanel();
-		top.Children.Add(new TextBlock { Text = Loc.T("⏰  Напоминания"), FontSize = 26.0, FontWeight = FontWeights.Bold });
-		top.Children.Add(Muted("Сработают баннером вверху экрана, на острове и у Меты — даже если это окно закрыто. Пишите как удобно: «через 20 мин чай», «в 18:30 тренировка», «завтра в 9 позвонить врачу».", 4.0));
-		DockPanel inputRow = new DockPanel { Margin = new Thickness(0.0, 12.0, 0.0, 4.0) };
-		Button add = ReminderTheme.Btn("Добавить", AddFromInput, accent: true);
+		top.Children.Add(Ui.Header("⏰  Напоминания"));
+		top.Children.Add(Ui.Hint("Срабатывают баннером вверху экрана, на острове и у Меты — даже если это окно закрыто. Пишите как удобно: «через 20 мин чай», «в 18:30 тренировка», «завтра в 9 позвонить врачу»."));
+		DockPanel inputRow = new DockPanel { Margin = new Thickness(0.0, 10.0, 0.0, 4.0) };
+		Button add = Ui.Button("Добавить", AddFromInput, primary: true);
 		add.Margin = new Thickness(8.0, 0.0, 0.0, 0.0);
 		add.Padding = new Thickness(16.0, 8.0, 16.0, 8.0);
 		DockPanel.SetDock(add, System.Windows.Controls.Dock.Right);
 		inputRow.Children.Add(add);
-		_input.Background = ReminderTheme.Surface;
-		_input.Foreground = ReminderTheme.Fg;
-		_input.CaretBrush = ReminderTheme.Fg;
-		_input.BorderThickness = new Thickness(0.0);
 		_input.Padding = new Thickness(12.0, 8.0, 12.0, 8.0);
 		_input.FontSize = 14.0;
 		_input.VerticalContentAlignment = VerticalAlignment.Center;
@@ -129,7 +130,7 @@ internal sealed class ReminderPanel : Border
 		inputRow.Children.Add(_input);
 		top.Children.Add(inputRow);
 		_preview.FontSize = 12.0;
-		_preview.Foreground = ReminderTheme.Muted;
+		_preview.Foreground = Ui.Res("SubTextBrush");
 		_preview.Margin = new Thickness(2.0, 0.0, 0.0, 8.0);
 		_preview.Text = Loc.T("Напишите, что и когда напомнить, и нажмите Enter.");
 		top.Children.Add(_preview);
@@ -147,11 +148,14 @@ internal sealed class ReminderPanel : Border
 		})
 		{
 			Func<DateTime> when = due;
-			Button b = ReminderTheme.Btn(label, () => AddQuick(when()));
+			Button b = Ui.Button(label, () => AddQuick(when()));
 			b.Margin = new Thickness(0.0, 0.0, 6.0, 6.0);
 			quick.Children.Add(b);
 		}
 		top.Children.Add(quick);
+
+		// Повтор, значок и будильник — реже нужны, прячем в сворачиваемый раздел, чтобы списку оставалось место.
+		StackPanel more = new StackPanel();
 		DockPanel options = new DockPanel { Margin = new Thickness(0.0, 0.0, 0.0, 10.0) };
 		foreach (string item in new[] { "Один раз", "Каждый день", "По будням", "Каждую неделю" })
 		{
@@ -166,12 +170,14 @@ internal sealed class ReminderPanel : Border
 		_icons.Margin = new Thickness(12.0, 0.0, 0.0, 0.0);
 		BuildIcons();
 		options.Children.Add(_icons);
-		top.Children.Add(options);
-		_alarm.Foreground = ReminderTheme.Fg;
-		top.Children.Add(_alarm);
+		more.Children.Add(options);
+		more.Children.Add(_alarm);
+		top.Children.Add(Ui.Section("Дополнительно", more, expanded: false));
 		DockPanel.SetDock(top, System.Windows.Controls.Dock.Top);
 		root.Children.Add(top);
-		WrapPanel settings = new WrapPanel { Margin = new Thickness(0.0, 10.0, 0.0, 0.0) };
+
+		// Угол экрана, звук, Telegram, остров — настраиваются редко, тоже сворачиваем.
+		WrapPanel settings = new WrapPanel();
 		ReminderData data = ReminderService.Data;
 		settings.Children.Add(Check("Ближайшее в углу экрана", data.ShowTicker, v => data.ShowTicker = v));
 		settings.Children.Add(Check("Звук", data.Sound, v => data.Sound = v));
@@ -182,8 +188,10 @@ internal sealed class ReminderPanel : Border
 		settings.Children.Add(Pick("Ближайшее:", placeLabels, Math.Max(0, Array.IndexOf(placeKeys, data.TickerPlace)), i => data.TickerPlace = placeKeys[i]));
 		int[] warnValues = { 0, 1, 5, 10, 15, 30 };
 		settings.Children.Add(Pick("Предупредить на острове:", new[] { "нет", "за 1 мин", "за 5 мин", "за 10 мин", "за 15 мин", "за 30 мин" }, Math.Max(0, Array.IndexOf(warnValues, data.WarnMinutes)), i => data.WarnMinutes = warnValues[i]));
-		DockPanel.SetDock(settings, System.Windows.Controls.Dock.Bottom);
-		root.Children.Add(settings);
+		Expander settingsSection = Ui.Section("Параметры", settings, expanded: false);
+		DockPanel.SetDock(settingsSection, System.Windows.Controls.Dock.Bottom);
+		root.Children.Add(settingsSection);
+
 		root.Children.Add(new ScrollViewer
 		{
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -204,14 +212,20 @@ internal sealed class ReminderPanel : Border
 		foreach (string icon in Icons)
 		{
 			string value = icon;
-			Button b = ReminderTheme.Btn(icon, delegate
+			Button b = new Button
+			{
+				Content = value,
+				Background = value == _icon ? Ui.Res("AccentBrush") : Brushes.Transparent,
+				Padding = new Thickness(6.0, 3.0, 6.0, 3.0),
+				Margin = new Thickness(0.0, 0.0, 2.0, 2.0),
+				FontSize = 15.0,
+				ToolTip = Loc.T("Значок")
+			};
+			b.Click += delegate
 			{
 				_icon = value;
 				BuildIcons();
-			}, transparent: icon != _icon, tip: "Значок");
-			b.Padding = new Thickness(6.0, 3.0, 6.0, 3.0);
-			b.Margin = new Thickness(0.0, 0.0, 2.0, 2.0);
-			b.FontSize = 15.0;
+			};
 			_icons.Children.Add(b);
 		}
 	}
@@ -223,18 +237,18 @@ internal sealed class ReminderPanel : Border
 		string input = _input.Text.Trim();
 		if (input.Length == 0)
 		{
-			_preview.Foreground = ReminderTheme.Muted;
+			_preview.Foreground = Ui.Res("SubTextBrush");
 			_preview.Text = Loc.T("Напишите, что и когда напомнить, и нажмите Enter.");
 			return;
 		}
 		if (ReminderLogic.TryParse(input, DateTime.Now, out DateTime due, out string text))
 		{
-			_preview.Foreground = ReminderTheme.Accent;
+			_preview.Foreground = Ui.Res("AccentBrush");
 			_preview.Text = "→ " + ReminderLogic.Describe(due, DateTime.Now) + " · «" + (text.Length > 0 ? text : Loc.T("Напоминание")) + "»";
 		}
 		else
 		{
-			_preview.Foreground = ReminderTheme.Muted;
+			_preview.Foreground = Ui.Res("SubTextBrush");
 			_preview.Text = Loc.T("Время не распознано — допишите «через 10 мин» / «в 18:00» или нажмите кнопку с временем.");
 		}
 	}
@@ -244,6 +258,7 @@ internal sealed class ReminderPanel : Border
 		if (!ReminderLogic.TryParse(_input.Text, DateTime.Now, out DateTime due, out string text))
 		{
 			UpdatePreview();
+			Metamorph.App.Infrastructure.Motion.Shake(_input);
 			_input.Focus();
 			return;
 		}
@@ -264,8 +279,8 @@ internal sealed class ReminderPanel : Border
 		Metamorph.App.Infrastructure.UiSounds.Success();
 		Metamorph.App.Infrastructure.Motion.Pop(_preview, 1.08);
 		_input.Text = "";
-		_preview.Foreground = ReminderTheme.Accent;
-		_preview.Text = Loc.T("✓ Готово: «") + r.Text + "» — " + ReminderLogic.Describe(r.DueAt, DateTime.Now);
+		_preview.Foreground = Ui.Res("AccentBrush");
+		_preview.Text = Loc.T("✓ Готово: «") + r.Text + "»" + " — " + ReminderLogic.Describe(r.DueAt, DateTime.Now);
 		_input.Focus();
 	}
 
@@ -296,7 +311,14 @@ internal sealed class ReminderPanel : Border
 		if (done.Count > 0)
 		{
 			DockPanel head = new DockPanel();
-			Button clear = ReminderTheme.Btn("Очистить", ReminderService.ClearCompleted, transparent: true);
+			int doneCount = done.Count;
+			Button clear = Ui.Button("Очистить", delegate
+			{
+				if (Ui.Confirm(this, Loc.F("Удалить выполненные напоминания ({0})? Это действие нельзя отменить.", doneCount)))
+				{
+					ReminderService.ClearCompleted();
+				}
+			});
 			clear.Margin = new Thickness(0.0, 14.0, 0.0, 4.0);
 			DockPanel.SetDock(clear, System.Windows.Controls.Dock.Right);
 			head.Children.Add(clear);
@@ -328,7 +350,7 @@ internal sealed class ReminderPanel : Border
 		text.Children.Add(title);
 		string repeat = ReminderLogic.RepeatLabel(r.Repeat);
 		string when = kind == "done" ? Loc.T("выполнено ") + (r.DoneAt ?? r.DueAt).ToString("d MMM, HH:mm") : (kind == "fired" ? Loc.T("сработало ") + r.DueAt.ToString("HH:mm") : ReminderLogic.Describe(r.DueAt, now));
-		text.Children.Add(new TextBlock { Text = when + (r.Kind == "alarm" ? Loc.T(" · 🎵 будильник") : "") + (repeat.Length > 0 ? " · 🔁 " + repeat : ""), Foreground = kind == "fired" ? ReminderTheme.Accent : ReminderTheme.Muted, FontSize = 12.0, Margin = new Thickness(0.0, 2.0, 0.0, 0.0) });
+		text.Children.Add(new TextBlock { Text = when + (r.Kind == "alarm" ? Loc.T(" · 🎵 будильник") : "") + (repeat.Length > 0 ? " · 🔁 " + repeat : ""), Foreground = kind == "fired" ? Ui.Res("AccentBrush") : Ui.Res("SubTextBrush"), FontSize = 12.0, Margin = new Thickness(0.0, 2.0, 0.0, 0.0) });
 		Grid.SetColumn(text, 1);
 		grid.Children.Add(text);
 		StackPanel buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -338,7 +360,7 @@ internal sealed class ReminderPanel : Border
 		}
 		if (kind == "fired")
 		{
-			// Те же варианты откладывания, что и на баннере.
+			// Те же варианты отклады­вания, что и на баннере.
 			buttons.Children.Add(Small("+5 мин", () => ReminderService.Snooze(r, TimeSpan.FromMinutes(5.0)), "Отложить на 5 минут"));
 			buttons.Children.Add(Small("+15 мин", () => ReminderService.Snooze(r, TimeSpan.FromMinutes(15.0)), "Отложить на 15 минут"));
 			buttons.Children.Add(Small("+1 час", () => ReminderService.Snooze(r, TimeSpan.FromHours(1.0)), "Отложить на 1 час"));
@@ -348,9 +370,10 @@ internal sealed class ReminderPanel : Border
 		grid.Children.Add(buttons);
 		return new Border
 		{
-			CornerRadius = new CornerRadius(14.0),
-			Background = ReminderTheme.Alpha(ReminderTheme.Surface, kind == "done" ? 0.45 : 0.85),
-			BorderBrush = kind == "fired" ? ReminderTheme.Alpha(ReminderTheme.Accent, 0.6) : Brushes.Transparent,
+			CornerRadius = new CornerRadius(12.0),
+			Background = Ui.Res("CardBrush"),
+			Opacity = kind == "done" ? 0.55 : 1.0,
+			BorderBrush = kind == "fired" ? Ui.Res("AccentBrush") : Brushes.Transparent,
 			BorderThickness = new Thickness(1.0),
 			Padding = new Thickness(14.0, 10.0, 10.0, 10.0),
 			Margin = new Thickness(0.0, 0.0, 0.0, 8.0),
@@ -360,26 +383,36 @@ internal sealed class ReminderPanel : Border
 
 	private static Button Small(string text, Action click, string tip)
 	{
-		Button b = ReminderTheme.Btn(text, click, transparent: true, tip: tip);
-		b.Padding = new Thickness(9.0, 4.0, 9.0, 4.0);
-		b.Margin = new Thickness(2.0, 0.0, 0.0, 0.0);
+		Button b = new Button
+		{
+			Content = text,
+			Padding = new Thickness(9.0, 4.0, 9.0, 4.0),
+			Margin = new Thickness(2.0, 0.0, 0.0, 0.0),
+			ToolTip = Loc.T(tip)
+		};
+		b.Click += delegate
+		{
+			click();
+		};
 		return b;
 	}
 
 	private static TextBlock Header(string text)
 	{
-		return new TextBlock { Text = Loc.T(text), FontSize = 16.0, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0.0, 14.0, 0.0, 8.0) };
+		TextBlock header = Ui.Header(text);
+		header.Margin = new Thickness(0.0, 14.0, 0.0, 8.0);
+		return header;
 	}
 
 	private static TextBlock Muted(string text, double top)
 	{
-		return new TextBlock { Text = Loc.T(text), Foreground = ReminderTheme.Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, top, 0.0, 4.0), LineHeight = 19.0 };
+		return new TextBlock { Text = Loc.T(text), Foreground = Ui.Res("SubTextBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, top, 0.0, 4.0), LineHeight = 19.0 };
 	}
 
 	private static UIElement Pick(string label, string[] items, int selected, Action<int> apply)
 	{
 		StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0.0, 4.0, 16.0, 4.0) };
-		row.Children.Add(new TextBlock { Text = Loc.T(label), Foreground = ReminderTheme.Fg, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 8.0, 0.0) });
+		row.Children.Add(new TextBlock { Text = Loc.T(label), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0.0, 0.0, 8.0, 0.0) });
 		ComboBox combo = new ComboBox { MinWidth = 200.0 };
 		foreach (string item in items)
 		{
@@ -400,7 +433,7 @@ internal sealed class ReminderPanel : Border
 
 	private static CheckBox Check(string text, bool value, Action<bool> apply)
 	{
-		CheckBox box = new CheckBox { Content = Loc.T(text), IsChecked = value, Foreground = ReminderTheme.Fg, Margin = new Thickness(0.0, 4.0, 16.0, 4.0) };
+		CheckBox box = new CheckBox { Content = Loc.T(text), IsChecked = value, Margin = new Thickness(0.0, 4.0, 16.0, 4.0) };
 		box.Click += delegate
 		{
 			apply(box.IsChecked == true);
@@ -441,16 +474,14 @@ internal sealed class ReminderWindow : Window
 
 	private ReminderWindow()
 	{
-		ReminderTheme.Apply(Resources);
 		Title = Loc.T("Metamorph — Напоминания");
 		Width = 620.0;
 		Height = 760.0;
 		MinWidth = 520.0;
 		MinHeight = 520.0;
 		WindowStartupLocation = WindowStartupLocation.CenterScreen;
-		Background = ReminderTheme.Bg;
-		Foreground = ReminderTheme.Fg;
-		FontSize = 13.0;
+		Background = Ui.Res("BaseBrush");
+		Foreground = Ui.Res("TextBrush");
 		UseLayoutRounding = true;
 		Content = new ReminderPanel(focusOnLoad: true);
 		SourceInitialized += delegate

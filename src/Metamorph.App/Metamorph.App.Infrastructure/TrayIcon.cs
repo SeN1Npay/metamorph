@@ -81,7 +81,8 @@ internal sealed class TrayIcon : IDisposable
 			("Инструменты", "Tools"),
 			("Открыть плеер", "Open player"),
 			("Музыка на весь экран", "Music full screen"),
-			("Вернуть исходный вид Windows…", "Restore original Windows look…"));
+			("Вернуть исходный вид Windows…", "Restore original Windows look…"),
+			("Горячие клавиши…", "Hotkeys…"));
 		ContextMenuStrip contextMenuStrip = new ContextMenuStrip();
 		_themesMenu = new ToolStripMenuItem(Loc.T("Темы"));
 		contextMenuStrip.Items.Add(Loc.T("Открыть Metamorph"), null, delegate
@@ -169,6 +170,10 @@ internal sealed class TrayIcon : IDisposable
 		tools.DropDownItems.Add("🎮 " + Loc.T("Игры с Метой"), null, delegate
 		{
 			GameHub.Show(_app);
+		});
+		tools.DropDownItems.Add("⌨ " + Loc.T("Горячие клавиши…"), null, delegate
+		{
+			Metamorph.App.Plus.HotkeysSheet.ShowWindow(_app);
 		});
 		contextMenuStrip.Items.Add(tools);
 

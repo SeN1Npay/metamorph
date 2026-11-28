@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
 
@@ -70,11 +71,13 @@ internal sealed partial class MusicWindow : Window
 
 	public MusicWindow(MusicPlayer player)
 	{
+		MusicStringsA.Ensure();
+		MusicStringsB.Ensure();
 		_player = player;
 		_cfg = player.Settings;
 		MusicTheme.Load(_cfg);
 		MusicTheme.Apply(Resources);
-		Title = "Metamorph — Музыка";
+		Title = Loc.T("Metamorph — Музыка");
 		Width = Math.Max(1100.0, _cfg.Width);
 		Height = Math.Max(600.0, _cfg.Height);
 		MinWidth = 1100.0;
@@ -84,7 +87,7 @@ internal sealed partial class MusicWindow : Window
 		Foreground = MusicTheme.Fg;
 		FontSize = 13.0;
 		UseLayoutRounding = true;
-		_backButton = Btn("← Назад", GoBack, transparent: true);
+		_backButton = Btn(Loc.T("← Назад"), GoBack, transparent: true);
 		Content = BuildRoot();
 		_player.TrackChanged += OnTrackChanged;
 		_player.StateChanged += OnStateChanged;
@@ -160,7 +163,7 @@ internal sealed partial class MusicWindow : Window
 			CornerRadius = new CornerRadius(22.0),
 			Background = MusicTheme.Accent,
 			Margin = new Thickness(0.0, 0.0, 0.0, 18.0),
-			ToolTip = "Metamorph Музыка",
+			ToolTip = Loc.T("Metamorph Музыка"),
 			Child = new TextBlock
 			{
 				Text = "♪",
@@ -174,20 +177,20 @@ internal sealed partial class MusicWindow : Window
 		dock.Children.Add(logo);
 		foreach ((Section section, string glyph, string tip) in new (Section, string, string)[]
 		{
-			(Section.Home, "🏠", "Главная"),
-			(Section.Wave, "🌊", "Моя волна"),
-			(Section.Search, "🔍", "Поиск (Ctrl+F)"),
-			(Section.Tracks, "📚", "Библиотека"),
-			(Section.Local, "💽", "Музыка на компьютере"),
-			(Section.History, "🕘", "История")
+			(Section.Home, "🏠", Loc.T("Главная")),
+			(Section.Wave, "🌊", Loc.T("Моя волна")),
+			(Section.Search, "🔍", Loc.T("Поиск (Ctrl+F)")),
+			(Section.Tracks, "📚", Loc.T("Библиотека")),
+			(Section.Local, "💽", Loc.T("Музыка на компьютере")),
+			(Section.History, "🕘", Loc.T("История"))
 		})
 		{
 			Button b = RailButton(glyph, tip, section);
 			DockPanel.SetDock(b, System.Windows.Controls.Dock.Top);
 			dock.Children.Add(b);
 		}
-		Button settings = RailButton("⚙", "Настройки", Section.Settings);
-		Button stats = RailButton("📊", "Статистика", Section.Stats);
+		Button settings = RailButton("⚙", Loc.T("Настройки"), Section.Settings);
+		Button stats = RailButton("📊", Loc.T("Статистика"), Section.Stats);
 		DockPanel.SetDock(settings, System.Windows.Controls.Dock.Bottom);
 		DockPanel.SetDock(stats, System.Windows.Controls.Dock.Bottom);
 		dock.Children.Add(settings);
@@ -217,7 +220,7 @@ internal sealed partial class MusicWindow : Window
 		StackPanel panel = new StackPanel();
 		panel.Children.Add(new TextBlock
 		{
-			Text = "Яндекс Музыка",
+			Text = Loc.T("Яндекс Музыка"),
 			FontSize = 18.0,
 			FontWeight = FontWeights.SemiBold,
 			Margin = new Thickness(10.0, 2.0, 0.0, 2.0)
@@ -227,20 +230,20 @@ internal sealed partial class MusicWindow : Window
 		_account.TextTrimming = TextTrimming.CharacterEllipsis;
 		_account.Margin = new Thickness(10.0, 0.0, 0.0, 16.0);
 		panel.Children.Add(_account);
-		AddNav(panel, Section.Home, "🏠   Главная");
-		AddNav(panel, Section.Wave, "🌊   Моя волна");
+		AddNav(panel, Section.Home, "🏠   " + Loc.T("Главная"));
+		AddNav(panel, Section.Wave, "🌊   " + Loc.T("Моя волна"));
 		panel.Children.Add(Divider());
-		AddNav(panel, Section.Tracks, "♥   Мои треки");
-		AddNav(panel, Section.Albums, "💿   Мои альбомы");
-		AddNav(panel, Section.Artists, "🎤   Мои исполнители");
-		AddNav(panel, Section.Playlists, "📃   Мои плейлисты");
-		AddNav(panel, Section.LikedPlaylists, "⭐   Любимые плейлисты");
-		AddNav(panel, Section.Local, "💽   На компьютере");
+		AddNav(panel, Section.Tracks, "♥   " + Loc.T("Мои треки"));
+		AddNav(panel, Section.Albums, "💿   " + Loc.T("Мои альбомы"));
+		AddNav(panel, Section.Artists, "🎤   " + Loc.T("Мои исполнители"));
+		AddNav(panel, Section.Playlists, "📃   " + Loc.T("Мои плейлисты"));
+		AddNav(panel, Section.LikedPlaylists, "⭐   " + Loc.T("Любимые плейлисты"));
+		AddNav(panel, Section.Local, "💽   " + Loc.T("На компьютере"));
 		panel.Children.Add(Divider());
-		AddNav(panel, Section.History, "🕘   История");
-		AddNav(panel, Section.Stats, "📊   Статистика");
-		AddNav(panel, Section.Search, "🔍   Поиск");
-		AddNav(panel, Section.Settings, "⚙   Настройки");
+		AddNav(panel, Section.History, "🕘   " + Loc.T("История"));
+		AddNav(panel, Section.Stats, "📊   " + Loc.T("Статистика"));
+		AddNav(panel, Section.Search, "🔍   " + Loc.T("Поиск"));
+		AddNav(panel, Section.Settings, "⚙   " + Loc.T("Настройки"));
 		return new Border
 		{
 			Width = 232.0,
@@ -315,7 +318,7 @@ internal sealed partial class MusicWindow : Window
 		_filterBox.Width = 220.0;
 		_filterBox.Children.Add(new TextBlock
 		{
-			Text = "Фильтр по списку",
+			Text = Loc.T("Фильтр по списку"),
 			Foreground = MusicTheme.Muted,
 			FontSize = 11.0,
 			Margin = new Thickness(2.0, 0.0, 0.0, 4.0)
@@ -364,11 +367,11 @@ internal sealed partial class MusicWindow : Window
 				menu.IsOpen = false;
 				return;
 			}
-			menu.Items.Add(MenuItem("▶  Играть", () => PlayRow(row, track)));
-			menu.Items.Add(MenuItem("⏭  Играть следующим", () => _player.PlayNext(track)));
-			menu.Items.Add(MenuItem(_player.IsLiked(track) ? "💔  Убрать из «Моих треков»" : "♥  Добавить в «Мои треки»", () => Run(() => _player.ToggleLikeAsync(track))));
+			menu.Items.Add(MenuItem(Loc.T("▶  Играть"), () => PlayRow(row, track)));
+			menu.Items.Add(MenuItem(Loc.T("⏭  Играть следующим"), () => _player.PlayNext(track)));
+			menu.Items.Add(MenuItem(_player.IsLiked(track) ? Loc.T("💔  Убрать из «Моих треков»") : Loc.T("♥  Добавить в «Мои треки»"), () => Run(() => _player.ToggleLikeAsync(track))));
 			menu.Items.Add(new Separator());
-			menu.Items.Add(MenuItem("📋  Копировать «Исполнитель — Название»", delegate
+			menu.Items.Add(MenuItem(Loc.T("📋  Копировать «Исполнитель — Название»"), delegate
 			{
 				try
 				{
@@ -495,7 +498,7 @@ internal sealed partial class MusicWindow : Window
 			}
 			object? tip = _navTips[b];
 			bool needsLogin = kv.Key != Section.Settings && kv.Key != Section.Stats && kv.Key != Section.History && kv.Key != Section.Local;
-			b.ToolTip = locked && needsLogin ? (tip is string s ? s + " — нужен вход в Яндекс Музыку" : "Нужен вход в Яндекс Музыку") : tip;
+			b.ToolTip = locked && needsLogin ? (tip is string s ? s + Loc.T(" — нужен вход в Яндекс Музыку") : Loc.T("Нужен вход в Яндекс Музыку")) : tip;
 		}
 	}
 
@@ -542,10 +545,10 @@ internal sealed partial class MusicWindow : Window
 		catch (Exception ex)
 		{
 			Log.Warn("Музыка: раздел — " + ex.Message);
-			ShowStatus("Не удалось загрузить: " + ex.Message + "\nПроверьте интернет и нажмите «Обновить» (F5).");
+			ShowStatus(Loc.F("Не удалось загрузить: {0}\nПроверьте интернет и нажмите «Обновить» (F5).", ex.Message));
 			if (_headerButtons.Children.Count == 0)
 			{
-				_headerButtons.Children.Add(Spaced(Btn("⟳  Обновить", Refresh)));
+				_headerButtons.Children.Add(Spaced(Btn(Loc.T("⟳  Обновить"), Refresh)));
 			}
 		}
 	}
@@ -555,10 +558,10 @@ internal sealed partial class MusicWindow : Window
 		switch (section)
 		{
 		case Section.Settings:
-			ShowPage("Настройки", "Оформление, воспроизведение, волна и аккаунт", "⚙", BuildSettingsPage());
+			ShowPage(Loc.T("Настройки"), Loc.T("Оформление, воспроизведение, волна и аккаунт"), "⚙", BuildSettingsPage());
 			return;
 		case Section.Stats:
-			ShowPage("Статистика", "Считается только на этом компьютере", "📊", BuildStatsPage());
+			ShowPage(Loc.T("Статистика"), Loc.T("Считается только на этом компьютере"), "📊", BuildStatsPage());
 			return;
 		case Section.History:
 			ShowHistory();
@@ -570,7 +573,7 @@ internal sealed partial class MusicWindow : Window
 		YandexMusicClient? y = _player.Yandex;
 		if (section == Section.Login || y == null)
 		{
-			ShowPage("Вход", "Подключите аккаунт Яндекс Музыки", "Я", BuildLoginPage());
+			ShowPage(Loc.T("Вход"), Loc.T("Подключите аккаунт Яндекс Музыки"), "Я", BuildLoginPage());
 			return;
 		}
 		switch (section)
@@ -586,18 +589,18 @@ internal sealed partial class MusicWindow : Window
 			break;
 		case Section.Tracks:
 		{
-			int token = BeginList("Мои треки", "♥", null);
+			int token = BeginList(Loc.T("Мои треки"), "♥", null);
 			IReadOnlyList<MusicTrack> tracks = await y.GetLikedTracksAsync();
 			if (token == _viewToken)
 			{
 				_player.SetLiked(tracks);
-				SetTracks(tracks, "Мои треки");
+				SetTracks(tracks, Loc.T("Мои треки"));
 			}
 			break;
 		}
 		case Section.Albums:
 		{
-			int token = BeginList("Мои альбомы", "💿", null);
+			int token = BeginList(Loc.T("Мои альбомы"), "💿", null);
 			IReadOnlyList<MusicCollection> list = await y.GetLikedAlbumsAsync();
 			if (token == _viewToken)
 			{
@@ -607,7 +610,7 @@ internal sealed partial class MusicWindow : Window
 		}
 		case Section.Artists:
 		{
-			int token = BeginList("Мои исполнители", "🎤", null);
+			int token = BeginList(Loc.T("Мои исполнители"), "🎤", null);
 			IReadOnlyList<MusicCollection> list = await y.GetLikedArtistsAsync();
 			if (token == _viewToken)
 			{
@@ -617,7 +620,7 @@ internal sealed partial class MusicWindow : Window
 		}
 		case Section.Playlists:
 		{
-			int token = BeginList("Мои плейлисты", "📃", null);
+			int token = BeginList(Loc.T("Мои плейлисты"), "📃", null);
 			IReadOnlyList<MusicCollection> list = await y.GetMyPlaylistsAsync();
 			if (token == _viewToken)
 			{
@@ -627,7 +630,7 @@ internal sealed partial class MusicWindow : Window
 		}
 		case Section.LikedPlaylists:
 		{
-			int token = BeginList("Любимые плейлисты", "⭐", null);
+			int token = BeginList(Loc.T("Любимые плейлисты"), "⭐", null);
 			IReadOnlyList<MusicCollection> list = await y.GetLikedPlaylistsAsync();
 			if (token == _viewToken)
 			{
@@ -669,9 +672,9 @@ internal sealed partial class MusicWindow : Window
 			}
 			string kind = c.Kind switch
 			{
-				CollectionKind.Album => "Альбом",
-				CollectionKind.Artist => "Исполнитель",
-				_ => "Плейлист"
+				CollectionKind.Album => Loc.T("Альбом"),
+				CollectionKind.Artist => Loc.T("Исполнитель"),
+				_ => Loc.T("Плейлист")
 			};
 			int token = BeginList(c.Title, GlyphOf(c), c.Cover(224), kind);
 			IReadOnlyList<MusicTrack> tracks = await LoadCollectionTracksAsync(y, c);
@@ -699,7 +702,7 @@ internal sealed partial class MusicWindow : Window
 		IReadOnlyList<MusicTrack> tracks = await LoadCollectionTracksAsync(y, c);
 		if (tracks.Count == 0)
 		{
-			Toast("В «" + c.Title + "» нет треков.");
+			Toast(Loc.F("В «{0}» нет треков.", c.Title));
 			return;
 		}
 		await _player.PlayListAsync(tracks, 0, c.Title);
@@ -722,7 +725,7 @@ internal sealed partial class MusicWindow : Window
 		_viewTitle = title;
 		SetHeader(title, sub, glyph, coverUrl);
 		_headerButtons.Children.Clear();
-		ShowStatus("Загрузка…");
+		ShowStatus(Loc.T("Загрузка…"));
 		return token;
 	}
 
@@ -782,23 +785,23 @@ internal sealed partial class MusicWindow : Window
 		_headerButtons.Children.Clear();
 		if (tracks.Count > 0)
 		{
-			_headerButtons.Children.Add(Spaced(Btn("▶  Слушать", () => Run(() => _player.PlayListAsync(tracks, 0, title)), accent: true)));
-			_headerButtons.Children.Add(Spaced(Btn("🔀  Перемешать", () => Run(() => _player.PlayListAsync(tracks, Random.Shared.Next(tracks.Count), title, shuffle: true)))));
+			_headerButtons.Children.Add(Spaced(Btn(Loc.T("▶  Слушать"), () => Run(() => _player.PlayListAsync(tracks, 0, title)), accent: true)));
+			_headerButtons.Children.Add(Spaced(Btn(Loc.T("🔀  Перемешать"), () => Run(() => _player.PlayListAsync(tracks, Random.Shared.Next(tracks.Count), title, shuffle: true)))));
 		}
 		if (refresh)
 		{
-			_headerButtons.Children.Add(Spaced(Btn("⟳  Обновить", Refresh)));
+			_headerButtons.Children.Add(Spaced(Btn(Loc.T("⟳  Обновить"), Refresh)));
 		}
-		SetRows(tracks.Select((t, i) => RowVm.FromTrack(t, i + 1, _player.IsLiked(t))).ToList(), "Здесь пока пусто.");
+		SetRows(tracks.Select((t, i) => RowVm.FromTrack(t, i + 1, _player.IsLiked(t))).ToList(), Loc.T("Здесь пока пусто."));
 	}
 
 	private void SetCollections(IReadOnlyList<MusicCollection> list, string prefix)
 	{
 		_viewTracks = Array.Empty<MusicTrack>();
-		_headerSub.Text = list.Count == 0 ? "" : "Всего: " + list.Count;
+		_headerSub.Text = list.Count == 0 ? "" : Loc.F("Всего: {0}", list.Count);
 		_headerButtons.Children.Clear();
-		_headerButtons.Children.Add(Spaced(Btn("⟳  Обновить", Refresh)));
-		SetRows(list.Select(c => RowVm.FromCollection(c, prefix)).ToList(), "Здесь пока пусто.");
+		_headerButtons.Children.Add(Spaced(Btn(Loc.T("⟳  Обновить"), Refresh)));
+		SetRows(list.Select(c => RowVm.FromCollection(c, prefix)).ToList(), Loc.T("Здесь пока пусто."));
 	}
 
 	private void SetRows(List<RowVm> rows, string emptyText)
@@ -826,17 +829,17 @@ internal sealed partial class MusicWindow : Window
 
 	private void ShowHistory()
 	{
-		BeginList("История", "🕘", null);
+		BeginList(Loc.T("История"), "🕘", null);
 		List<MusicTrack> tracks = _player.Stats.History.Select(r => r.ToTrack()).ToList();
-		SetTracks(tracks, "История");
+		SetTracks(tracks, Loc.T("История"));
 		if (tracks.Count == 0)
 		{
-			ShowStatus("Здесь появятся треки, которые вы слушали в Metamorph.");
+			ShowStatus(Loc.T("Здесь появятся треки, которые вы слушали в Metamorph."));
 			return;
 		}
-		_headerButtons.Children.Add(Spaced(Danger(Btn("🗑  Очистить", delegate
+		_headerButtons.Children.Add(Spaced(Danger(Btn(Loc.T("🗑  Очистить"), delegate
 		{
-			if (MessageBox.Show(this, "Очистить историю прослушиваний?", "Музыка", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+			if (MessageBox.Show(this, Loc.T("Очистить историю прослушиваний?"), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_player.ClearHistory();
 				Refresh();
@@ -846,10 +849,10 @@ internal sealed partial class MusicWindow : Window
 
 	private void ShowWave()
 	{
-		BeginList("Моя волна", "🌊", null, "Настроение: " + WaveOptions.LabelOf(WaveOptions.Moods, _cfg.WaveMood) + " · " + WaveOptions.LabelOf(WaveOptions.Diversity, _cfg.WaveDiversity) + ". Подстраивается под лайки и пропуски.");
+		BeginList(Loc.T("Моя волна"), "🌊", null, Loc.F("Настроение: {0} · {1}. Подстраивается под лайки и пропуски.", WaveOptions.LabelOf(WaveOptions.Moods, _cfg.WaveMood), WaveOptions.LabelOf(WaveOptions.Diversity, _cfg.WaveDiversity)));
 		_filterBox.Visibility = Visibility.Collapsed;
-		_headerButtons.Children.Add(Spaced(Btn(_player.IsWave ? "▶  Перезапустить волну" : "▶  Запустить волну", () => Run(_player.StartWaveAsync), accent: true)));
-		_headerButtons.Children.Add(Spaced(Btn("⚙  Настроение", () => Navigate(Section.Settings), tip: "Настройки → «Моя волна»")));
+		_headerButtons.Children.Add(Spaced(Btn(_player.IsWave ? Loc.T("▶  Перезапустить волну") : Loc.T("▶  Запустить волну"), () => Run(_player.StartWaveAsync), accent: true)));
+		_headerButtons.Children.Add(Spaced(Btn(Loc.T("⚙  Настроение"), () => Navigate(Section.Settings), tip: Loc.T("Настройки → «Моя волна»"))));
 		ShowWaveQueue();
 	}
 
@@ -863,13 +866,13 @@ internal sealed partial class MusicWindow : Window
 		{
 			_rows = new List<RowVm>();
 			_list.ItemsSource = null;
-			ShowStatus("Нажмите «Запустить волну» — Яндекс подберёт музыку под ваш вкус.");
+			ShowStatus(Loc.T("Нажмите «Запустить волну» — Яндекс подберёт музыку под ваш вкус."));
 			return;
 		}
 		_viewTracks = Array.Empty<MusicTrack>();
 		_rows = QueueRows(200);
 		ApplyFilter();
-		ShowStatus(_rows.Count == 0 ? "Волна подбирает треки…" : "");
+		ShowStatus(_rows.Count == 0 ? Loc.T("Волна подбирает треки…") : "");
 	}
 
 	private List<RowVm> QueueRows(int max)
@@ -887,7 +890,7 @@ internal sealed partial class MusicWindow : Window
 
 	private void ShowSearch()
 	{
-		BeginList("Поиск", "🔍", null, "Треки, альбомы, исполнители и плейлисты Яндекс Музыки");
+		BeginList(Loc.T("Поиск"), "🔍", null, Loc.T("Треки, альбомы, исполнители и плейлисты Яндекс Музыки"));
 		_filterBox.Visibility = Visibility.Collapsed;
 		TextBox box = new TextBox
 		{
@@ -904,14 +907,14 @@ internal sealed partial class MusicWindow : Window
 			}
 		};
 		_headerButtons.Children.Add(Spaced(box));
-		_headerButtons.Children.Add(Spaced(Btn("Найти", () => Run(() => SearchAsync(box.Text)), accent: true)));
+		_headerButtons.Children.Add(Spaced(Btn(Loc.T("Найти"), () => Run(() => SearchAsync(box.Text)), accent: true)));
 		if (_lastQuery.Length > 0)
 		{
 			Run(() => SearchAsync(_lastQuery));
 		}
 		else
 		{
-			ShowStatus("Введите запрос и нажмите Enter.");
+			ShowStatus(Loc.T("Введите запрос и нажмите Enter."));
 		}
 		Dispatcher.BeginInvoke(new Action(() => box.Focus()), DispatcherPriority.Input);
 	}
@@ -928,21 +931,21 @@ internal sealed partial class MusicWindow : Window
 		int token = ++_viewToken;
 		_rows = new List<RowVm>();
 		_list.ItemsSource = null;
-		ShowStatus("Ищу «" + query + "»…");
+		ShowStatus(Loc.F("Ищу «{0}»…", query));
 		MusicSearchResult r = await y.SearchAsync(query);
 		if (token != _viewToken)
 		{
 			return;
 		}
 		_viewTracks = r.Tracks;
-		_viewTitle = "Поиск: " + query;
+		_viewTitle = Loc.F("Поиск: {0}", query);
 		List<RowVm> rows = new List<RowVm>();
 		rows.AddRange(r.Tracks.Select((t, i) => RowVm.FromTrack(t, i + 1, _player.IsLiked(t))));
-		rows.AddRange(r.Artists.Select(c => RowVm.FromCollection(c, "Исполнитель")));
-		rows.AddRange(r.Albums.Select(c => RowVm.FromCollection(c, "Альбом")));
-		rows.AddRange(r.Playlists.Select(c => RowVm.FromCollection(c, "Плейлист")));
-		_headerSub.Text = $"Треков: {r.Tracks.Count} · исполнителей: {r.Artists.Count} · альбомов: {r.Albums.Count} · плейлистов: {r.Playlists.Count}";
-		SetRows(rows, "Ничего не нашлось.");
+		rows.AddRange(r.Artists.Select(c => RowVm.FromCollection(c, Loc.T("Исполнитель"))));
+		rows.AddRange(r.Albums.Select(c => RowVm.FromCollection(c, Loc.T("Альбом"))));
+		rows.AddRange(r.Playlists.Select(c => RowVm.FromCollection(c, Loc.T("Плейлист"))));
+		_headerSub.Text = Loc.F("Треков: {0} · исполнителей: {1} · альбомов: {2} · плейлистов: {3}", r.Tracks.Count, r.Artists.Count, r.Albums.Count, r.Playlists.Count);
+		SetRows(rows, Loc.T("Ничего не нашлось."));
 	}
 
 	// ---------- события списка и клавиатура ----------

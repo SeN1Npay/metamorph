@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 
 namespace Metamorph.App.Music;
@@ -39,11 +40,11 @@ internal sealed partial class MusicWindow
 		List<MusicTrack> recent = _player.Stats.History.Take(16).Select(r => r.ToTrack()).ToList();
 		if (recent.Count > 0)
 		{
-			page.Children.Add(Shelf("Недавно играло", recent.Select(t => TrackCard(t, recent, "Недавно играло")).ToList()));
+			page.Children.Add(Shelf(Loc.T("Недавно играло"), recent.Select(t => TrackCard(t, recent, Loc.T("Недавно играло"))).ToList()));
 		}
 		StackPanel remote = new StackPanel();
 		page.Children.Add(remote);
-		remote.Children.Add(Shelf("Для вас", Enumerable.Range(0, 6).Select(_ => SkeletonCard()).ToList()));
+		remote.Children.Add(Shelf(Loc.T("Для вас"), Enumerable.Range(0, 6).Select(_ => SkeletonCard()).ToList()));
 		IReadOnlyList<MusicHomeBlock> blocks;
 		try
 		{
@@ -65,8 +66,8 @@ internal sealed partial class MusicWindow
 				return;
 			}
 			remote.Children.Clear();
-			remote.Children.Add(Para("Подборки Яндекса не загрузились: " + ex.Message));
-			Button retry = Btn("⟳  Повторить", delegate
+			remote.Children.Add(Para(Loc.F("Подборки Яндекса не загрузились: {0}", ex.Message)));
+			Button retry = Btn(Loc.T("⟳  Повторить"), delegate
 			{
 				_homeBlocks = null;
 				Refresh();
@@ -95,14 +96,14 @@ internal sealed partial class MusicWindow
 		}
 		if (blocks.Count == 0)
 		{
-			remote.Children.Add(Para("Яндекс пока не прислал подборок."));
+			remote.Children.Add(Para(Loc.T("Яндекс пока не прислал подборок.")));
 		}
 	}
 
 	private string Greeting()
 	{
 		int hour = DateTime.Now.Hour;
-		string part = hour < 5 ? "Доброй ночи" : (hour < 12 ? "Доброе утро" : (hour < 18 ? "Добрый день" : "Добрый вечер"));
+		string part = hour < 5 ? Loc.T("Доброй ночи") : (hour < 12 ? Loc.T("Доброе утро") : (hour < 18 ? Loc.T("Добрый день") : Loc.T("Добрый вечер")));
 		string? name = _player.Yandex?.Account?.DisplayName;
 		return string.IsNullOrWhiteSpace(name) ? part : part + ", " + name;
 	}
@@ -146,13 +147,13 @@ internal sealed partial class MusicWindow
 		};
 		info.Children.Add(new TextBlock
 		{
-			Text = "Моя волна",
+			Text = Loc.T("Моя волна"),
 			FontSize = 40.0,
 			FontWeight = FontWeights.Bold
 		});
 		info.Children.Add(new TextBlock
 		{
-			Text = now != null ? "Сейчас: " + now.ArtistText + " — " + now.FullTitle : "Бесконечный поток музыки под ваше настроение",
+			Text = now != null ? Loc.F("Сейчас: {0}", now.ArtistText + " — " + now.FullTitle) : Loc.T("Бесконечный поток музыки под ваше настроение"),
 			Foreground = MusicTheme.Fg,
 			Opacity = 0.75,
 			TextTrimming = TextTrimming.CharacterEllipsis,
@@ -196,7 +197,7 @@ internal sealed partial class MusicWindow
 					Clip = CoverShapes.Get(CoverShapes.ForTrack(), 70.0),
 					Margin = new Thickness(0.0, 0.0, 10.0, 0.0),
 					Opacity = 0.9,
-					ToolTip = "Дальше: " + t.ArtistText + " — " + t.FullTitle,
+					ToolTip = Loc.F("Дальше: {0}", t.ArtistText + " — " + t.FullTitle),
 					Child = new Image { Source = CoverCache.Get(t.Cover(200), 140), Stretch = Stretch.UniformToFill }
 				});
 			}
@@ -217,7 +218,7 @@ internal sealed partial class MusicWindow
 			Background = Brushes.White,
 			Cursor = Cursors.Hand,
 			VerticalAlignment = VerticalAlignment.Center,
-			ToolTip = "Слушать волну",
+			ToolTip = Loc.T("Слушать волну"),
 			RenderTransformOrigin = new Point(0.5, 0.5),
 			RenderTransform = new ScaleTransform(1.0, 1.0),
 			Clip = CoverShapes.Get(CoverShape.Cookie, 80.0),
@@ -265,7 +266,7 @@ internal sealed partial class MusicWindow
 		Run(async () =>
 		{
 			await _player.SetWaveOptionsAsync(mood, diversity);
-			Notice("Моя волна: " + label);
+			Notice(Loc.F("Моя волна: {0}", label));
 			if (_section == Section.Home)
 			{
 				Refresh();
@@ -380,9 +381,9 @@ internal sealed partial class MusicWindow
 	{
 		string kind = c.Kind switch
 		{
-			CollectionKind.Album => "Альбом",
-			CollectionKind.Artist => "Исполнитель",
-			_ => "Плейлист"
+			CollectionKind.Album => Loc.T("Альбом"),
+			CollectionKind.Artist => Loc.T("Исполнитель"),
+			_ => Loc.T("Плейлист")
 		};
 		return Card(c.Cover(400), c.Title, c.Subtitle.Length > 0 ? c.Subtitle : kind, GlyphOf(c), () => OpenCollection(c), () => PlayCollectionAsync(c), CoverShapes.ForCollection(c.Kind), c.Kind == CollectionKind.Playlist);
 	}
@@ -441,7 +442,7 @@ internal sealed partial class MusicWindow
 				Margin = new Thickness(0.0, 0.0, 10.0, 10.0),
 				Opacity = 0.0,
 				Cursor = Cursors.Hand,
-				ToolTip = "Слушать",
+				ToolTip = Loc.T("Слушать"),
 				Child = new TextBlock
 				{
 					Text = "▶",

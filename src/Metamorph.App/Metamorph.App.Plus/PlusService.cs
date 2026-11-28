@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -10,6 +11,7 @@ using Metamorph.App.Music;
 using Metamorph.App.Reminders;
 using Metamorph.Core.Dock;
 using Metamorph.Core.Music;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Native;
 using Metamorph.Core.Services;
 
@@ -61,7 +63,50 @@ internal static class PlusService
 
 	public static PlusSettings Settings => _settings;
 
-	public static string HotkeyProblems => _hotkeys == null || _hotkeys.Failed.Count == 0 ? "" : "Заняты другими программами: " + string.Join(", ", _hotkeys.Failed);
+	public static string HotkeyProblems => FailedHotkeys.Count == 0 ? "" : Loc.F("Заняты другими программами: {0}", string.Join(", ", FailedHotkeys));
+
+	// Список незарегистрированных сочетаний (заняты другой программой) — те же имена, что передаются в GlobalHotkeys.Register ниже.
+	// Явный каст к IReadOnlyList<string> — иначе "??" не компилируется (List<string> и string[] не приводятся друг к другу напрямую).
+	public static IReadOnlyList<string> FailedHotkeys => (IReadOnlyList<string>?)_hotkeys?.Failed ?? Array.Empty<string>();
+
+	// Единый источник описаний для окна «Все горячие клавиши» (HotkeysSheet). Должен совпадать с регистрацией в ApplyHotkeys() ниже —
+	// при изменении набора клавиш там правьте и этот список.
+	public static readonly IReadOnlyList<(string Keys, string Action)> FixedHotkeys = new (string Keys, string Action)[]
+	{
+		("Ctrl+Alt+Пробел", "Музыка: пауза/продолжить"),
+		("Ctrl+Alt+→", "Музыка: следующий трек"),
+		("Ctrl+Alt+←", "Музыка: предыдущий трек"),
+		("Ctrl+Alt+L", "Музыка: лайк треку"),
+		("Ctrl+Alt+M", "Музыка: мини-плеер"),
+		("Ctrl+Alt+F", "Музыка: полноэкранный режим (сейчас играет)"),
+		("Ctrl+Alt+R", "Быстрое напоминание"),
+		("Ctrl+Alt+V", "История буфера обмена"),
+		("Ctrl+Alt+P", "Фокус (помодоро)"),
+		("Ctrl+Alt+N", "Голосовая заметка")
+	};
+
+	private static bool _hotkeyStringsRegistered;
+
+	private static void RegisterHotkeyStrings()
+	{
+		if (_hotkeyStringsRegistered)
+		{
+			return;
+		}
+		_hotkeyStringsRegistered = true;
+		Loc.AddEnglish(
+			("Заняты другими программами: {0}", "Already taken by other programs: {0}"),
+			("Музыка: пауза/продолжить", "Music: play/pause"),
+			("Музыка: следующий трек", "Music: next track"),
+			("Музыка: предыдущий трек", "Music: previous track"),
+			("Музыка: лайк треку", "Music: like track"),
+			("Музыка: мини-плеер", "Music: mini player"),
+			("Музыка: полноэкранный режим (сейчас играет)", "Music: full-screen now playing"),
+			("Быстрое напоминание", "Quick reminder"),
+			("История буфера обмена", "Clipboard history"),
+			("Фокус (помодоро)", "Focus (pomodoro)"),
+			("Голосовая заметка", "Voice note"));
+	}
 
 	private static string FilePath => Path.Combine(MusicSettingsStore.Root, "plus.json");
 
@@ -72,6 +117,7 @@ internal static class PlusService
 			return;
 		}
 		_started = true;
+		RegisterHotkeyStrings();
 		_settings = MusicSettingsStore.Read<PlusSettings>(FilePath) ?? new PlusSettings();
 		Apply();
 		try
