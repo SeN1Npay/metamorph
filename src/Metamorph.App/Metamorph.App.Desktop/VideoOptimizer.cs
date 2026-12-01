@@ -5,21 +5,33 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Metamorph.Core.Services;
 using Windows.Media.MediaProperties;
 using Windows.Media.Transcoding;
-using Windows.Storage.Streams;
+using Windows.Storage;
 
 namespace Metamorph.App.Desktop;
 
 // Тяжёлое видео для обоев (4K, 60 кадров/с) один раз пережимаем средствами Windows под размер экрана
 // и не больше 30 кадров/с. Дальше на рабочем столе играет лёгкая копия — декодер и видеокарта почти не заняты.
+//
+// v3: раньше источник читался через FileStream.AsRandomAccessStream(). На большом 4K-файле Media Foundation
+// зависал навсегда уже в CreateFromStreamAsync и утягивал за собой всё видео процесса: ни один MediaElement
+// больше не открывался, и на рабочем столе висел стоп-кадр (постер). Теперь:
+//  * исходник сначала копируется в личный файл (никто другой его не открывает — нет спора за oplock
+//    с проигрывателем обоев), и Windows читает его родным StorageFile;
+//  * каждый шаг ограничен по времени — зависание становится обычной ошибкой (играем оригинал).
 internal static class VideoOptimizer
 {
-	private const int Version = 2;
+	private const int Version = 3;
 
 	private const int MaxCached = 6;
+
+	private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30.0);
+
+	private static readonly TimeSpan TranscodeTimeout = TimeSpan.FromMinutes(15.0);
 
 	private static readonly object Gate = new object();
 
@@ -60,7 +72,7 @@ internal static class VideoOptimizer
 			{
 				try
 				{
-					string? made = await OptimizeAsync(fileInfo, cacheDir, target, skip, screenWidth, screenHeight);
+					string? made = await OptimizeAsync(fileInfo, cacheDir, key, target, skip, screenWidth, screenHeight);
 					if (made != null)
 					{
 						onReady?.Invoke(made);
@@ -88,105 +100,141 @@ internal static class VideoOptimizer
 		return null;
 	}
 
-	private static async Task<string?> OptimizeAsync(FileInfo source, string cacheDir, string target, string skip, int screenWidth, int screenHeight)
+	private static async Task<string?> OptimizeAsync(FileInfo source, string cacheDir, string key, string target, string skip, int screenWidth, int screenHeight)
 	{
 		Directory.CreateDirectory(cacheDir);
-		// Читаем обычным потоком с общим доступом: StorageFile берёт oplock, и его рвёт проигрыватель обоев, открывший тот же файл.
-		using FileStream input = new FileStream(source.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-		using IRandomAccessStream src = input.AsRandomAccessStream();
-		MediaEncodingProfile srcProfile = await MediaEncodingProfile.CreateFromStreamAsync(src);
-		src.Seek(0uL);
-		VideoEncodingProperties? video = srcProfile.Video;
-		if (video == null || video.Width == 0 || video.Height == 0)
-		{
-			TryWrite(skip, "no video stream");
-			return null;
-		}
-		uint num = video.FrameRate?.Numerator ?? 0u;
-		uint den = Math.Max(1u, video.FrameRate?.Denominator ?? 1u);
-		double fpsIn = (num == 0) ? 0.0 : ((double)num / (double)den);
-		double fps = fpsIn;
-		uint outDen = den;
-		while (fps > 32.0)
-		{
-			outDen *= 2;
-			fps /= 2.0;
-		}
-		// «Заполнение» — берём больший из масштабов, чтобы картинка не стала мыльной ни по одной стороне.
-		double scale = Math.Min(1.0, Math.Max((double)screenWidth / (double)video.Width, (double)screenHeight / (double)video.Height));
-		bool tooBig = scale < 0.8;
-		bool tooFast = outDen != den;
-		if (!tooBig && !tooFast)
-		{
-			TryWrite(skip, $"light enough {video.Width}x{video.Height}@{fpsIn:0.##}");
-			return null;
-		}
-		if (!tooBig)
-		{
-			scale = 1.0;
-		}
-		uint width = Even(video.Width * scale);
-		uint height = Even(video.Height * scale);
-		MediaEncodingProfile profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
-		profile.Video.Width = width;
-		profile.Video.Height = height;
-		if (num != 0)
-		{
-			profile.Video.FrameRate.Numerator = num;
-			profile.Video.FrameRate.Denominator = outDen;
-		}
-		profile.Video.PixelAspectRatio.Numerator = 1u;
-		profile.Video.PixelAspectRatio.Denominator = 1u;
-		double rate = (fps > 0.0) ? fps : 30.0;
-		uint bitrate = (uint)Math.Clamp((double)width * (double)height * rate * 0.12, 2000000.0, 16000000.0);
-		if (video.Bitrate != 0)
-		{
-			bitrate = Math.Min(bitrate, video.Bitrate);
-		}
-		profile.Video.Bitrate = bitrate;
-		if (srcProfile.Audio == null)
-		{
-			profile.Audio = null;
-		}
+		string tempDir = Path.Combine(cacheDir, "tmp");
+		Directory.CreateDirectory(tempDir);
+		string srcCopy = Path.Combine(tempDir, key + source.Extension);
 		string partName = Path.GetFileName(target) + ".part";
 		string partPath = Path.Combine(cacheDir, partName);
-		TryDelete(partPath);
-		MediaTranscoder transcoder = new MediaTranscoder
+		try
 		{
-			HardwareAccelerationEnabled = true
-		};
-		Log.Info($"Видеообои: «{source.Name}» {video.Width}x{video.Height}, {fpsIn:0.##} кадр/с — тяжело для экрана {screenWidth}x{screenHeight}, облегчаю до {width}x{height}, {fps:0.##} кадр/с (один раз, в фоне)…");
-		Stopwatch stopwatch = Stopwatch.StartNew();
-		PrepareTranscodeResult prepared;
-		using (FileStream output = new FileStream(partPath, FileMode.Create, FileAccess.ReadWrite, FileShare.Read))
-		{
-			using IRandomAccessStream dst = output.AsRandomAccessStream();
-			prepared = await transcoder.PrepareStreamTranscodeAsync(src, dst, profile);
-			if (prepared.CanTranscode)
+			// Личная копия исходника: проигрыватель обоев держит оригинал, а с копией Windows работает спокойно.
+			TryDelete(srcCopy);
+			using (FileStream input = new FileStream(source.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1048576, useAsync: true))
+			using (FileStream copy = new FileStream(srcCopy, FileMode.Create, FileAccess.Write, FileShare.None, 1048576, useAsync: true))
 			{
-				await prepared.TranscodeAsync();
-				await dst.FlushAsync();
+				await input.CopyToAsync(copy, 1048576);
 			}
-		}
-		if (!prepared.CanTranscode)
-		{
+			StorageFile srcFile = await WithTimeout(StorageFile.GetFileFromPathAsync(srcCopy).AsTask(), StepTimeout, "открытие файла");
+			MediaEncodingProfile srcProfile = await WithTimeout(MediaEncodingProfile.CreateFromFileAsync(srcFile).AsTask(), StepTimeout, "чтение параметров видео");
+			VideoEncodingProperties? video = srcProfile.Video;
+			if (video == null || video.Width == 0 || video.Height == 0)
+			{
+				TryWrite(skip, "no video stream");
+				return null;
+			}
+			uint num = video.FrameRate?.Numerator ?? 0u;
+			uint den = Math.Max(1u, video.FrameRate?.Denominator ?? 1u);
+			double fpsIn = (num == 0) ? 0.0 : ((double)num / (double)den);
+			double fps = fpsIn;
+			uint outDen = den;
+			while (fps > 32.0)
+			{
+				outDen *= 2;
+				fps /= 2.0;
+			}
+			// «Заполнение» — берём больший из масштабов, чтобы картинка не стала мыльной ни по одной стороне.
+			double scale = Math.Min(1.0, Math.Max((double)screenWidth / (double)video.Width, (double)screenHeight / (double)video.Height));
+			bool tooBig = scale < 0.8;
+			bool tooFast = outDen != den;
+			if (!tooBig && !tooFast)
+			{
+				TryWrite(skip, $"light enough {video.Width}x{video.Height}@{fpsIn:0.##}");
+				return null;
+			}
+			if (!tooBig)
+			{
+				scale = 1.0;
+			}
+			uint width = Even(video.Width * scale);
+			uint height = Even(video.Height * scale);
+			MediaEncodingProfile profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
+			profile.Video.Width = width;
+			profile.Video.Height = height;
+			if (num != 0)
+			{
+				profile.Video.FrameRate.Numerator = num;
+				profile.Video.FrameRate.Denominator = outDen;
+			}
+			profile.Video.PixelAspectRatio.Numerator = 1u;
+			profile.Video.PixelAspectRatio.Denominator = 1u;
+			double rate = (fps > 0.0) ? fps : 30.0;
+			uint bitrate = (uint)Math.Clamp((double)width * (double)height * rate * 0.12, 2000000.0, 16000000.0);
+			if (video.Bitrate != 0)
+			{
+				bitrate = Math.Min(bitrate, video.Bitrate);
+			}
+			profile.Video.Bitrate = bitrate;
+			if (srcProfile.Audio == null)
+			{
+				profile.Audio = null;
+			}
 			TryDelete(partPath);
-			TryWrite(skip, "cannot transcode: " + prepared.FailureReason);
-			Log.Warn($"Видеообои: Windows не может пережать «{source.Name}» ({prepared.FailureReason}) — играю оригинал.");
-			return null;
+			StorageFolder folder = await WithTimeout(StorageFolder.GetFolderFromPathAsync(cacheDir).AsTask(), StepTimeout, "папка кэша");
+			StorageFile dstFile = await WithTimeout(folder.CreateFileAsync(partName, CreationCollisionOption.ReplaceExisting).AsTask(), StepTimeout, "создание файла");
+			MediaTranscoder transcoder = new MediaTranscoder
+			{
+				HardwareAccelerationEnabled = true
+			};
+			Log.Info($"Видеообои: «{source.Name}» {video.Width}x{video.Height}, {fpsIn:0.##} кадр/с — тяжело для экрана {screenWidth}x{screenHeight}, облегчаю до {width}x{height}, {fps:0.##} кадр/с (один раз, в фоне)…");
+			Stopwatch stopwatch = Stopwatch.StartNew();
+			PrepareTranscodeResult prepared = await WithTimeout(transcoder.PrepareFileTranscodeAsync(srcFile, dstFile, profile).AsTask(), StepTimeout, "подготовка пережатия");
+			if (!prepared.CanTranscode)
+			{
+				TryDelete(partPath);
+				TryWrite(skip, "cannot transcode: " + prepared.FailureReason);
+				Log.Warn($"Видеообои: Windows не может пережать «{source.Name}» ({prepared.FailureReason}) — играю оригинал.");
+				return null;
+			}
+			using (CancellationTokenSource cts = new CancellationTokenSource(TranscodeTimeout))
+			{
+				await WithTimeout(prepared.TranscodeAsync().AsTask(cts.Token), TranscodeTimeout + TimeSpan.FromSeconds(10.0), "пережатие");
+			}
+			FileInfo part = new FileInfo(partPath);
+			if (!part.Exists || part.Length < 1024)
+			{
+				TryDelete(partPath);
+				TryWrite(skip, "empty output");
+				Log.Warn("Видеообои: пережатие «" + source.Name + "» дало пустой файл — играю оригинал.");
+				return null;
+			}
+			File.Move(partPath, target, overwrite: true);
+			Log.Info($"Видеообои: «{source.Name}» облегчено за {stopwatch.Elapsed.TotalSeconds:0} с: {source.Length / 1048576} МБ → {part.Length / 1048576} МБ, {width}x{height}, {fps:0.##} кадр/с.");
+			Prune(cacheDir, target);
+			return target;
 		}
-		FileInfo part = new FileInfo(partPath);
-		if (!part.Exists || part.Length < 1024)
+		finally
 		{
-			TryDelete(partPath);
-			TryWrite(skip, "empty output");
-			Log.Warn("Видеообои: пережатие «" + source.Name + "» дало пустой файл — играю оригинал.");
-			return null;
+			TryDelete(srcCopy);
 		}
-		File.Move(partPath, target, overwrite: true);
-		Log.Info($"Видеообои: «{source.Name}» облегчено за {stopwatch.Elapsed.TotalSeconds:0} с: {source.Length / 1048576} МБ → {part.Length / 1048576} МБ, {width}x{height}, {fps:0.##} кадр/с.");
-		Prune(cacheDir, target);
-		return target;
+	}
+
+	// Ждём шаг Windows не больше timeout: зависшая операция становится ошибкой, а не вечным ожиданием.
+	private static async Task<T> WithTimeout<T>(Task<T> task, TimeSpan timeout, string stage)
+	{
+		if (await Task.WhenAny(task, Task.Delay(timeout)).ConfigureAwait(false) != task)
+		{
+			Observe(task);
+			throw new TimeoutException($"шаг «{stage}» не уложился в {timeout.TotalSeconds:0} с");
+		}
+		return await task.ConfigureAwait(false);
+	}
+
+	private static async Task WithTimeout(Task task, TimeSpan timeout, string stage)
+	{
+		if (await Task.WhenAny(task, Task.Delay(timeout)).ConfigureAwait(false) != task)
+		{
+			Observe(task);
+			throw new TimeoutException($"шаг «{stage}» не уложился в {timeout.TotalSeconds:0} с");
+		}
+		await task.ConfigureAwait(false);
+	}
+
+	private static void Observe(Task task)
+	{
+		task.ContinueWith(static t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
 	}
 
 	private static string Key(FileInfo file, int screenWidth, int screenHeight)
