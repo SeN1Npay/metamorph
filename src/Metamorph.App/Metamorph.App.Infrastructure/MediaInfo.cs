@@ -15,6 +15,56 @@ internal static class MediaInfo
 
 	private static bool _unavailable;
 
+	private static readonly object _errorLock = new object();
+
+	private static string? _lastErrorKey;
+
+	private static DateTime _lastErrorUtc;
+
+	private static int _suppressedErrors;
+
+	// Плеер может отвечать ошибкой (например, 0x80070015 «устройство не готово») на каждом опросе — несколько раз в секунду.
+	// Одинаковые ошибки пишем в журнал не чаще раза в 5 минут, «не готов» — как предупреждение без стека.
+	private static void LogMediaError(string what, Exception ex, string? source = null)
+	{
+		string key = what + ":" + ex.HResult.ToString("X8") + ":" + source;
+		int suppressed;
+		lock (_errorLock)
+		{
+			DateTime now = DateTime.UtcNow;
+			if (key == _lastErrorKey && now - _lastErrorUtc < TimeSpan.FromMinutes(5.0))
+			{
+				_suppressedErrors++;
+				return;
+			}
+			suppressed = _suppressedErrors;
+			_suppressedErrors = 0;
+			_lastErrorKey = key;
+			_lastErrorUtc = now;
+		}
+		string tail = (string.IsNullOrEmpty(source) ? "" : (" (" + source + ")")) + ((suppressed > 0) ? $"; повторов пропущено: {suppressed}" : "");
+		if (ex.HResult == unchecked((int)0x80070015))
+		{
+			Log.Warn(what + ": плеер не готов отдавать данные (0x80070015)" + tail);
+		}
+		else
+		{
+			Log.Error(what + tail, ex);
+		}
+	}
+
+	private static string? SourceOf(GlobalSystemMediaTransportControlsSession? session)
+	{
+		try
+		{
+			return session?.SourceAppUserModelId;
+		}
+		catch
+		{
+			return null;
+		}
+	}
+
 	private static async Task<GlobalSystemMediaTransportControlsSession?> SessionAsync()
 	{
 		if (_unavailable)
@@ -58,7 +108,7 @@ internal static class MediaInfo
 		}
 		catch (Exception ex)
 		{
-			Log.Error("Медиасессия", ex);
+			LogMediaError("Медиасессия", ex, SourceOf(session));
 			return null;
 		}
 	}
@@ -111,7 +161,7 @@ internal static class MediaInfo
 		}
 		catch (Exception ex)
 		{
-			Log.Error("Медиасессия", ex);
+			LogMediaError("Медиасессия", ex, SourceOf(session));
 			return null;
 		}
 	}
@@ -144,7 +194,7 @@ internal static class MediaInfo
 		}
 		catch (Exception ex)
 		{
-			Log.Error("Обложка трека", ex);
+			LogMediaError("Обложка трека", ex, SourceOf(globalSystemMediaTransportControlsSession));
 			return null;
 		}
 	}

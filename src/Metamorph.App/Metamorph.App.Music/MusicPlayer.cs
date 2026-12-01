@@ -99,7 +99,10 @@ internal sealed partial class MusicPlayer : IDisposable
 			Volume = Math.Clamp(Settings.Volume, 0.0, 1.0)
 		};
 		MediaPlaybackCommandManager commands = _player.CommandManager;
-		commands.IsEnabled = true;
+		// Пока трек не загружен, не регистрируемся в системных медиа-элементах: иначе Windows видит пустую сессию
+		// Metamorph.exe, она отвечает 0x80070015 «не готово», а остров и модуль media показывают её вместо настоящего плеера.
+		// Включается в LoadAndPlay перед установкой Source, выключается в Stop().
+		commands.IsEnabled = false;
 		commands.NextBehavior.EnablingRule = MediaCommandEnablingRule.Always;
 		commands.PreviousBehavior.EnablingRule = MediaCommandEnablingRule.Always;
 		commands.NextReceived += (_, args) =>
@@ -176,6 +179,7 @@ internal sealed partial class MusicPlayer : IDisposable
 		{
 			_player.Pause();
 			_player.Source = null;
+			_player.CommandManager.IsEnabled = false;
 		}
 		catch (Exception ex)
 		{
@@ -493,6 +497,7 @@ internal sealed partial class MusicPlayer : IDisposable
 			{
 				SetRawVolume(0.0);
 			}
+			_player.CommandManager.IsEnabled = true;
 			_player.Source = item;
 			_player.Play();
 			FadeIn();

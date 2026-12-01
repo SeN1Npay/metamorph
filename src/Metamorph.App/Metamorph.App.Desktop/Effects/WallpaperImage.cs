@@ -120,7 +120,9 @@ internal static class WallpaperImage
 		BitmapImage image = new BitmapImage();
 		image.BeginInit();
 		image.CacheOption = BitmapCacheOption.OnLoad;
-		image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache;
+		// Без IgnoreImageCache: кэш WPF работает только по Uri, а у StreamSource его нет — с этим флагом EndInit
+		// падает в ImagingCache.RemoveFromCache(null) с ArgumentNullException (key).
+		image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
 		image.StreamSource = new MemoryStream(data, writable: false);
 		if (s < 1.0)
 		{
@@ -139,7 +141,9 @@ internal static class WallpaperImage
 		BitmapImage image = new BitmapImage();
 		image.BeginInit();
 		image.CacheOption = BitmapCacheOption.OnLoad;
-		image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile | BitmapCreateOptions.IgnoreImageCache;
+		// Без IgnoreImageCache: кэш WPF работает только по Uri, а у StreamSource его нет — с этим флагом EndInit
+		// падает в ImagingCache.RemoveFromCache(null) с ArgumentNullException (key).
+		image.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
 		image.StreamSource = new MemoryStream(data, writable: false);
 		image.DecodePixelWidth = width;
 		image.EndInit();
