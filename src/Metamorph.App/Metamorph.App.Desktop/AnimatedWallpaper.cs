@@ -146,6 +146,14 @@ internal sealed class AnimatedWallpaper
 			int targetHeight = (center ? 0 : ((readOnlyList.Count == 0) ? 1080 : readOnlyList.Max((Display d) => d.Bounds.Height)));
 			_gif = new GifPlayer(_path, targetWidth, targetHeight);
 		}
+		// Видео 4K/60 кадров под экран 1080p грузит декодер впустую — играем облегчённую копию, если она уже готова.
+		string videoPath = _path;
+		if (!flag && _style != WallpaperStyle.Center)
+		{
+			int screenWidth = ((readOnlyList.Count == 0) ? 1920 : readOnlyList.Max((Display d) => d.Bounds.Width));
+			int screenHeight = ((readOnlyList.Count == 0) ? 1080 : readOnlyList.Max((Display d) => d.Bounds.Height));
+			videoPath = VideoOptimizer.TryGet(_path, Path.Combine(_services.Paths.Wallpapers, "optimized"), screenWidth, screenHeight, OnLightVideoReady) ?? _path;
+		}
 		foreach (Display item in readOnlyList)
 		{
 			try
@@ -156,7 +164,7 @@ internal sealed class AnimatedWallpaper
 					IAnimatedContent animatedContent2;
 					if (!flag)
 					{
-						IAnimatedContent animatedContent = new VideoContent(_path, _muted || !item.Primary, wallpaper.Volume, stretch, poster);
+						IAnimatedContent animatedContent = new VideoContent(videoPath, _muted || !item.Primary, wallpaper.Volume, stretch, poster);
 						animatedContent2 = animatedContent;
 					}
 					else
@@ -182,6 +190,28 @@ internal sealed class AnimatedWallpaper
 		EventTrace.Mark("wallpaper.animated.start", $"{Path.GetFileName(_path)} × {_placed.Count}");
 		_guard?.Start();
 		UpdatePause();
+	}
+
+	// Лёгкая копия дозрела в фоне — тихо перезапускаем видео уже с ней.
+	private void OnLightVideoReady(string lightPath)
+	{
+		WallpaperThread.Post(delegate
+		{
+			if (_stopped || _placed.Count == 0)
+			{
+				return;
+			}
+			try
+			{
+				Log.Info("Видеообои: переключаюсь на облегчённую копию " + Path.GetFileName(lightPath));
+				StopCore();
+				StartCore();
+			}
+			catch (Exception ex)
+			{
+				Log.Error("Видеообои: переключение на облегчённую копию", ex);
+			}
+		});
 	}
 
 	private void StopCore()

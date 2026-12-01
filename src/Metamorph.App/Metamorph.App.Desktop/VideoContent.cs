@@ -146,6 +146,8 @@ internal sealed class VideoContent : IAnimatedContent, IDisposable
 		{
 			_clock.Controller?.Stop();
 			_media.Clock = null;
+			// Close() разрешён только в ручном режиме — иначе NotSupportedException при каждой смене обоев.
+			_media.LoadedBehavior = MediaState.Manual;
 			_media.Close();
 		}
 		catch (Exception ex)

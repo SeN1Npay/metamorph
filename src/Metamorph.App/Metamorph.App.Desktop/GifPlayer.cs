@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,6 +22,16 @@ internal sealed class GifPlayer : IDisposable
 	private GifAnimation? _animation;
 
 	private int _frame;
+
+	// Не чаще 30 кадров/с: у GIF бывают задержки 0,01–0,02 с, и каждый кадр — новая полноэкранная текстура для видеокарты.
+	// Лишние кадры пропускаем по реальному времени, чтобы скорость анимации не менялась.
+	private const double MinInterval = 1.0 / 30.0;
+
+	private readonly Stopwatch _clock = new Stopwatch();
+
+	private double _lag;
+
+	private bool _running;
 
 	private bool _disposed;
 
@@ -91,8 +102,20 @@ internal sealed class GifPlayer : IDisposable
 		_timer.Stop();
 		if (!_disposed && _animation != null && _animation.Frames.Count >= 2 && DesktopActivity.CanAnimate && !_views.All((GifView v) => v.Paused))
 		{
-			_timer.Interval = TimeSpan.FromSeconds(_animation.DelayOf(_frame));
+			if (!_running)
+			{
+				// После паузы продолжаем с того же кадра, без рывка вперёд.
+				_running = true;
+				_lag = 0.0;
+				_clock.Restart();
+			}
+			_timer.Interval = TimeSpan.FromSeconds(Math.Max(MinInterval, _animation.DelayOf(_frame) - _lag));
 			_timer.Start();
+		}
+		else
+		{
+			_running = false;
+			_clock.Stop();
 		}
 	}
 
@@ -104,7 +127,17 @@ internal sealed class GifPlayer : IDisposable
 			{
 				return;
 			}
-			_frame = (_frame + 1) % _animation.Frames.Count;
+			int count = _animation.Frames.Count;
+			_lag += _clock.Elapsed.TotalSeconds;
+			_clock.Restart();
+			int guard = count;
+			do
+			{
+				_lag -= _animation.DelayOf(_frame);
+				_frame = (_frame + 1) % count;
+			}
+			while (_lag >= _animation.DelayOf(_frame) && --guard > 0);
+			_lag = ((guard > 0) ? Math.Max(0.0, _lag) : 0.0);
 			BitmapSource source = _animation.Frames[_frame];
 			foreach (GifView view in _views)
 			{
