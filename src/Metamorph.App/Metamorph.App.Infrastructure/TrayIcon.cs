@@ -216,7 +216,10 @@ internal sealed class TrayIcon : IDisposable
 		contextMenuStrip.Items.Add(tools);
 
 		contextMenuStrip.Items.Add(new ToolStripSeparator());
-		contextMenuStrip.Items.Add(Loc.T("Вернуть исходный вид Windows…"), null, async delegate
+		contextMenuStrip.Items.Add(Loc.T("Вернуть предыдущую тему"), null, delegate
+		{
+			_ = _app.ApplyPreviousThemeAsync();
+		});		contextMenuStrip.Items.Add(Loc.T("Вернуть исходный вид Windows…"), null, async delegate
 		{
 			// Как и кнопка в главном окне — сначала спрашиваем.
 			if (MessageBox.Show(Loc.T("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?"), Loc.T("Вернуть исходный вид"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)

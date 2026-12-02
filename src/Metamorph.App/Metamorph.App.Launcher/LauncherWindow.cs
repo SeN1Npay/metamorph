@@ -201,7 +201,10 @@ internal sealed class LauncherWindow : Window
 				_app.ApplyThemeAsync(t);
 			});
 		}
-		// Поиск по разделам Metamorph: «обои», «док», «шрифт» и т. п. сразу открывают нужную вкладку.
+		yield return new LauncherItem(Loc.T("Metamorph: вернуть предыдущую тему"), Loc.T("Шаг назад по истории тем"), "↶", delegate
+		{
+			_ = _app.ApplyPreviousThemeAsync();
+		});		// Поиск по разделам Metamorph: «обои», «док», «шрифт» и т. п. сразу открывают нужную вкладку.
 		foreach ((string Id, string Title, string Words) s in Sections)
 		{
 			string id = s.Id;

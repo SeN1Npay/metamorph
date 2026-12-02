@@ -666,6 +666,7 @@ public class App : Application
 		CleanupReplacedFiles();
 		Loc.SetLanguage(Services.Settings.Current.Language);
 		base.DispatcherUnhandledException += OnDispatcherUnhandledException;
+		ScheduleGreeting();
 		AppDomain.CurrentDomain.UnhandledException += delegate(object _, UnhandledExceptionEventArgs args)
 		{
 			Log.Error("Необработанное исключение", args.ExceptionObject as Exception);
@@ -832,6 +833,7 @@ public class App : Application
 		if (applyReport.Success || applyReport.Done.Count > 0)
 		{
 			Session.Activate(snapshot);
+			RecordThemeHistory(snapshot.Id);
 			RegisterHotkeys();
 			this.ActiveThemeChanged?.Invoke(this, EventArgs.Empty);
 		}
@@ -842,6 +844,67 @@ public class App : Application
 		return applyReport;
 	}
 
+	private UserProfileStore? _userProfiles;
+
+	/// <summary>Профиль человека (user.json): имя, приветствие, избранное, история тем.</summary>
+	internal UserProfileStore UserProfiles => _userProfiles ??= new UserProfileStore(Services.Paths);
+
+	private void RecordThemeHistory(string? themeId)
+	{
+		try
+		{
+			UserProfile p = UserProfiles.Load();
+			UserProfileStore.RecordTheme(p, themeId);
+			UserProfiles.Save(p);
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("История тем: " + ex.Message);
+		}
+	}
+
+	/// <summary>Вернуть тему, которая была до текущей (шаг назад, в отличие от «исходного вида Windows»).</summary>
+	internal async Task ApplyPreviousThemeAsync()
+	{
+		try
+		{
+			string? id = UserProfileStore.PreviousTheme(UserProfiles.Load());
+			ThemeProfile? prev = id == null ? null : Services.Profiles.Find(id);
+			if (prev == null)
+			{
+				MascotSay(Loc.T("Предыдущей темы пока нет."));
+				return;
+			}
+			await ApplyThemeAsync(prev);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Предыдущая тема", ex);
+		}
+	}
+
+	/// <summary>Мета здоровается по имени через несколько секунд после запуска (если включено в профиле).</summary>
+	private void ScheduleGreeting()
+	{
+		System.Windows.Threading.DispatcherTimer timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5.0) };
+		timer.Tick += delegate
+		{
+			timer.Stop();
+			try
+			{
+				UserProfile p = UserProfiles.Load();
+				if (p.GreetOnStart && p.Name.Trim().Length > 0)
+				{
+					MascotSay(UserProfileStore.Greeting(p.Name, DateTime.Now));
+				}
+			}
+			catch (Exception ex)
+			{
+				Log.Warn("Приветствие: " + ex.Message);
+			}
+		};
+		timer.Start();
+	}
 	public async Task<ApplyReport> RestoreOriginalAsync()
 	{
 		Session.Deactivate();

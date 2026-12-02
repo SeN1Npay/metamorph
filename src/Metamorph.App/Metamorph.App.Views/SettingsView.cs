@@ -86,7 +86,27 @@ internal sealed class SettingsView : UserControl
 				_ => "auto", 
 			};
 		};
-		_root.Children.Add(Ui.Row("Язык", language));
+		// Профиль: имя и приветствие. Хранится только в user.json на этом компьютере.
+		UserProfile profile = _app.UserProfiles.Load();
+		_root.Children.Add(Ui.Header("Профиль"));
+		_root.Children.Add(Ui.Hint("Имя хранится только на этом компьютере и никуда не отправляется."));
+		TextBox nameBox = Ui.TextBox(profile.Name, 220.0);
+		nameBox.LostFocus += delegate
+		{
+			UserProfile p = _app.UserProfiles.Load();
+			p.Name = nameBox.Text.Trim();
+			_app.UserProfiles.Save(p);
+			_status(Loc.T("Профиль сохранён"), arg2: false);
+		};
+		_root.Children.Add(Ui.Row("Как к вам обращаться", nameBox));
+		CheckBox greet = new CheckBox { Content = Loc.T("Мета здоровается по имени при запуске"), IsChecked = profile.GreetOnStart, Margin = new Thickness(0.0, 4.0, 0.0, 8.0) };
+		greet.Click += delegate
+		{
+			UserProfile p = _app.UserProfiles.Load();
+			p.GreetOnStart = greet.IsChecked == true;
+			_app.UserProfiles.Save(p);
+		};
+		_root.Children.Add(greet);		_root.Children.Add(Ui.Row("Язык", language));
 		_root.Children.Add(Ui.Header("Горячие клавиши"));
 		_root.Children.Add(Ui.Hint("Формат: Ctrl+Alt+T, Win+Alt+Left, Alt+Space. Пустое поле — без сочетания. Оконные сочетания работают, если в теме включено windows.tiling.hotkeys."));
 		foreach (string item in HotkeyActions.All)
