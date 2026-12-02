@@ -31,43 +31,8 @@ internal sealed class SettingsView : UserControl
 
 	private Button? _installUpdate;
 
-	internal static readonly Dictionary<string, string> ActionNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-	{
-		["launcher"] = "Лаунчер",
-		["toggleDock"] = "Показать/скрыть док",
-		["toggleBar"] = "Показать/скрыть панель",
-		["nextTheme"] = "Следующая тема",
-		["dayNight"] = "День/ночь",
-		["showMain"] = "Окно Metamorph",
-		["snapLeft"] = "Окно: левая половина",
-		["snapRight"] = "Окно: правая половина",
-		["snapUp"] = "Окно: верхняя половина",
-		["snapDown"] = "Окно: нижняя половина",
-		["maximize"] = "Окно: развернуть с отступами",
-		["center"] = "Окно: по центру",
-		["tileAll"] = "Разложить все окна (мастер + стек)",
-		["showIsland"] = "Показать остров",
-		["nextWallpaper"] = "Следующие обои",
-		["pauseWallpaper"] = "Пауза GIF/видео-обоев",
-		["assistant"] = "Помощник Мета",
-		["surpriseTheme"] = "Удиви меня (случайная тема)",
-		["editDesktop"] = "Редактировать рабочий стол (карточки)",
-		["games"] = "Игры с Метой",
-		["magnifierLoupe"] = "Экранная лупа",
-		["musicPlayPause"] = "Музыка: пауза/продолжить",
-		["musicNext"] = "Музыка: следующий трек",
-		["musicPrevious"] = "Музыка: предыдущий трек",
-		["musicLike"] = "Музыка: лайк треку",
-		["musicMini"] = "Музыка: мини-плеер",
-		["nowPlaying"] = "Музыка: полноэкранный режим (сейчас играет)",
-		["quickReminder"] = "Быстрое напоминание",
-		["clipboardHistory"] = "История буфера обмена",
-		["focus"] = "Фокус (помодоро)",
-		["voiceNote"] = "Голосовая заметка",
-		["notificationHistory"] = "История уведомлений",
-		["doNotDisturb"] = "Не беспокоить (панель + док + карточки)",
-		["quietMode"] = "Тишина (пауза обоев + тихие звуки)"
-	};
+	// Названия действий живут в Core (HotkeyActions.Titles): их же использует палитра лаунчера и тесты.
+	internal static readonly IReadOnlyDictionary<string, string> ActionNames = HotkeyActions.Titles;
 
 	public SettingsView(App app, Action<string, bool> status)
 	{

@@ -188,44 +188,29 @@ internal sealed class LauncherWindow : Window
 				_app.ApplyThemeAsync(t);
 			});
 		}
-		yield return new LauncherItem(Loc.T("Открыть Metamorph"), Loc.T("Главное окно"), "◆", _app.ShowMainWindow);
-		yield return new LauncherItem(Loc.T("Metamorph: показать/скрыть панель"), "", "▭", _app.Session.ToggleBar);
-		yield return new LauncherItem(Loc.T("Metamorph: показать/скрыть док"), "", "▬", _app.Session.ToggleDock);
-		yield return new LauncherItem(Loc.T("Metamorph: следующая тема"), "", "⟳", _app.NextTheme);
-		yield return new LauncherItem(Loc.T("Metamorph: витрина рабочего стола"), "", "📸", () => Metamorph.App.Plus.DesktopShowcase.CaptureAndCopyToClipboard(_app.Session.Active));
-		yield return new LauncherItem(Loc.T("Metamorph: удиви меня"), Loc.T("Случайная тема"), "\ud83c\udfb2", delegate
+		// Все действия горячих клавиш попадают в палитру автоматически, с подписью сочетания.
+		// Оконные (половины экрана, по центру) не включаем: из лаунчера они применились бы к самому лаунчеру.
+		Dictionary<string, string> keys = _app.Services.Settings.Current.Hotkeys ?? HotkeyActions.Defaults();
+		foreach (string action in HotkeyActions.All)
 		{
-			_app.SurpriseThemeAsync();
-		});
+			if (!HotkeyActions.InPalette(action))
+			{
+				continue;
+			}
+			string a = action;
+			string title = HotkeyActions.Titles.TryGetValue(a, out string name) ? Loc.T(name) : a;
+			string gesture = keys.TryGetValue(a, out string g) && !string.IsNullOrWhiteSpace(g) ? g : "";
+			yield return new LauncherItem("Metamorph: " + title, gesture, "⌨", () => _app.RunHotkeyAction(a));
+		}
 		yield return new LauncherItem(Loc.T("Metamorph: вернуть исходный вид Windows"), "", "↺", Confirmed("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?", "Вернуть исходный вид", delegate
 		{
 			_app.RestoreOriginalAsync();
 		}));
 		// ---------- расширенная командная палитра Metamorph (идеи суда 12/27/56/80): музыка, фокус, помощник, игры —
 		// команды только самого Metamorph, без поиска файлов и без запуска сторонних программ. ----------
-		yield return new LauncherItem(Loc.T("Metamorph: музыка — пауза/продолжить"), "", "⏯", Metamorph.App.Music.MusicHub.TogglePlay);
-		yield return new LauncherItem(Loc.T("Metamorph: музыка — следующий трек"), "", "⏭", delegate
-		{
-			if (Metamorph.App.Music.MusicHub.IsStarted)
-			{
-				_ = Metamorph.App.Music.MusicHub.Player.NextAsync(userSkip: true);
-			}
-		});
-		yield return new LauncherItem(Loc.T("Metamorph: музыка — предыдущий трек"), "", "⏮", delegate
-		{
-			if (Metamorph.App.Music.MusicHub.IsStarted)
-			{
-				_ = Metamorph.App.Music.MusicHub.Player.PreviousAsync();
-			}
-		});
 		yield return new LauncherItem(Loc.T("Metamorph: фокус — начать (25 минут)"), "", "🍅", () => Metamorph.App.Plus.FocusService.Start(null));
 		yield return new LauncherItem(Loc.T("Metamorph: фокус — остановить"), "", "■", Metamorph.App.Plus.FocusService.Stop);
-		yield return new LauncherItem(Loc.T("Metamorph: открыть помощника Меты"), "", "💬", _app.ShowAssistant);
-		yield return new LauncherItem(Loc.T("Metamorph: игры с Метой"), "", "🎮", () => Metamorph.App.Games.GameHub.Show(_app));
 		yield return new LauncherItem(Loc.T("Metamorph: MetaCleaner — очистка и автозагрузка"), "", "🧹", Metamorph.App.Cleaner.CleanerHub.Show);
-		yield return new LauncherItem(Loc.T("Metamorph: история буфера обмена"), "", "📋", Metamorph.App.Plus.ClipboardWindow.ShowSingle);
-		yield return new LauncherItem(Loc.T("Metamorph: быстрое напоминание"), "", "🔔", Metamorph.App.Reminders.QuickReminderWindow.ShowSingle);
-		yield return new LauncherItem(Loc.T("Metamorph: обои — пауза/продолжить"), "", "⏸", _app.ToggleWallpaperPause);
 		yield return new LauncherItem(Loc.T("Metamorph: все горячие клавиши"), "", "⌨", () => Metamorph.App.Plus.HotkeysSheet.ShowWindow(_app));
 		yield return new LauncherItem(Loc.T("Metamorph: собрать отчёт"), Loc.T("Диагностика"), "\ud83e\ude7a", delegate
 		{

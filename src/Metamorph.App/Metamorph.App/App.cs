@@ -1057,6 +1057,12 @@ public class App : Application
 		}
 	}
 
+	/// <summary>Выполнить действие горячей клавиши из палитры лаунчера или меню.</summary>
+	internal void RunHotkeyAction(string action)
+	{
+		OnHotkey(action);
+	}
+
 	private void OnHotkey(string action)
 	{
 		if (Metamorph.App.Plus.PlusService.TryHandleHotkey(action))

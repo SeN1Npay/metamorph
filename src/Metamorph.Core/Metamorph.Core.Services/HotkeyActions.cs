@@ -147,7 +147,52 @@ public static class HotkeyActions
 		return result;
 	}
 
+	/// <summary>Человеческие названия действий: окно клавиш, настройки и палитра команд лаунчера.</summary>
+	public static readonly IReadOnlyDictionary<string, string> Titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+	{
+		["launcher"] = "Лаунчер",
+		["toggleDock"] = "Показать/скрыть док",
+		["toggleBar"] = "Показать/скрыть панель",
+		["nextTheme"] = "Следующая тема",
+		["dayNight"] = "День/ночь",
+		["showMain"] = "Окно Metamorph",
+		["snapLeft"] = "Окно: левая половина",
+		["snapRight"] = "Окно: правая половина",
+		["snapUp"] = "Окно: верхняя половина",
+		["snapDown"] = "Окно: нижняя половина",
+		["maximize"] = "Окно: развернуть с отступами",
+		["center"] = "Окно: по центру",
+		["tileAll"] = "Разложить все окна (мастер + стек)",
+		["showIsland"] = "Показать остров",
+		["nextWallpaper"] = "Следующие обои",
+		["pauseWallpaper"] = "Пауза GIF/видео-обоев",
+		["assistant"] = "Помощник Мета",
+		["surpriseTheme"] = "Удиви меня (случайная тема)",
+		["editDesktop"] = "Редактировать рабочий стол (карточки)",
+		["games"] = "Игры с Метой",
+		["magnifierLoupe"] = "Экранная лупа",
+		["musicPlayPause"] = "Музыка: пауза/продолжить",
+		["musicNext"] = "Музыка: следующий трек",
+		["musicPrevious"] = "Музыка: предыдущий трек",
+		["musicLike"] = "Музыка: лайк треку",
+		["musicMini"] = "Музыка: мини-плеер",
+		["nowPlaying"] = "Музыка: полноэкранный режим (сейчас играет)",
+		["quickReminder"] = "Быстрое напоминание",
+		["clipboardHistory"] = "История буфера обмена",
+		["focus"] = "Фокус (помодоро)",
+		["voiceNote"] = "Голосовая заметка",
+		["notificationHistory"] = "История уведомлений",
+		["doNotDisturb"] = "Не беспокоить (панель + док + карточки)",
+		["quietMode"] = "Тишина (пауза обоев + тихие звуки)"
+	};
+
 	public static readonly IReadOnlyList<string> All = Defaults().Keys.ToList();
+
+	/// <summary>Показывать ли действие в палитре лаунчера (оконные действия относятся к активному окну, а из лаунчера это сам лаунчер).</summary>
+	public static bool InPalette(string action)
+	{
+		return !(action is Launcher or SnapLeft or SnapRight or SnapUp or SnapDown or Maximize or Center);
+	}
 
 	public static Dictionary<string, string> Defaults()
 	{
