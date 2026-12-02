@@ -45,6 +45,7 @@ public static class Installer
 		Directory.CreateDirectory(InstallDir);
 		if (!IsRunningFromInstallDir)
 		{
+			EnsureSafeSource(baseDirectory, InstallDir);
 			CopyDirectory(baseDirectory, InstallDir);
 		}
 		string installedExe = InstalledExe;
@@ -113,16 +114,98 @@ public static class Installer
 		{
 			list.Add(userDataDir);
 		}
+		list = list.Where(IsSafeToRemove).ToList();
 		if (list.Count != 0)
 		{
-			string text = string.Join(" & ", list.Select((string t) => "rmdir /s /q \"" + t + "\""));
-			Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 4 > nul & " + text)
+			Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand " + UpdateService.EncodeCommand(RemovalScript(list, Environment.ProcessId)))
 			{
 				CreateNoWindow = true,
 				UseShellExecute = false,
 				WorkingDirectory = Path.GetTempPath()
 			})?.Dispose();
 			Log.Info("Удаление запланировано");
+		}
+	}
+
+	/// <summary>
+	/// Скрипт удаления папок после выхода Metamorph. PowerShell с -LiteralPath вместо «rmdir» в cmd:
+	/// пути с кириллицей и «%» не искажаются, и ждём именно завершения процесса, а не фиксированные 3 секунды.
+	/// </summary>
+	public static string RemovalScript(IEnumerable<string> dirs, int processId)
+	{
+		List<string> lines = new List<string>
+		{
+			"$ErrorActionPreference = 'SilentlyContinue'",
+			$"Wait-Process -Id {processId} -Timeout 30"
+		};
+		lines.AddRange(dirs.Select((string d) => "Remove-Item -LiteralPath " + UpdateService.PsQuote(d) + " -Recurse -Force"));
+		return string.Join("\n", lines);
+	}
+
+	/// <summary>Удаляем только папку «...\Metamorph», не корень диска и не папку профиля.</summary>
+	public static bool IsSafeToRemove(string dir)
+	{
+		if (string.IsNullOrWhiteSpace(dir) || !Path.IsPathFullyQualified(dir))
+		{
+			Log.Warn("Удаление: путь отклонён — " + dir);
+			return false;
+		}
+		string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+		string? root = Path.GetPathRoot(full);
+		bool ok = !string.Equals(full, Path.TrimEndingDirectorySeparator(root ?? ""), StringComparison.OrdinalIgnoreCase)
+			&& string.Equals(Path.GetFileName(full), "Metamorph", StringComparison.OrdinalIgnoreCase)
+			&& !IsProtectedFolder(full);
+		if (!ok)
+		{
+			Log.Warn("Удаление: путь отклонён — " + full);
+		}
+		return ok;
+	}
+
+	private static bool IsProtectedFolder(string full)
+	{
+		Environment.SpecialFolder[] folders = new Environment.SpecialFolder[]
+		{
+			Environment.SpecialFolder.UserProfile,
+			Environment.SpecialFolder.Desktop,
+			Environment.SpecialFolder.MyDocuments,
+			Environment.SpecialFolder.ApplicationData,
+			Environment.SpecialFolder.LocalApplicationData,
+			Environment.SpecialFolder.ProgramFiles,
+			Environment.SpecialFolder.Windows
+		};
+		foreach (Environment.SpecialFolder f in folders)
+		{
+			string path = Environment.GetFolderPath(f);
+			if (path.Length > 0 && string.Equals(Path.TrimEndingDirectorySeparator(path), full, StringComparison.OrdinalIgnoreCase))
+			{
+				return true;
+			}
+		}
+		string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+		return string.Equals(downloads, full, StringComparison.OrdinalIgnoreCase);
+	}
+
+	/// <summary>
+	/// Установка копирует папку, из которой запущен Metamorph. Разрешаем это, только если это папка самой программы,
+	/// а не «Загрузки» или рабочий стол, куда exe положили вместе с чужими файлами.
+	/// </summary>
+	public static void EnsureSafeSource(string source, string target)
+	{
+		string src = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
+		string dst = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
+		if (dst.StartsWith(src + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+		{
+			throw new InvalidOperationException("Папка установки находится внутри папки, из которой запущен Metamorph.");
+		}
+		string? root = Path.GetPathRoot(src);
+		if (IsProtectedFolder(src) || string.Equals(src, Path.TrimEndingDirectorySeparator(root ?? ""), StringComparison.OrdinalIgnoreCase))
+		{
+			throw new InvalidOperationException("Metamorph запущен из общей папки (" + src + "). Распакуйте программу в отдельную папку и запустите установку оттуда.");
+		}
+		if (!File.Exists(Path.Combine(src, "Metamorph.dll")) || !File.Exists(Path.Combine(src, "Metamorph.deps.json")))
+		{
+			throw new InvalidOperationException("В папке " + src + " нет файлов Metamorph — установка отменена.");
 		}
 	}
 
