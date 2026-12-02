@@ -31,6 +31,15 @@ internal static class DyslexiaFontService
 
 	public static bool Enabled => _settings.Enabled;
 
+	/// <summary>Шрифт для дислексии сейчас стоит в AppFontFamily.</summary>
+	public static bool IsApplied => _applied && _settings.Enabled;
+
+	/// <summary>Тема сменила свой шрифт, пока включён шрифт для дислексии: запоминаем его, чтобы вернуть при выключении.</summary>
+	public static void RememberUnderlyingFont(object font)
+	{
+		_previousFont = font;
+	}
+
 	public static void Start()
 	{
 		_settings = MusicSettingsStore.Read<DyslexiaFontSettings>(FilePath) ?? new DyslexiaFontSettings();

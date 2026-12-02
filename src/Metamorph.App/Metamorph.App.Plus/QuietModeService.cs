@@ -44,7 +44,7 @@ internal static class QuietModeService
 				}
 				if (_mutedSoundsByUs)
 				{
-					UiSounds.Enabled = true;
+					UiSounds.Enabled = PlusService.Settings.UiSounds;
 				}
 				_pausedWallpaperByUs = false;
 				_mutedSoundsByUs = false;

@@ -234,7 +234,8 @@ internal static class PlusService
 
 	private static void Apply()
 	{
-		UiSounds.Enabled = _settings.UiSounds;
+		// В «Тишине» звуки выключены — сохранение настроек Плюс не должно их включать обратно.
+		UiSounds.Enabled = _settings.UiSounds && !QuietModeService.Active;
 		ThemeFontService.Apply(_settings.FontFamily);
 		ApplyHotkeys();
 		MetaVibe.Enabled = _settings.MetaVibe;

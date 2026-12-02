@@ -17,7 +17,14 @@ internal static class ThemeFontService
 		try
 		{
 			string name = string.IsNullOrWhiteSpace(fontFamilyName) ? "Segoe UI" : fontFamilyName.Trim();
-			Application.Current.Resources["AppFontFamily"] = new FontFamily(name);
+			FontFamily font = new FontFamily(name);
+			if (DyslexiaFontService.IsApplied)
+			{
+				// Не перебиваем шрифт для дислексии — тема вступит в силу, когда его выключат.
+				DyslexiaFontService.RememberUnderlyingFont(font);
+				return;
+			}
+			Application.Current.Resources["AppFontFamily"] = font;
 		}
 		catch (Exception ex)
 		{
