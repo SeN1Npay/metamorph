@@ -30,6 +30,7 @@ public sealed class DockPinStore
 			catch (Exception ex)
 			{
 				Log.Error("Не удалось прочитать dock.json", ex);
+				SafeFile.Preserve(_file);
 				return new List<DockPin>();
 			}
 		}

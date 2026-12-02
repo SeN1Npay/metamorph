@@ -99,7 +99,7 @@ public sealed class CardDataStore
 				// Битый файл не затираем молча — откладываем копию рядом.
 				try
 				{
-					File.Copy(_file, _file + ".bad", overwrite: true);
+					SafeFile.Preserve(_file);
 				}
 				catch
 				{

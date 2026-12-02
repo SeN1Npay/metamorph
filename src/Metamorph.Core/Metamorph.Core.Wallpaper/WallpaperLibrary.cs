@@ -143,14 +143,16 @@ public sealed class WallpaperLibrary
 		{
 			return File.Exists(LinksFile) ? (JsonSerializer.Deserialize<List<string>>(File.ReadAllText(LinksFile)) ?? new List<string>()) : new List<string>();
 		}
-		catch
+		catch (Exception ex)
 		{
+			Log.Warn("Библиотека обоев: links.json не прочитан — " + ex.Message);
+			SafeFile.Preserve(LinksFile);
 			return new List<string>();
 		}
 	}
 
 	private void WriteLinks(List<string> links)
 	{
-		File.WriteAllText(LinksFile, JsonSerializer.Serialize(links));
+		SafeFile.WriteAtomic(LinksFile, JsonSerializer.Serialize(links));
 	}
 }

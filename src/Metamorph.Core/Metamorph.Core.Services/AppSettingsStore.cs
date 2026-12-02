@@ -33,6 +33,7 @@ public sealed class AppSettingsStore
 		catch (Exception ex)
 		{
 			Log.Warn("settings.json повреждён, используются настройки по умолчанию: " + ex.Message);
+			SafeFile.Preserve(_paths.SettingsFile);
 			appSettings = new AppSettings();
 		}
 		Dictionary<string, string> dictionary = new Dictionary<string, string>(appSettings.Hotkeys ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);

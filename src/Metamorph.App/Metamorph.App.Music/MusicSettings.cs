@@ -109,6 +109,7 @@ internal static class MusicSettingsStore
 		catch (Exception ex)
 		{
 			Log.Warn("Музыка: " + Path.GetFileName(path) + " не прочитан — " + ex.Message);
+			SafeFile.Preserve(path);
 		}
 		return null;
 	}

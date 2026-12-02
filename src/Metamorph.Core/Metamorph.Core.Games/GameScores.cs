@@ -158,6 +158,7 @@ public sealed class GameScores
 		catch (Exception ex)
 		{
 			Log.Warn("Игры: файл рекордов повреждён, начинаю с нуля: " + ex.Message);
+			SafeFile.Preserve(path);
 			return new Data();
 		}
 	}

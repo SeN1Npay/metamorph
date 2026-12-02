@@ -95,6 +95,7 @@ public sealed class PlatformerProgress
 		catch (Exception ex)
 		{
 			Log.Warn("Игры: файл прогресса платформера повреждён, начинаю с нуля: " + ex.Message);
+			SafeFile.Preserve(path);
 			return new Data();
 		}
 	}
