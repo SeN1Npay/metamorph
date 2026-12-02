@@ -12,7 +12,7 @@
   #define Edition "Public"
 #endif
 #ifndef AppVersion
-  #define AppVersion "1.6.2"
+  #define AppVersion "1.6.3"
 #endif
 #define AppName "Metamorph"
 #define AppExe "Metamorph.exe"
