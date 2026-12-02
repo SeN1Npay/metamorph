@@ -1,5 +1,7 @@
 # Metamorph 1.6 — райсинг Windows 10 как в Linux
 
+[![CI](https://github.com/SeN1Npay/metamorph/actions/workflows/ci.yml/badge.svg)](https://github.com/SeN1Npay/metamorph/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/SeN1Npay/metamorph)](https://github.com/SeN1Npay/metamorph/releases/latest)
+
 Metamorph меняет внешний вид Windows 10 целиком, как «райсинг» в Linux (r/unixporn):
 одна тема = палитра + обои (картинка, GIF или видео) + панель в стиле polybar + док как в macOS + «остров» с музыкой
 + панель задач + рамки окон +
@@ -448,3 +450,17 @@ build-installer.cmd          :: спросит
 - Скрипт сам проверяет, что в Public нет кода удалённой помощи, иначе установщик не собирается.
 - Обе редакции — одно приложение (один AppId): установка одной заменяет другую, настройки в `%AppData%\Metamorph` сохраняются.
 - Запущенный Metamorph скрипт больше не закрывает (в нём может работать удалённая помощь) — его закроет сам установщик.
+## Выпуск новой версии (GitHub Actions)
+
+- **CI** (`.github/workflows/ci.yml`): на каждый push в `main` и pull request — тесты, сборка Full и Public и проверка, что в Public нет удалённой помощи.
+- **Release** (`.github/workflows/release.yml`): на тег `v*.*.*` — тесты, Public-установщик, SHA-256 и публикация в Releases. Тег обязан совпадать с `<Version>` в csproj.
+  Ручной запуск (Actions → Release → Run workflow) — пробная сборка: установщик только в артефактах, без релиза.
+- Full-установщик в облаке не собирается и не публикуется — только локально: `build-installer.cmd full`.
+
+Выпустить версию одной командой (меняет версию во всех файлах, коммит, тег, push):
+
+```
+powershell -ExecutionPolicy Bypass -File tools\release.ps1 1.6.2
+```
+
+Свои заметки к релизу можно заранее положить в `docs/release-notes/v1.6.2.md`; список коммитов GitHub добавит сам.

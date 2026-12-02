@@ -1,0 +1,104 @@
+# Релиз по тегу: git tag -a v1.6.2 -m "..." && git push origin v1.6.2  (или tools/release.ps1 1.6.2).
+# Собирает только Public-установщик (без удалённой помощи) и публикует его в GitHub Releases.
+# Запуск вручную (Actions -> Release -> Run workflow) — пробная сборка: установщик только в артефактах, релиз не создаётся.
+# Свои заметки к релизу можно положить в docs/release-notes/v<версия>.md — они попадут в описание.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  release:
+    name: Build Public installer and publish
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.*') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Version (tag must match csproj)
+        shell: pwsh
+        run: |
+          $ver = ([xml](Get-Content src/Metamorph.App/Metamorph.App.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if (-not $ver) { throw 'No <Version> in Metamorph.App.csproj' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tag = $env:GITHUB_REF_NAME.TrimStart('v')
+            if ($tag -ne $ver) { throw "Tag v$tag does not match <Version>$ver</Version>. Use tools/release.ps1 $tag to bump the version everywhere." }
+          }
+          "VERSION=$ver" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          "Version: $ver"
+
+      - name: Tests
+        run: dotnet test tests/Metamorph.Tests/Metamorph.Tests.csproj -c Release
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $paths = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          if (-not ($paths | Where-Object { Test-Path $_ })) { choco install innosetup -y --no-progress }
+          if (-not ($paths | Where-Object { Test-Path $_ })) { throw 'Inno Setup was not installed' }
+
+      - name: Build Public installer
+        shell: cmd
+        env:
+          MM_NO_EXPLORER: '1'
+          MM_NO_PAUSE: '1'
+        run: call build-installer.cmd public
+
+      - name: Checksum and notes
+        shell: pwsh
+        run: |
+          $exe = "artifacts/installer/Metamorph-Setup-$env:VERSION.exe"
+          if (-not (Test-Path $exe)) { throw "Installer not found: $exe" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "$hash  Metamorph-Setup-$env:VERSION.exe" | Out-File "$exe.sha256" -Encoding ascii
+          $notes = @("## Metamorph $env:VERSION", '', "Установщик: **Metamorph-Setup-$env:VERSION.exe** (Windows 10/11 x64, .NET устанавливать не нужно).", "SHA-256: ``$hash``", '')
+          $custom = "docs/release-notes/v$env:VERSION.md"
+          if (Test-Path $custom) { $notes += Get-Content $custom -Encoding utf8; $notes += '' }
+          $notes | Out-File release-notes.md -Encoding utf8
+          Get-Content release-notes.md
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Metamorph-Setup-${{ env.VERSION }}
+          path: |
+            artifacts/installer/Metamorph-Setup-${{ env.VERSION }}.exe
+            artifacts/installer/Metamorph-Setup-${{ env.VERSION }}.exe.sha256
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = "artifacts/installer/Metamorph-Setup-$env:VERSION.exe", "artifacts/installer/Metamorph-Setup-$env:VERSION.exe.sha256"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @files --clobber
+          } else {
+            gh release create $tag @files --title "Metamorph $env:VERSION" --notes-file release-notes.md --generate-notes --verify-tag --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'gh release failed' }
