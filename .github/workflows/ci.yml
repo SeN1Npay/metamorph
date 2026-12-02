@@ -4,7 +4,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'installer/README-INSTALLER.txt']
+    paths-ignore: ['README.md', 'PLAN_STATUS.md', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'installer/README-INSTALLER.txt']
   pull_request:
   workflow_dispatch:
 
@@ -35,6 +35,10 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Build.*') }}
           restore-keys: nuget-${{ runner.os }}-
+
+      - name: Gallery index is up to date
+        shell: pwsh
+        run: ./tools/build-gallery.ps1 -Check
 
       - name: Tests
         run: dotnet test tests/Metamorph.Tests/Metamorph.Tests.csproj -c Release --logger "trx;LogFileName=tests.trx" --results-directory TestResults

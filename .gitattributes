@@ -1,0 +1,3 @@
+# Темы галереи хранятся байт-в-байт: index.json содержит их SHA-256.
+gallery/themes/** -text
+gallery/packages/** binary

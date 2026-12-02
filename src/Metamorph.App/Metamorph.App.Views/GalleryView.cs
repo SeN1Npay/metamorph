@@ -23,6 +23,8 @@ internal sealed class GalleryView : UserControl
 
 	private readonly Button _loadButton;
 
+	private bool _autoLoaded;
+
 	private readonly WrapPanel _list = new WrapPanel();
 
 	private readonly TextBlock _info = new TextBlock
@@ -43,7 +45,7 @@ internal sealed class GalleryView : UserControl
 			Children = 
 			{
 				(UIElement)Ui.Header("Галерея тем"),
-				(UIElement)Ui.Hint("Адрес index.json галереи. По умолчанию — папка gallery в репозитории обновлений. Можно указать локальный файл.")
+				(UIElement)Ui.Hint("Темы от сообщества из папки gallery в репозитории Metamorph на GitHub. Можно указать свой адрес index.json или локальный файл.")
 			}
 		};
 		DockPanel dockPanel = new DockPanel
@@ -58,6 +60,7 @@ internal sealed class GalleryView : UserControl
 		_loadButton = Ui.Button("Загрузить", Load, primary: true);
 		stackPanel2.Children.Add(_loadButton);
 		stackPanel2.Children.Add(Ui.Button("Файл…", Browse));
+		stackPanel2.Children.Add(Ui.Button("Предложить тему", Contribute));
 		DockPanel.SetDock(stackPanel2, System.Windows.Controls.Dock.Right);
 		dockPanel.Children.Add(stackPanel2);
 		dockPanel.Children.Add(_url);
@@ -72,7 +75,31 @@ internal sealed class GalleryView : UserControl
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto
 		});
 		base.Content = Ui.Card(dockPanel2);
+		// Галерея открывается сразу с темами — без лишнего нажатия «Загрузить».
+		base.Loaded += delegate
+		{
+			if (!_autoLoaded && _url.Text.Trim().Length > 0)
+			{
+				_autoLoaded = true;
+				Load();
+			}
+		};
 		_info.Text = ((_url.Text.Length == 0) ? Loc.T("Укажите адрес галереи или репозиторий обновлений во вкладке «Настройки».") : "");
+	}
+
+	private void Contribute()
+	{
+		try
+		{
+			System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(GalleryService.ContributeUrl)
+			{
+				UseShellExecute = true
+			});
+		}
+		catch (Exception ex)
+		{
+			_status(Loc.T("Не удалось открыть браузер: ") + ex.Message, arg2: true);
+		}
 	}
 
 	private void Browse()

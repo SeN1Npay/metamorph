@@ -1,0 +1,81 @@
+{
+  "id": "oceanic-next",
+  "name": "Oceanic Next",
+  "description": "Спокойные морские оттенки: сине-зелёный фон и мягкие акценты.",
+  "author": "Metamorph",
+  "mode": "dark",
+  "palette": {
+    "background": "#1B2B34",
+    "surface": "#343D46",
+    "foreground": "#D8DEE9",
+    "muted": "#65737E",
+    "accent": "#6699CC",
+    "accent2": "#5FB3B3",
+    "red": "#EC5F67",
+    "green": "#99C794",
+    "yellow": "#FAC863"
+  },
+  "wallpaper": {
+    "kind": "gradient",
+    "from": "#1B2B34",
+    "to": "#343D46",
+    "direction": "diagonal",
+    "style": "fill"
+  },
+  "system": {
+    "transparency": true,
+    "accentOnTaskbar": true,
+    "accentOnTitleBars": true
+  },
+  "taskbar": {
+    "mode": "hidden"
+  },
+  "bar": {
+    "enabled": true,
+    "position": "top",
+    "height": 28,
+    "opacity": 0.85,
+    "blur": true,
+    "fontFamily": "JetBrains Mono, Cascadia Mono, Consolas",
+    "fontSize": 13,
+    "clockFormat": "ddd dd MMM  HH:mm",
+    "left": [
+      "launcher",
+      "window"
+    ],
+    "center": [
+      "clock"
+    ],
+    "right": [
+      "layout",
+      "cpu",
+      "ram",
+      "battery",
+      "uptime",
+      "tray"
+    ]
+  },
+  "dock": {
+    "enabled": true,
+    "position": "bottom",
+    "behavior": "dodgeWindows",
+    "style": "flat",
+    "iconSize": 48,
+    "hoverEffect": "magnify",
+    "magnification": 1.6,
+    "magnifyRange": 2.5,
+    "spacing": 8,
+    "padding": 9,
+    "margin": 8,
+    "cornerRadius": 14,
+    "opacity": 0.86,
+    "indicator": "line",
+    "bounceOnLaunch": true,
+    "bounceOnAttention": true,
+    "showLabels": true,
+    "showAppsButton": true,
+    "showTrash": true,
+    "showRunningApps": true,
+    "animationSpeed": 1.0
+  }
+}

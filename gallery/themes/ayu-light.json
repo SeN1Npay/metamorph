@@ -1,0 +1,92 @@
+{
+  "id": "ayu-light",
+  "name": "Ayu Light",
+  "description": "Светлая тема с оранжевым акцентом — мягкая для глаз днём.",
+  "author": "Metamorph",
+  "mode": "light",
+  "palette": {
+    "background": "#FCFCFC",
+    "surface": "#F3F4F5",
+    "foreground": "#5C6166",
+    "muted": "#8A9199",
+    "accent": "#FF9940",
+    "accent2": "#399EE6",
+    "red": "#F07171",
+    "green": "#86B300",
+    "yellow": "#F2AE49"
+  },
+  "wallpaper": {
+    "kind": "gradient",
+    "from": "#FCFCFC",
+    "to": "#E7EAED",
+    "direction": "vertical",
+    "style": "fill"
+  },
+  "system": {
+    "transparency": true,
+    "accentOnTaskbar": false,
+    "accentOnTitleBars": true
+  },
+  "taskbar": {
+    "mode": "normal",
+    "centerIcons": true,
+    "style": "acrylic",
+    "opacity": 0.6,
+    "hideSearch": true,
+    "hideTaskView": true,
+    "hideCortana": true,
+    "hidePeople": true,
+    "hideNews": true,
+    "smallIcons": false,
+    "grouping": "always"
+  },
+  "bar": {
+    "enabled": false,
+    "position": "top",
+    "height": 28,
+    "opacity": 0.85,
+    "blur": true,
+    "fontFamily": "JetBrains Mono, Cascadia Mono, Consolas",
+    "fontSize": 13,
+    "clockFormat": "ddd dd MMM  HH:mm",
+    "left": [
+      "launcher",
+      "window"
+    ],
+    "center": [
+      "clock"
+    ],
+    "right": [
+      "layout",
+      "cpu",
+      "ram",
+      "battery",
+      "uptime",
+      "tray"
+    ],
+    "style": "solid"
+  },
+  "dock": {
+    "enabled": false,
+    "position": "bottom",
+    "behavior": "dodgeWindows",
+    "style": "pill",
+    "iconSize": 48,
+    "hoverEffect": "magnify",
+    "magnification": 1.9,
+    "magnifyRange": 2.5,
+    "spacing": 8,
+    "padding": 9,
+    "margin": 8,
+    "cornerRadius": 18,
+    "opacity": 0.8,
+    "indicator": "dots",
+    "bounceOnLaunch": true,
+    "bounceOnAttention": true,
+    "showLabels": true,
+    "showAppsButton": true,
+    "showTrash": true,
+    "showRunningApps": true,
+    "animationSpeed": 1.0
+  }
+}

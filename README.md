@@ -464,3 +464,8 @@ powershell -ExecutionPolicy Bypass -File tools\release.ps1 1.6.2
 ```
 
 Свои заметки к релизу можно заранее положить в `docs/release-notes/v1.6.2.md`; список коммитов GitHub добавит сам.
+## Галерея тем
+
+Вкладка «Галерея» сразу показывает темы из папки [`gallery/`](gallery/) этого репозитория — установка в один клик,
+с проверкой SHA-256. Новую тему можно предложить через pull request — инструкция в [`gallery/README.md`](gallery/README.md).
+После правок в `gallery/themes` обновите индекс: `powershell -ExecutionPolicy Bypass -File tools\build-gallery.ps1` (CI проверяет, что он актуален).

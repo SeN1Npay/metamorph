@@ -1,0 +1,81 @@
+{
+  "id": "night-owl",
+  "name": "Night Owl",
+  "description": "Глубокий ночной синий для тех, кто работает после заката.",
+  "author": "Metamorph",
+  "mode": "dark",
+  "palette": {
+    "background": "#011627",
+    "surface": "#0B2942",
+    "foreground": "#D6DEEB",
+    "muted": "#5F7E97",
+    "accent": "#82AAFF",
+    "accent2": "#C792EA",
+    "red": "#EF5350",
+    "green": "#22DA6E",
+    "yellow": "#FFEB95"
+  },
+  "wallpaper": {
+    "kind": "gradient",
+    "from": "#011627",
+    "to": "#0B2942",
+    "direction": "diagonal",
+    "style": "fill"
+  },
+  "system": {
+    "transparency": true,
+    "accentOnTaskbar": true,
+    "accentOnTitleBars": true
+  },
+  "taskbar": {
+    "mode": "hidden"
+  },
+  "bar": {
+    "enabled": true,
+    "position": "top",
+    "height": 28,
+    "opacity": 0.85,
+    "blur": true,
+    "fontFamily": "JetBrains Mono, Cascadia Mono, Consolas",
+    "fontSize": 13,
+    "clockFormat": "ddd dd MMM  HH:mm",
+    "left": [
+      "launcher",
+      "window"
+    ],
+    "center": [
+      "clock"
+    ],
+    "right": [
+      "layout",
+      "cpu",
+      "ram",
+      "battery",
+      "uptime",
+      "tray"
+    ]
+  },
+  "dock": {
+    "enabled": true,
+    "position": "bottom",
+    "behavior": "dodgeWindows",
+    "style": "flat",
+    "iconSize": 48,
+    "hoverEffect": "magnify",
+    "magnification": 1.6,
+    "magnifyRange": 2.5,
+    "spacing": 8,
+    "padding": 9,
+    "margin": 8,
+    "cornerRadius": 14,
+    "opacity": 0.86,
+    "indicator": "line",
+    "bounceOnLaunch": true,
+    "bounceOnAttention": true,
+    "showLabels": true,
+    "showAppsButton": true,
+    "showTrash": true,
+    "showRunningApps": true,
+    "animationSpeed": 1.0
+  }
+}

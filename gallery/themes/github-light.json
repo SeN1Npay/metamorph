@@ -1,0 +1,92 @@
+{
+  "id": "github-light",
+  "name": "GitHub Light",
+  "description": "Чистая светлая тема в стиле GitHub: белый фон и чёткий синий.",
+  "author": "Metamorph",
+  "mode": "light",
+  "palette": {
+    "background": "#FFFFFF",
+    "surface": "#F6F8FA",
+    "foreground": "#24292F",
+    "muted": "#8C959F",
+    "accent": "#0969DA",
+    "accent2": "#8250DF",
+    "red": "#CF222E",
+    "green": "#1A7F37",
+    "yellow": "#9A6700"
+  },
+  "wallpaper": {
+    "kind": "gradient",
+    "from": "#FFFFFF",
+    "to": "#EAEEF2",
+    "direction": "vertical",
+    "style": "fill"
+  },
+  "system": {
+    "transparency": true,
+    "accentOnTaskbar": false,
+    "accentOnTitleBars": true
+  },
+  "taskbar": {
+    "mode": "normal",
+    "centerIcons": true,
+    "style": "acrylic",
+    "opacity": 0.6,
+    "hideSearch": true,
+    "hideTaskView": true,
+    "hideCortana": true,
+    "hidePeople": true,
+    "hideNews": true,
+    "smallIcons": false,
+    "grouping": "always"
+  },
+  "bar": {
+    "enabled": false,
+    "position": "top",
+    "height": 28,
+    "opacity": 0.85,
+    "blur": true,
+    "fontFamily": "JetBrains Mono, Cascadia Mono, Consolas",
+    "fontSize": 13,
+    "clockFormat": "ddd dd MMM  HH:mm",
+    "left": [
+      "launcher",
+      "window"
+    ],
+    "center": [
+      "clock"
+    ],
+    "right": [
+      "layout",
+      "cpu",
+      "ram",
+      "battery",
+      "uptime",
+      "tray"
+    ],
+    "style": "solid"
+  },
+  "dock": {
+    "enabled": false,
+    "position": "bottom",
+    "behavior": "dodgeWindows",
+    "style": "pill",
+    "iconSize": 48,
+    "hoverEffect": "magnify",
+    "magnification": 1.9,
+    "magnifyRange": 2.5,
+    "spacing": 8,
+    "padding": 9,
+    "margin": 8,
+    "cornerRadius": 18,
+    "opacity": 0.8,
+    "indicator": "dots",
+    "bounceOnLaunch": true,
+    "bounceOnAttention": true,
+    "showLabels": true,
+    "showAppsButton": true,
+    "showTrash": true,
+    "showRunningApps": true,
+    "animationSpeed": 1.0
+  }
+}

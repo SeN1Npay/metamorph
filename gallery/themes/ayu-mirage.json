@@ -1,0 +1,81 @@
+{
+  "id": "ayu-mirage",
+  "name": "Ayu Mirage",
+  "description": "Приглушённая тёмная тема с тёплым жёлтым акцентом и мягким голубым.",
+  "author": "Metamorph",
+  "mode": "dark",
+  "palette": {
+    "background": "#1F2430",
+    "surface": "#242936",
+    "foreground": "#CCCAC2",
+    "muted": "#707A8C",
+    "accent": "#FFCC66",
+    "accent2": "#73D0FF",
+    "red": "#F28779",
+    "green": "#D5FF80",
+    "yellow": "#FFD173"
+  },
+  "wallpaper": {
+    "kind": "gradient",
+    "from": "#1F2430",
+    "to": "#2D3546",
+    "direction": "diagonal",
+    "style": "fill"
+  },
+  "system": {
+    "transparency": true,
+    "accentOnTaskbar": true,
+    "accentOnTitleBars": true
+  },
+  "taskbar": {
+    "mode": "hidden"
+  },
+  "bar": {
+    "enabled": true,
+    "position": "top",
+    "height": 28,
+    "opacity": 0.85,
+    "blur": true,
+    "fontFamily": "JetBrains Mono, Cascadia Mono, Consolas",
+    "fontSize": 13,
+    "clockFormat": "ddd dd MMM  HH:mm",
+    "left": [
+      "launcher",
+      "window"
+    ],
+    "center": [
+      "clock"
+    ],
+    "right": [
+      "layout",
+      "cpu",
+      "ram",
+      "battery",
+      "uptime",
+      "tray"
+    ]
+  },
+  "dock": {
+    "enabled": true,
+    "position": "bottom",
+    "behavior": "dodgeWindows",
+    "style": "flat",
+    "iconSize": 48,
+    "hoverEffect": "magnify",
+    "magnification": 1.6,
+    "magnifyRange": 2.5,
+    "spacing": 8,
+    "padding": 9,
+    "margin": 8,
+    "cornerRadius": 14,
+    "opacity": 0.86,
+    "indicator": "line",
+    "bounceOnLaunch": true,
+    "bounceOnAttention": true,
+    "showLabels": true,
+    "showAppsButton": true,
+    "showTrash": true,
+    "showRunningApps": true,
+    "animationSpeed": 1.0
+  }
+}

@@ -415,6 +415,9 @@ internal static class En
 		map["Укажите адрес галереи или репозиторий обновлений во вкладке «Настройки»."] = "Specify the gallery address or the updates repository on the “Settings” tab.";
 		map["Загружаю…"] = "Loading…";
 		map["Тем в галерее: {0}"] = "Themes in gallery: {0}";
+		map["Темы от сообщества из папки gallery в репозитории Metamorph на GitHub. Можно указать свой адрес index.json или локальный файл."] = "Community themes from the gallery folder of the Metamorph repository on GitHub. You can also use your own index.json address or a local file.";
+		map["Предложить тему"] = "Submit a theme";
+		map["Не удалось открыть браузер: "] = "Could not open the browser: ";
 		map["Не удалось загрузить галерею: "] = "Could not load the gallery: ";
 		map["Переустановить"] = "Reinstall";
 		map["Установить"] = "Install";

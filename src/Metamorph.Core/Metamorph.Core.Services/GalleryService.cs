@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -10,6 +12,13 @@ namespace Metamorph.Core.Services;
 
 public sealed class GalleryService
 {
+	/// <summary>Репозиторий проекта: галерея тем лежит в его папке gallery/.</summary>
+	public const string DefaultRepository = "SeN1Npay/metamorph";
+
+	public const string DefaultIndexUrl = "https://raw.githubusercontent.com/" + DefaultRepository + "/main/gallery/index.json";
+
+	public const string ContributeUrl = "https://github.com/" + DefaultRepository + "/tree/main/gallery";
+
 	private static readonly HttpClient Http;
 
 	private static readonly JsonSerializerOptions Options;
@@ -39,7 +48,7 @@ public sealed class GalleryService
 		_store = store;
 	}
 
-	public static string? ResolveIndexUrl(AppSettings settings)
+	public static string ResolveIndexUrl(AppSettings settings)
 	{
 		if (!string.IsNullOrWhiteSpace(settings.Gallery.IndexUrl))
 		{
@@ -47,7 +56,7 @@ public sealed class GalleryService
 		}
 		if (!UpdateService.IsValidRepository(settings.Updates.Repository))
 		{
-			return null;
+			return DefaultIndexUrl;
 		}
 		return "https://raw.githubusercontent.com/" + settings.Updates.Repository.Trim() + "/main/gallery/index.json";
 	}
@@ -93,7 +102,53 @@ public sealed class GalleryService
 		{
 			throw new InvalidDataException("Контрольная сумма пакета темы не совпала");
 		}
+		if (!IsZip(file))
+		{
+			WrapJsonTheme(file);
+		}
 		return ThemePackage.Import(file, _paths, _store);
+	}
+
+	/// <summary>Пакет .mmtheme — это zip ("PK"); иначе в галерее лежит обычная JSON-тема.</summary>
+	private static bool IsZip(string file)
+	{
+		using FileStream fileStream = File.OpenRead(file);
+		return fileStream.Length >= 4 && fileStream.ReadByte() == 0x50 && fileStream.ReadByte() == 0x4B;
+	}
+
+	/// <summary>Проверяет JSON-тему и упаковывает её в .mmtheme, чтобы импорт шёл одним путём.</summary>
+	private static void WrapJsonTheme(string file)
+	{
+		string json = File.ReadAllText(file);
+		ThemeProfile? profile;
+		try
+		{
+			profile = ThemeJson.Deserialize(json);
+		}
+		catch (JsonException ex)
+		{
+			throw new InvalidDataException("Файл темы повреждён: " + ex.Message, ex);
+		}
+		if (profile == null)
+		{
+			throw new InvalidDataException("Файл темы пустой");
+		}
+		IReadOnlyList<string> errors = ThemeValidator.Validate(profile);
+		if (errors.Count > 0)
+		{
+			throw new InvalidDataException("Тема не прошла проверку: " + string.Join("; ", errors));
+		}
+		string tmp = file + ".zip";
+		if (File.Exists(tmp))
+		{
+			File.Delete(tmp);
+		}
+		using (ZipArchive zip = ZipFile.Open(tmp, ZipArchiveMode.Create))
+		{
+			using StreamWriter writer = new StreamWriter(zip.CreateEntry("theme.json", CompressionLevel.Optimal).Open());
+			writer.Write(json);
+		}
+		File.Move(tmp, file, overwrite: true);
 	}
 
 	private static string Base16Safe(string id)

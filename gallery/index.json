@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "themes": [
+    {
+      "id": "ayu-light",
+      "name": "Ayu Light",
+      "author": "Metamorph",
+      "description": "Светлая тема с оранжевым акцентом — мягкая для глаз днём.",
+      "url": "themes/ayu-light.json",
+      "sha256": "0DA833DF6D3529342D794542E18E9EE7E6556F5EF7552D963851F32AFE9F0B4A",
+      "preview": ["#FCFCFC", "#F3F4F5", "#FF9940", "#399EE6", "#86B300", "#F2AE49", "#F07171", "#5C6166"]
+    },
+    {
+      "id": "ayu-mirage",
+      "name": "Ayu Mirage",
+      "author": "Metamorph",
+      "description": "Приглушённая тёмная тема с тёплым жёлтым акцентом и мягким голубым.",
+      "url": "themes/ayu-mirage.json",
+      "sha256": "EE5482C2CB3567F44863F1AC20E9B9E497242FD8D3D222EE37D738DAF19AA5CB",
+      "preview": ["#1F2430", "#242936", "#FFCC66", "#73D0FF", "#D5FF80", "#FFD173", "#F28779", "#CCCAC2"]
+    },
+    {
+      "id": "github-light",
+      "name": "GitHub Light",
+      "author": "Metamorph",
+      "description": "Чистая светлая тема в стиле GitHub: белый фон и чёткий синий.",
+      "url": "themes/github-light.json",
+      "sha256": "4BA06CFBB08E74E7B33B50C03C02A57B1CDC1FEF7D1E792B48913616EFDF8200",
+      "preview": ["#FFFFFF", "#F6F8FA", "#0969DA", "#8250DF", "#1A7F37", "#9A6700", "#CF222E", "#24292F"]
+    },
+    {
+      "id": "horizon",
+      "name": "Horizon",
+      "author": "Metamorph",
+      "description": "Тёплый закат: розово-коралловые акценты на тёмном фоне.",
+      "url": "themes/horizon.json",
+      "sha256": "408EFE5BD544C8F817C6881AC0A814C9C155B016C997B5D20B05B56E41F80595",
+      "preview": ["#1C1E26", "#232530", "#E95678", "#FAB795", "#29D398", "#FAC29A", "#E95678", "#E0E0E0"]
+    },
+    {
+      "id": "monokai-pro",
+      "name": "Monokai Pro",
+      "author": "Metamorph",
+      "description": "Классика редакторов кода: тёплый тёмный фон и сочные неоновые цвета.",
+      "url": "themes/monokai-pro.json",
+      "sha256": "BD170CD5A9914FD174D39702EDFE771C3C3D54C0169E0B26D9199B3667BCA510",
+      "preview": ["#2D2A2E", "#403E41", "#78DCE8", "#AB9DF2", "#A9DC76", "#FFD866", "#FF6188", "#FCFCFA"]
+    },
+    {
+      "id": "night-owl",
+      "name": "Night Owl",
+      "author": "Metamorph",
+      "description": "Глубокий ночной синий для тех, кто работает после заката.",
+      "url": "themes/night-owl.json",
+      "sha256": "97A0B047B65CB61CF1832082F44A4ED0340278F1D698E2E82CFF76167A8F15F0",
+      "preview": ["#011627", "#0B2942", "#82AAFF", "#C792EA", "#22DA6E", "#FFEB95", "#EF5350", "#D6DEEB"]
+    },
+    {
+      "id": "oceanic-next",
+      "name": "Oceanic Next",
+      "author": "Metamorph",
+      "description": "Спокойные морские оттенки: сине-зелёный фон и мягкие акценты.",
+      "url": "themes/oceanic-next.json",
+      "sha256": "6D6FE5FF3DC4187BBCB009350D339DEC5ACCF2122593F6EBD435D6F9836D9B93",
+      "preview": ["#1B2B34", "#343D46", "#6699CC", "#5FB3B3", "#99C794", "#FAC863", "#EC5F67", "#D8DEE9"]
+    },
+    {
+      "id": "palenight",
+      "name": "Material Palenight",
+      "author": "Metamorph",
+      "description": "Сиренево-синяя палитра Material с мягким контрастом.",
+      "url": "themes/palenight.json",
+      "sha256": "F6A32E4D36128043D7B6DE6718232C06456B38A4B13B929FF4B2B003A3256234",
+      "preview": ["#292D3E", "#34324A", "#82AAFF", "#C792EA", "#C3E88D", "#FFCB6B", "#F07178", "#A6ACCD"]
+    }
+  ]
+}
