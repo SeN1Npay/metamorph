@@ -88,6 +88,16 @@ internal static class MainWindowExtras
 			tabs.Items.Insert(at + 1, reminders);
 			tabs.Items.Insert(at + 2, tasks);
 			ScopeThemeButtons(main, tabs, themesTab);
+			Metamorph.App.Views.SectionHelp.Attach(themesTab, "themes");
+			Metamorph.App.Views.SectionHelp.Attach(main.WallpaperTab, "wallpaper");
+			Metamorph.App.Views.SectionHelp.Attach(main.MascotTab, "mascot");
+			Metamorph.App.Views.SectionHelp.Attach(main.EditorTab, "editor");
+			Metamorph.App.Views.SectionHelp.Attach(main.GalleryTab, "gallery");
+			Metamorph.App.Views.SectionHelp.Attach(music, "music");
+			Metamorph.App.Views.SectionHelp.Attach(reminders, "reminders");
+			Metamorph.App.Views.SectionHelp.Attach(tasks, "tasks");
+			Metamorph.App.Views.SectionHelp.Attach(main.CleanerTab, "cleaner");
+			Metamorph.App.Views.SectionHelp.Attach(main.SettingsTab, "settings");
 		}
 		catch (Exception ex)
 		{
