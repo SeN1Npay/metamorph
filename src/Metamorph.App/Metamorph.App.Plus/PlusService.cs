@@ -21,7 +21,8 @@ internal sealed class PlusSettings
 {
 	public bool Hotkeys { get; set; } = true;
 	public bool UiSounds { get; set; } = true;
-	public bool ClipboardHistory { get; set; } = true;
+	/// <summary>История буфера обмена. По умолчанию выключена: в буфер попадают пароли и личные данные.</summary>
+	public bool ClipboardHistory { get; set; }
 	public bool ClipboardPersist { get; set; }
 	public bool IdleScreen { get; set; } = true;
 	public int IdleMinutes { get; set; } = 5;

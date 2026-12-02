@@ -10,6 +10,7 @@ public sealed class TelegramSettings
 
 	public string? OwnerName { get; set; }
 
-	public bool AllowCommands { get; set; } = true;
+	/// <summary>Команды управления ПК из Telegram. По умолчанию выключены — включает пользователь.</summary>
+	public bool AllowCommands { get; set; }
 
 }

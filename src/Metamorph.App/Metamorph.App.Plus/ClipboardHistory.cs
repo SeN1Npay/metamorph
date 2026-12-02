@@ -96,6 +96,11 @@ internal static class ClipboardHistory
 		{
 			try
 			{
+				// Менеджеры паролей (KeePass, 1Password, Bitwarden) помечают скопированный пароль этим форматом — не запоминаем.
+				if (Clipboard.ContainsData("ExcludeClipboardContentFromMonitorProcessing") || Clipboard.ContainsData("Clipboard Viewer Ignore"))
+				{
+					return;
+				}
 				if (Clipboard.ContainsText())
 				{
 					text = Clipboard.GetText();
