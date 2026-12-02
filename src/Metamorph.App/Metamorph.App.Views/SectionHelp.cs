@@ -24,7 +24,7 @@ internal static class SectionHelp
 		["reminders"] = "Напоминания и будильники. Можно писать по-русски: «через 10 минут чай».\nCtrl+Alt+R — быстрое напоминание.",
 		["tasks"] = "Список дел. Задачи хранятся только на этом компьютере.",
 		["cleaner"] = "MetaCleaner: очистка временных файлов и управление автозагрузкой. Перед удалением показывается список.",
-		["settings"] = "Горячие клавиши, автозапуск, обновления, язык, удалённая помощь.\nF1 — все горячие клавиши, Ctrl+K — поиск команд и разделов."
+		["settings"] = "Горячие клавиши, автозапуск, обновления, язык, удалённая помощь.\nF1 — все горячие клавиши, Alt+Space — поиск команд и разделов."
 	};
 
 	/// <summary>Оборачивает содержимое вкладки в сетку с кнопкой «?» поверх, в правом верхнем углу.</summary>
@@ -53,10 +53,32 @@ internal static class SectionHelp
 		help.SetResourceReference(Control.BackgroundProperty, "CardBrush");
 		help.SetResourceReference(Control.ForegroundProperty, "TextBrush");
 		help.SetResourceReference(Control.BorderBrushProperty, "AccentBrush");
+		// Справка — всплывающая карточка прямо под кнопкой (не отдельное окно): закрывается кликом мимо или Esc.
+		TextBlock body = new TextBlock { Text = Loc.T(text), TextWrapping = TextWrapping.Wrap, MaxWidth = 360.0 };
+		body.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+		TextBlock head = new TextBlock { Text = Loc.T("Справка") + " — " + TitleOf(tab), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0.0, 0.0, 0.0, 6.0) };
+		head.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+		StackPanel panel = new StackPanel();
+		panel.Children.Add(head);
+		panel.Children.Add(body);
+		Border card = new Border { Child = panel, Padding = new Thickness(14.0, 10.0, 14.0, 12.0), CornerRadius = new CornerRadius(8.0), BorderThickness = new Thickness(1.0) };
+		card.SetResourceReference(Border.BackgroundProperty, "CardBrush");
+		card.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+		System.Windows.Controls.Primitives.Popup popup = new System.Windows.Controls.Primitives.Popup
+		{
+			Child = card,
+			PlacementTarget = help,
+			Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+			HorizontalOffset = -330.0,
+			VerticalOffset = 4.0,
+			StaysOpen = false,
+			AllowsTransparency = true
+		};
 		help.Click += delegate
 		{
-			MessageBox.Show(Window.GetWindow(help), Loc.T(text), Loc.T("Справка") + " — " + Loc.T(TitleOf(tab)), MessageBoxButton.OK, MessageBoxImage.Information);
+			popup.IsOpen = !popup.IsOpen;
 		};
+		System.Windows.Automation.AutomationProperties.SetName(help, Loc.T("Справка"));
 		grid.Children.Add(help);
 		tab.Content = grid;
 		tab.Tag = "help";
@@ -64,6 +86,6 @@ internal static class SectionHelp
 
 	private static string TitleOf(TabItem tab)
 	{
-		return tab.Header?.ToString() ?? "Metamorph";
+		return tab.Header is IconHeader ih ? ih.Text : tab.Header?.ToString() ?? "Metamorph";
 	}
 }

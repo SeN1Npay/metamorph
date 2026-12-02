@@ -238,7 +238,7 @@ public class MainWindow : Window, IComponentConnector
 		CleanerTab = new TabItem { Header = Loc.T("🧹 MetaCleaner") };
 		CleanerTab.Content = _cleaner;
 		Tabs.Items.Add(CleanerTab);
-		// F1 — все горячие клавиши, Ctrl+K — лаунчер с поиском по командам и разделам.
+		// F1 — все горячие клавиши (лаунчер с поиском по командам и разделам — Alt+Space).
 		PreviewKeyDown += delegate(object _, System.Windows.Input.KeyEventArgs e)
 		{
 			if (e.Key == System.Windows.Input.Key.F1)
@@ -246,13 +246,9 @@ public class MainWindow : Window, IComponentConnector
 				Metamorph.App.Plus.HotkeysSheet.ShowWindow(_app);
 				e.Handled = true;
 			}
-			else if (e.Key == System.Windows.Input.Key.K && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
-			{
-				_app.ShowLauncher();
-				e.Handled = true;
-			}
+
 		};
-		ToolTip = Loc.T("F1 — горячие клавиши, Ctrl+K — поиск команд и разделов");
+		ToolTip = Loc.T("F1 — горячие клавиши, Alt+Space — поиск команд и разделов");
 		base.DragOver += OnDragOver;
 		base.Drop += OnDrop;
 		Tabs.SelectionChanged += Tabs_SelectionChanged;

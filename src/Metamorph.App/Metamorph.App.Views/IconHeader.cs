@@ -38,5 +38,7 @@ internal sealed class IconHeader : StackPanel
 		}
 		tab.Uid = id;
 		tab.Header = new IconHeader(glyph, text);
+		// Экранные дикторы и автоматизация читают название вкладки, а не «TabItem Header».
+		System.Windows.Automation.AutomationProperties.SetName(tab, text);
 	}
 }
