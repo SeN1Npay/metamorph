@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -99,11 +100,16 @@ internal static class MainWindowExtras
 			Metamorph.App.Views.IconHeader.Apply(tasks, "tasks", "\uE73A", Loc.T("Задачи"));
 			Metamorph.App.Views.IconHeader.Apply(main.CleanerTab, "cleaner", "\uE74D", "MetaCleaner");
 			Metamorph.App.Views.IconHeader.Apply(main.SettingsTab, "settings", "\uE713", Loc.T("Настройки"));
-			// Главный экран — первая вкладка; вкладки — боковым меню слева вместо двух рядов сверху.
+			// Главный экран — первая вкладка.
 			TabItem home = new TabItem { Content = new Metamorph.App.Views.HomeView(App.Current) };
 			Metamorph.App.Views.IconHeader.Apply(home, "home", "\uE80F", Loc.T("Главная"));
 			tabs.Items.Insert(0, home);
-			tabs.TabStripPlacement = System.Windows.Controls.Dock.Left;
+			// Вкладки сверху в один ряд: компактные заголовки (значок + текст), чтобы 11 вкладок не переносились во второй ряд.
+			foreach (TabItem ti in tabs.Items.OfType<TabItem>())
+			{
+				ti.Padding = new Thickness(9.0, 4.0, 9.0, 4.0);
+				ti.FontSize = 12.5;
+			}
 			tabs.SelectedItem = home;
 			Metamorph.App.Views.SectionHelp.Attach(home, "home");			Metamorph.App.Views.SectionHelp.Attach(themesTab, "themes");
 			Metamorph.App.Views.SectionHelp.Attach(main.WallpaperTab, "wallpaper");
