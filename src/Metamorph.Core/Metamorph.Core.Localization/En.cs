@@ -417,6 +417,9 @@ internal static class En
 		map["Тем в галерее: {0}"] = "Themes in gallery: {0}";
 		map["Темы от сообщества из папки gallery в репозитории Metamorph на GitHub. Можно указать свой адрес index.json или локальный файл."] = "Community themes from the gallery folder of the Metamorph repository on GitHub. You can also use your own index.json address or a local file.";
 		map["Предложить тему"] = "Submit a theme";
+		map["Обновления берутся из релизов GitHub: по умолчанию из репозитория проекта (SeN1Npay/metamorph), можно указать свой owner/repo. Загрузка проверяется по SHA-256 из релиза."] = "Updates come from GitHub releases: by default from the project repository (SeN1Npay/metamorph); you can set your own owner/repo. Downloads are verified against the SHA-256 from the release.";
+		map["Full-редакция обновляется своим установщиком (build-installer.cmd full). Страница релиза открыта в браузере."] = "The Full edition is updated with its own installer (build-installer.cmd full). The release page has been opened in the browser.";
+		map["В релизе нет ни zip-архива, ни установщика."] = "The release has neither a zip archive nor an installer.";
 		map["Не удалось открыть браузер: "] = "Could not open the browser: ";
 		map["Не удалось загрузить галерею: "] = "Could not load the gallery: ";
 		map["Переустановить"] = "Reinstall";

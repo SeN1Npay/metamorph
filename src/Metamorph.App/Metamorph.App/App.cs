@@ -1481,11 +1481,7 @@ public class App : Application
 	public async Task<ReleaseInfo?> CheckForUpdatesAsync(bool manual)
 	{
 		AppSettings current = Services.Settings.Current;
-		string repository = current.Updates.Repository;
-		if (!UpdateService.IsValidRepository(repository))
-		{
-			return null;
-		}
+		string repository = UpdateService.EffectiveRepository(current.Updates.Repository);
 		if (!manual)
 		{
 			if (!current.Updates.CheckOnStartup)
@@ -1537,8 +1533,32 @@ public class App : Application
 
 	public async Task InstallUpdateAsync(ReleaseInfo release, IProgress<double>? progress = null)
 	{
-		ReleaseAsset asset = UpdateService.PickAsset(release, IsStandalone) ?? throw new InvalidOperationException(Loc.T("В релизе нет подходящего zip-архива."));
-		UpdateService.ScheduleReplace(await Services.Updates.DownloadAsync(release, asset, progress), AppContext.BaseDirectory, Environment.ProcessId);
+		if (HasRemoteHelp)
+		{
+			// Full-редакция собирается только локально: релиз на GitHub — Public, он заменил бы её и убрал удалённую помощь.
+			try
+			{
+				Process.Start(new ProcessStartInfo(release.HtmlUrl)
+				{
+					UseShellExecute = true
+				})?.Dispose();
+			}
+			catch (Exception ex)
+			{
+				Log.Warn("Обновление: не удалось открыть страницу релиза: " + ex.Message);
+			}
+			throw new InvalidOperationException(Loc.T("Full-редакция обновляется своим установщиком (build-installer.cmd full). Страница релиза открыта в браузере."));
+		}
+		ReleaseAsset? zip = UpdateService.PickAsset(release, IsStandalone);
+		if ((object?)zip != null)
+		{
+			UpdateService.ScheduleReplace(await Services.Updates.DownloadAsync(release, zip, progress), AppContext.BaseDirectory, Environment.ProcessId);
+		}
+		else
+		{
+			ReleaseAsset installer = UpdateService.PickInstaller(release) ?? throw new InvalidOperationException(Loc.T("В релизе нет ни zip-архива, ни установщика."));
+			UpdateService.ScheduleInstaller(await Services.Updates.DownloadVerifiedAsync(release, installer, progress), Installer.InstallDir, Environment.ProcessId);
+		}
 		ExitApp();
 	}
 

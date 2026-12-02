@@ -227,7 +227,7 @@ internal sealed class SettingsView : UserControl
 		AddSafe(Metamorph.App.Plus.ScenesPanel.Build);
 		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildGeneral);
 		_root.Children.Add(Ui.Header("Обновления"));
-		_root.Children.Add(Ui.Hint("Обновления берутся из релизов GitHub-репозитория (owner/repo). Архив проверяется по SHA256SUMS.txt из релиза."));
+		_root.Children.Add(Ui.Hint("Обновления берутся из релизов GitHub: по умолчанию из репозитория проекта (SeN1Npay/metamorph), можно указать свой owner/repo. Загрузка проверяется по SHA-256 из релиза."));
 		TextBox repo = Ui.TextBox(s.Updates.Repository, 320.0);
 		repo.TextChanged += delegate
 		{
@@ -468,9 +468,9 @@ internal sealed class SettingsView : UserControl
 	private async void CheckUpdates()
 	{
 		_app.Services.Settings.Save(_settings);
-		if (!UpdateService.IsValidRepository(_settings.Updates.Repository))
+		if (_settings.Updates.Repository.Length > 0 && !UpdateService.IsValidRepository(_settings.Updates.Repository))
 		{
-			_status(Loc.T("Сначала укажите репозиторий в формате owner/repo."), arg2: true);
+			_status(Loc.T("Репозиторий указывается как owner/repo."), arg2: true);
 			return;
 		}
 		_updateStatus.Text = Loc.T("Проверяю…");

@@ -73,7 +73,15 @@ jobs:
           if (-not (Test-Path $exe)) { throw "Installer not found: $exe" }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
           "$hash  Metamorph-Setup-$env:VERSION.exe" | Out-File "$exe.sha256" -Encoding ascii
-          $notes = @("## Metamorph $env:VERSION", '', "Установщик: **Metamorph-Setup-$env:VERSION.exe** (Windows 10/11 x64, .NET устанавливать не нужно).", "SHA-256: ``$hash``", '')
+          # Архив для встроенного обновления (Public, self-contained): Metamorph.exe в корне архива.
+          $zipName = "Metamorph-$env:VERSION-standalone-win-x64.zip"
+          $zip = "artifacts/installer/$zipName"
+          if (-not (Test-Path artifacts/publish-Public/Metamorph.exe)) { throw 'Public publish folder not found' }
+          Compress-Archive -Path artifacts/publish-Public/* -DestinationPath $zip -CompressionLevel Optimal -Force
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          @("$($hash.ToLowerInvariant())  Metamorph-Setup-$env:VERSION.exe", "$($zipHash.ToLowerInvariant())  $zipName") | Out-File artifacts/installer/SHA256SUMS.txt -Encoding ascii
+          Get-Content artifacts/installer/SHA256SUMS.txt
+          $notes = @("## Metamorph $env:VERSION", '', "Установщик: **Metamorph-Setup-$env:VERSION.exe** (Windows 10/11 x64, .NET устанавливать не нужно).", "SHA-256: ``$hash``", '', "Для встроенного обновления: ``$zipName`` и ``SHA256SUMS.txt``.", '')
           $custom = "docs/release-notes/v$env:VERSION.md"
           if (Test-Path $custom) { $notes += Get-Content $custom -Encoding utf8; $notes += '' }
           $notes | Out-File release-notes.md -Encoding utf8
@@ -86,6 +94,8 @@ jobs:
           path: |
             artifacts/installer/Metamorph-Setup-${{ env.VERSION }}.exe
             artifacts/installer/Metamorph-Setup-${{ env.VERSION }}.exe.sha256
+            artifacts/installer/Metamorph-${{ env.VERSION }}-standalone-win-x64.zip
+            artifacts/installer/SHA256SUMS.txt
 
       - name: Publish GitHub release
         if: github.ref_type == 'tag'
@@ -94,7 +104,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
-          $files = "artifacts/installer/Metamorph-Setup-$env:VERSION.exe", "artifacts/installer/Metamorph-Setup-$env:VERSION.exe.sha256"
+          $files = "artifacts/installer/Metamorph-Setup-$env:VERSION.exe", "artifacts/installer/Metamorph-Setup-$env:VERSION.exe.sha256", "artifacts/installer/Metamorph-$env:VERSION-standalone-win-x64.zip", "artifacts/installer/SHA256SUMS.txt"
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag @files --clobber

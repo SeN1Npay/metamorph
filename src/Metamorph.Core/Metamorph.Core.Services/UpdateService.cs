@@ -33,6 +33,19 @@ public sealed class UpdateService
 		return httpClient;
 	}
 
+	/// <summary>Репозиторий проекта: обновления по умолчанию берутся из его релизов.</summary>
+	public const string DefaultRepository = "SeN1Npay/metamorph";
+
+	/// <summary>Репозиторий из настроек, а если он не задан или задан неверно — репозиторий проекта.</summary>
+	public static string EffectiveRepository(string? repo)
+	{
+		if (!IsValidRepository(repo))
+		{
+			return DefaultRepository;
+		}
+		return repo!.Trim();
+	}
+
 	public static bool IsValidRepository(string? repo)
 	{
 		if (!string.IsNullOrWhiteSpace(repo))
@@ -106,6 +119,118 @@ public sealed class UpdateService
 		return source.FirstOrDefault((ReleaseAsset a) => a.Name.Contains("standalone", StringComparison.OrdinalIgnoreCase) == standalone) ?? source.FirstOrDefault();
 	}
 
+	/// <summary>Public-установщик Inno Setup из релиза (Metamorph-Setup-x.y.z.exe, без -Full).</summary>
+	public static ReleaseAsset? PickInstaller(ReleaseInfo release)
+	{
+		return release.Assets.FirstOrDefault((ReleaseAsset a) => a.Name.StartsWith("Metamorph-Setup", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !a.Name.Contains("-Full", StringComparison.OrdinalIgnoreCase));
+	}
+
+	/// <summary>Где искать хэш файла: сначала общий SHA256SUMS*, затем отдельный «имя.sha256».</summary>
+	public static IReadOnlyList<ReleaseAsset> ChecksumSources(ReleaseInfo release, ReleaseAsset asset)
+	{
+		List<ReleaseAsset> list = new List<ReleaseAsset>();
+		list.AddRange(release.Assets.Where((ReleaseAsset a) => a.Name.StartsWith("SHA256SUMS", StringComparison.OrdinalIgnoreCase)));
+		list.AddRange(release.Assets.Where((ReleaseAsset a) => string.Equals(a.Name, asset.Name + ".sha256", StringComparison.OrdinalIgnoreCase)));
+		return list;
+	}
+
+	/// <summary>Хэш из файла контрольных сумм: строка «хэш  имя» или файл, где записан только хэш.</summary>
+	public static string? FindHashIn(string sums, string fileName)
+	{
+		string? hash = FindHash(sums, fileName);
+		if (hash != null)
+		{
+			return hash;
+		}
+		string[] array = sums.Split(new char[4] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+		if (array.Length == 1 && Regex.IsMatch(array[0], "^[0-9a-fA-F]{64}$"))
+		{
+			return array[0].ToLowerInvariant();
+		}
+		return null;
+	}
+
+	/// <summary>Скачивает файл релиза и проверяет SHA-256. Без контрольной суммы обновление не ставится.</summary>
+	public async Task<string> DownloadVerifiedAsync(ReleaseInfo release, ReleaseAsset asset, IProgress<double>? progress = null, CancellationToken ct = default(CancellationToken))
+	{
+		Directory.CreateDirectory(_paths.Updates);
+		string path = Path.Combine(_paths.Updates, asset.Name);
+		await DownloadFileAsync(asset, path, progress, ct);
+		string? expected = null;
+		foreach (ReleaseAsset source in ChecksumSources(release, asset))
+		{
+			expected = FindHashIn(await Http.GetStringAsync(source.Url, ct), asset.Name);
+			if (expected != null)
+			{
+				break;
+			}
+		}
+		if (expected == null)
+		{
+			throw new InvalidDataException("В релизе нет контрольной суммы для " + asset.Name + " — обновление отменено");
+		}
+		if (!string.Equals(expected, Sha256(path), StringComparison.OrdinalIgnoreCase))
+		{
+			throw new InvalidDataException("Контрольная сумма " + asset.Name + " не совпала — обновление отменено");
+		}
+		return path;
+	}
+
+	private static async Task DownloadFileAsync(ReleaseAsset asset, string path, IProgress<double>? progress, CancellationToken ct)
+	{
+		using HttpResponseMessage response = await Http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, ct);
+		response.EnsureSuccessStatusCode();
+		long total = response.Content.Headers.ContentLength ?? asset.Size;
+		await using Stream input = await response.Content.ReadAsStreamAsync(ct);
+		await using FileStream output = File.Create(path);
+		byte[] buffer = new byte[81920];
+		long done = 0L;
+		int read;
+		while ((read = await input.ReadAsync(buffer, ct)) > 0)
+		{
+			await output.WriteAsync(buffer.AsMemory(0, read), ct);
+			done += read;
+			if (total > 0)
+			{
+				progress?.Report((double)done / (double)total);
+			}
+		}
+	}
+
+	/// <summary>Распаковывает проверенный zip релиза и возвращает папку с Metamorph.exe.</summary>
+	public string ExtractRelease(ReleaseInfo release, string zipPath)
+	{
+		string text = Path.Combine(_paths.Updates, release.Version.ToString());
+		if (Directory.Exists(text))
+		{
+			Directory.Delete(text, recursive: true);
+		}
+		ZipFile.ExtractToDirectory(zipPath, text);
+		string[] entries = Directory.GetFileSystemEntries(text);
+		if (entries.Length == 1 && Directory.Exists(entries[0]))
+		{
+			text = entries[0];
+		}
+		if (!File.Exists(Path.Combine(text, "Metamorph.exe")))
+		{
+			throw new InvalidDataException("В архиве нет Metamorph.exe");
+		}
+		return text;
+	}
+
+	/// <summary>После выхода Metamorph тихо запускает установщик и затем стартует установленную версию.</summary>
+	public static void ScheduleInstaller(string installerPath, string installDir, int processId)
+	{
+		string exe = Path.Combine(installDir, "Metamorph.exe");
+		string script = Path.Combine(Path.GetTempPath(), "metamorph-update.cmd");
+		File.WriteAllText(script, string.Join("\r\n", "@echo off", ":wait", $"tasklist /FI \"PID eq {processId}\" | find \"{processId}\" > nul && (ping 127.0.0.1 -n 2 > nul & goto wait)", "start \"\" /wait \"" + installerPath + "\" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS", "if exist \"" + exe + "\" start \"\" \"" + exe + "\" --minimized", "del \"%~f0\""));
+		Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + script + "\"")
+		{
+			CreateNoWindow = true,
+			UseShellExecute = false
+		})?.Dispose();
+	}
+
 	public static string? FindHash(string sums, string fileName)
 	{
 		string[] array = sums.Split('\n');
@@ -122,78 +247,7 @@ public sealed class UpdateService
 
 	public async Task<string> DownloadAsync(ReleaseInfo release, ReleaseAsset asset, IProgress<double>? progress = null, CancellationToken ct = default(CancellationToken))
 	{
-		Directory.CreateDirectory(_paths.Updates);
-		string zipPath = Path.Combine(_paths.Updates, asset.Name);
-		using (HttpResponseMessage response = await Http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, ct))
-		{
-			response.EnsureSuccessStatusCode();
-			long total = response.Content.Headers.ContentLength ?? asset.Size;
-			Stream input = await response.Content.ReadAsStreamAsync(ct);
-			try
-			{
-				FileStream output = File.Create(zipPath);
-				try
-				{
-					byte[] buffer = new byte[81920];
-					long done = 0L;
-					while (true)
-					{
-						int num;
-						int read = (num = await input.ReadAsync(buffer, ct));
-						if (num <= 0)
-						{
-							break;
-						}
-						await output.WriteAsync(buffer.AsMemory(0, read), ct);
-						done += read;
-						if (total > 0)
-						{
-							progress?.Report((double)done / (double)total);
-						}
-					}
-				}
-				finally
-				{
-					if (output != null)
-					{
-						await output.DisposeAsync();
-					}
-				}
-			}
-			finally
-			{
-				if (input != null)
-				{
-					await input.DisposeAsync();
-				}
-			}
-		}
-		ReleaseAsset releaseAsset = release.Assets.FirstOrDefault((ReleaseAsset a) => a.Name.StartsWith("SHA256SUMS", StringComparison.OrdinalIgnoreCase));
-		if ((object)releaseAsset != null)
-		{
-			string? a2 = FindHash(await Http.GetStringAsync(releaseAsset.Url, ct), asset.Name) ?? throw new InvalidDataException("В SHA256SUMS нет хэша архива");
-			string b = Sha256(zipPath);
-			if (!string.Equals(a2, b, StringComparison.OrdinalIgnoreCase))
-			{
-				throw new InvalidDataException("Контрольная сумма архива не совпала — обновление отменено");
-			}
-		}
-		string text = Path.Combine(_paths.Updates, release.Version.ToString());
-		if (Directory.Exists(text))
-		{
-			Directory.Delete(text, recursive: true);
-		}
-		ZipFile.ExtractToDirectory(zipPath, text);
-		string[] fileSystemEntries = Directory.GetFileSystemEntries(text);
-		if (fileSystemEntries.Length == 1 && Directory.Exists(fileSystemEntries[0]))
-		{
-			text = fileSystemEntries[0];
-		}
-		if (!File.Exists(Path.Combine(text, "Metamorph.exe")))
-		{
-			throw new InvalidDataException("В архиве нет Metamorph.exe");
-		}
-		return text;
+		return ExtractRelease(release, await DownloadVerifiedAsync(release, asset, progress, ct));
 	}
 
 	public static string Sha256(string file)
