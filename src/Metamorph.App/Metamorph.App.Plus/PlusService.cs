@@ -53,8 +53,6 @@ internal static class PlusService
 
 	private static PlusSettings _settings = new PlusSettings();
 
-	private static GlobalHotkeys? _hotkeys;
-
 	private static DispatcherTimer? _timer;
 
 	private static DiscordPresence? _discord;
@@ -67,7 +65,7 @@ internal static class PlusService
 
 	public static string HotkeyProblems => FailedHotkeys.Count == 0 ? "" : Loc.F("Заняты другими программами: {0}", string.Join(", ", FailedHotkeys));
 
-	// Список незарегистрированных сочетаний (заняты другой программой) — те же имена, что передаются в GlobalHotkeys.Register ниже.
+	// Список незарегистрированных сочетаний (заняты другой программой) — те же имена, что регистрирует общий HotkeyManager.
 	// Явный каст к IReadOnlyList<string> — иначе "??" не компилируется (List<string> и string[] не приводятся друг к другу напрямую).
 	public static IReadOnlyList<string> FailedHotkeys
 	{
@@ -216,7 +214,6 @@ internal static class PlusService
 		{
 			Application.Current.Exit += delegate
 			{
-				_hotkeys?.Dispose();
 				_discord?.Dispose();
 				CursorCompanionService.Stop();
 				EasterEggs.Stop();
@@ -271,8 +268,6 @@ internal static class PlusService
 	// Клавиши Плюс регистрирует общий HotkeyManager приложения (см. HotkeyActions.Plus): конфликты видны и настраиваются в одном месте.
 	private static void ApplyHotkeys()
 	{
-		_hotkeys?.Dispose();
-		_hotkeys = null;
 		try
 		{
 			System.Windows.Application.Current?.Dispatcher.InvokeAsync(delegate

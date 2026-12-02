@@ -277,7 +277,7 @@ internal static class FadeOverlay
 }
 
 // «Пересобрать и обновить»: находит исходники рядом с exe, делает git pull (если есть),
-// применяет patch-assistant.ps1, собирает в ту же папку, копирует темы и запускает новую версию.
+// собирает в ту же папку, копирует темы и запускает новую версию.
 internal static class SelfUpdater
 {
 	public static string? FindSourceRoot()
@@ -315,7 +315,6 @@ internal static class SelfUpdater
 		sb.AppendLine("Get-Process Metamorph -ErrorAction SilentlyContinue | Stop-Process -Force");
 		sb.AppendLine("Set-Location -LiteralPath " + q(root));
 		sb.AppendLine("if ((Test-Path '.git') -and (Get-Command git -ErrorAction SilentlyContinue)) { git pull }");
-		sb.AppendLine("if (Test-Path 'patch-assistant.ps1') { powershell -NoProfile -ExecutionPolicy Bypass -File 'patch-assistant.ps1' }");
 		sb.AppendLine("dotnet publish src/Metamorph.App/Metamorph.App.csproj -c Release -r win-x64 --self-contained false -o " + q(output));
 		sb.AppendLine("if ($LASTEXITCODE -ne 0) { Write-Host ''; Write-Host 'Сборка не удалась — пришлите строки с error ассистенту.' -ForegroundColor Red; Read-Host 'Enter — закрыть'; exit 1 }");
 		sb.AppendLine("if (Test-Path 'themes') { New-Item -ItemType Directory -Force -Path (Join-Path " + q(output) + " 'themes') | Out-Null; Copy-Item -Path 'themes\\*' -Destination (Join-Path " + q(output) + " 'themes') -Recurse -Force }");
