@@ -99,14 +99,12 @@ internal sealed class SettingsView : UserControl
 			_status(Loc.T("Профиль сохранён"), arg2: false);
 		};
 		_root.Children.Add(Ui.Row("Как к вам обращаться", nameBox));
-		CheckBox greet = new CheckBox { Content = Loc.T("Мета здоровается по имени при запуске"), IsChecked = profile.GreetOnStart, Margin = new Thickness(0.0, 4.0, 0.0, 8.0) };
-		greet.Click += delegate
+		_root.Children.Add(Ui.SettingRow("Приветствие по имени", "Мета здоровается при запуске Metamorph", profile.GreetOnStart, delegate(bool on)
 		{
 			UserProfile p = _app.UserProfiles.Load();
-			p.GreetOnStart = greet.IsChecked == true;
+			p.GreetOnStart = on;
 			_app.UserProfiles.Save(p);
-		};
-		_root.Children.Add(greet);		_root.Children.Add(Ui.Row("Язык", language));
+		}));		_root.Children.Add(Ui.Row("Язык", language));
 		_root.Children.Add(Ui.Header("Горячие клавиши"));
 		_root.Children.Add(Ui.Hint("Формат: Ctrl+Alt+T, Win+Alt+Left, Alt+Space. Пустое поле — без сочетания. Оконные сочетания работают, если в теме включено windows.tiling.hotkeys."));
 		foreach (string item in HotkeyActions.All)

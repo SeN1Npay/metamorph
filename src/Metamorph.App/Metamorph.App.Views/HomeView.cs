@@ -52,7 +52,10 @@ internal sealed class HomeView : UserControl
 			{
 				themeBox.Children.Add(Ui.Hint(active!.Description));
 			}
-			WrapPanel themeActions = new WrapPanel { Margin = new Thickness(0.0, 8.0, 0.0, 0.0) };
+			if (active != null)
+			{
+				themeBox.Children.Add(Preview(active));
+			}			WrapPanel themeActions = new WrapPanel { Margin = new Thickness(0.0, 8.0, 0.0, 0.0) };
 			themeActions.Children.Add(Ui.Button("Выбрать тему", () => _app.ShowMainSection("themes"), primary: true));
 			themeActions.Children.Add(Ui.Button("Следующая", () => _app.RunHotkeyAction(HotkeyActions.NextTheme)));
 			themeActions.Children.Add(Ui.Button("Удиви меня", () => _app.RunHotkeyAction(HotkeyActions.SurpriseTheme)));
@@ -118,6 +121,69 @@ internal sealed class HomeView : UserControl
 		return row;
 	}
 
+	/// <summary>
+	/// Векторное превью рабочего стола в цветах темы: обои (или фон палитры), панель сверху, остров, окно и док.
+	/// Рисуется из палитры и настроек темы, без скриншотов.
+	/// </summary>
+	private UIElement Preview(ThemeProfile theme)
+	{
+		const double W = 320.0, H = 180.0;
+		Palette p = theme.Palette ?? new Palette();
+		Color bg = Metamorph.App.Infrastructure.ThemeWindowColors.Parse(p.Background, Color.FromRgb(30, 30, 46));
+		Color surface = Metamorph.App.Infrastructure.ThemeWindowColors.Parse(p.Surface, Color.FromRgb(49, 50, 68));
+		Color fg = Metamorph.App.Infrastructure.ThemeWindowColors.Parse(p.Foreground, Colors.Gainsboro);
+		Color accent = Metamorph.App.Infrastructure.ThemeWindowColors.Parse(p.Accent, Colors.MediumPurple);
+		Color accent2 = Metamorph.App.Infrastructure.ThemeWindowColors.Parse(p.Accent2, Colors.SteelBlue);
+		Canvas c = new Canvas { Width = W, Height = H, ClipToBounds = true, Background = new SolidColorBrush(bg) };
+		try
+		{
+			string? wp = _app.Services.Profiles.ResolveWallpaperPath(theme);
+			if (wp != null && System.IO.File.Exists(wp) && System.Text.RegularExpressions.Regex.IsMatch(wp, @"\.(jpe?g|png|bmp)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+			{
+				System.Windows.Media.Imaging.BitmapImage img = new System.Windows.Media.Imaging.BitmapImage();
+				img.BeginInit();
+				img.UriSource = new Uri(wp);
+				img.DecodePixelWidth = 480;
+				img.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+				img.EndInit();
+				img.Freeze();
+				c.Background = new ImageBrush(img) { Stretch = Stretch.UniformToFill };
+			}
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Превью: обои — " + ex.Message);
+		}
+		Add(c, new Border { Width = W, Height = 11.0, Background = new SolidColorBrush(Color.FromArgb(230, surface.R, surface.G, surface.B)) }, 0.0, 0.0);
+		Add(c, new Border { Width = 18.0, Height = 5.0, CornerRadius = new CornerRadius(2.5), Background = new SolidColorBrush(accent) }, 6.0, 3.0);
+		Add(c, new Border { Width = 34.0, Height = 5.0, CornerRadius = new CornerRadius(2.5), Background = new SolidColorBrush(fg) { Opacity = 0.7 } }, W - 42.0, 3.0);
+		Add(c, new Border { Width = 70.0, Height = 14.0, CornerRadius = new CornerRadius(7.0), Background = Brushes.Black }, (W - 70.0) / 2.0, 14.0);
+		Border window = new Border { Width = 150.0, Height = 86.0, CornerRadius = new CornerRadius(6.0), Background = new SolidColorBrush(Color.FromArgb(235, bg.R, bg.G, bg.B)), BorderBrush = new SolidColorBrush(accent), BorderThickness = new Thickness(1.0) };
+		StackPanel lines = new StackPanel { Margin = new Thickness(10.0, 10.0, 10.0, 0.0) };
+		foreach (double w in new[] { 90.0, 120.0, 70.0, 100.0 })
+		{
+			lines.Children.Add(new Border { Width = w, Height = 5.0, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(2.5), Margin = new Thickness(0.0, 0.0, 0.0, 8.0), Background = new SolidColorBrush(fg) { Opacity = 0.55 } });
+		}
+		window.Child = lines;
+		Add(c, window, 40.0, 40.0);
+		StackPanel dock = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8.0, 5.0, 8.0, 5.0) };
+		Color[] icons = { accent, accent2, fg, accent, accent2 };
+		foreach (Color ic in icons)
+		{
+			dock.Children.Add(new Border { Width = 14.0, Height = 14.0, CornerRadius = new CornerRadius(4.0), Margin = new Thickness(3.0, 0.0, 3.0, 0.0), Background = new SolidColorBrush(ic) });
+		}
+		Border dockBox = new Border { CornerRadius = new CornerRadius(9.0), Background = new SolidColorBrush(Color.FromArgb(215, surface.R, surface.G, surface.B)), Child = dock };
+		dockBox.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+		Add(c, dockBox, (W - dockBox.DesiredSize.Width) / 2.0, H - dockBox.DesiredSize.Height - 6.0);
+		return new Border { Child = c, CornerRadius = new CornerRadius(8.0), Margin = new Thickness(0.0, 8.0, 0.0, 4.0), HorizontalAlignment = HorizontalAlignment.Left, ClipToBounds = true, ToolTip = Loc.T("Превью темы: панель, остров, окно и док в её цветах") };
+	}
+
+	private static void Add(Canvas c, UIElement e, double x, double y)
+	{
+		Canvas.SetLeft(e, x);
+		Canvas.SetTop(e, y);
+		c.Children.Add(e);
+	}
 	private static TextBlock Text(string text, double size, bool bold = false)
 	{
 		TextBlock t = new TextBlock { Text = text, FontSize = size, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap };

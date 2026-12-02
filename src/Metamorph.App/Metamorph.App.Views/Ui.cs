@@ -103,6 +103,28 @@ internal static class Ui
 		return obj;
 	}
 
+	/// <summary>Строка настройки: заголовок, пояснение мелким текстом и переключатель справа.</summary>
+	public static DockPanel SettingRow(string title, string? hint, bool value, Action<bool> changed)
+	{
+		ToggleSwitch sw = new ToggleSwitch(value);
+		sw.Toggled += changed;
+		System.Windows.Automation.AutomationProperties.SetName(sw, Loc.T(title));
+		DockPanel row = new DockPanel { Margin = new Thickness(0.0, 4.0, 0.0, 8.0), LastChildFill = true };
+		DockPanel.SetDock(sw, System.Windows.Controls.Dock.Right);
+		row.Children.Add(sw);
+		StackPanel texts = new StackPanel { Margin = new Thickness(0.0, 0.0, 12.0, 0.0) };
+		TextBlock t = new TextBlock { Text = Loc.T(title), TextWrapping = TextWrapping.Wrap };
+		t.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+		texts.Children.Add(t);
+		if (!string.IsNullOrWhiteSpace(hint))
+		{
+			TextBlock h = new TextBlock { Text = Loc.T(hint), TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
+			h.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+			texts.Children.Add(h);
+		}
+		row.Children.Add(texts);
+		return row;
+	}
 	public static Border Card(UIElement child)
 	{
 		return new Border

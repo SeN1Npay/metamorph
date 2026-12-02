@@ -886,10 +886,15 @@ public class App : Application
 	/// <summary>Мета здоровается по имени через несколько секунд после запуска (если включено в профиле).</summary>
 	private void ScheduleGreeting()
 	{
-		System.Windows.Threading.DispatcherTimer timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5.0) };
+		// Окно Metamorph в цветах темы: при каждой смене темы и один раз после запуска (когда тема восстановлена).
+		ActiveThemeChanged += delegate
+		{
+			Metamorph.App.Infrastructure.ThemeWindowColors.Apply(Session?.Active?.Palette);
+		};		System.Windows.Threading.DispatcherTimer timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5.0) };
 		timer.Tick += delegate
 		{
 			timer.Stop();
+			Metamorph.App.Infrastructure.ThemeWindowColors.Apply(Session?.Active?.Palette);
 			try
 			{
 				UserProfile p = UserProfiles.Load();
