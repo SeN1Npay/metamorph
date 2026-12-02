@@ -77,7 +77,7 @@ public static class WindowActions
 			flag = false;
 			break;
 		}
-		if (flag || IsMaximizedWithCaption(hwnd))
+		if (flag)
 		{
 			return false;
 		}
@@ -97,24 +97,5 @@ public static class WindowActions
 			return rect.Bottom >= rcMonitor.Bottom;
 		}
 		return false;
-	}
-
-	/// <summary>
-	/// Обычное развёрнутое окно с заголовком (браузер, проводник и т. п.). Когда панель задач скрыта,
-	/// такое окно занимает весь монитор, но это не полноэкранный режим: игры, видео и F11 убирают заголовок.
-	/// </summary>
-	public static bool IsMaximizedWithCaption(nint hwnd)
-	{
-		if (hwnd == IntPtr.Zero || !ShellNative.IsZoomed(hwnd))
-		{
-			return false;
-		}
-		return HasCaption(NativeMethods.GetWindowLong(hwnd, -16));
-	}
-
-	/// <summary>WS_CAPTION (0x00C00000) установлен целиком.</summary>
-	public static bool HasCaption(long style)
-	{
-		return (style & 0xC00000L) == 0xC00000L;
 	}
 }

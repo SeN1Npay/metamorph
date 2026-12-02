@@ -81,11 +81,6 @@ internal static class DesktopLayer
 
 	private static bool CoversMonitor(nint hwnd)
 	{
-		// Развёрнутое окно с заголовком при скрытой панели задач занимает весь монитор, но это не полноэкранный режим.
-		if (Metamorph.Core.Dock.WindowActions.IsMaximizedWithCaption(hwnd))
-		{
-			return false;
-		}
 		if (!Win32.GetWindowRect(hwnd, out var rect))
 		{
 			return false;
