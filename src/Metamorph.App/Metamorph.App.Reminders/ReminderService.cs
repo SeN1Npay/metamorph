@@ -65,6 +65,15 @@ internal static class ReminderService
 		catch (Exception ex)
 		{
 			Log.Warn("Напоминания: файл не прочитан — " + ex.Message);
+			// Сохраняем повреждённый файл: иначе первое же сохранение затрёт все напоминания пустым списком.
+			try
+			{
+				File.Copy(FilePath, FilePath + ".bad-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture), overwrite: false);
+			}
+			catch (Exception copyEx)
+			{
+				Log.Warn("Напоминания: не удалось сохранить повреждённый файл — " + copyEx.Message);
+			}
 		}
 		// Сработавшие, но не закрытые до выхода — покажем снова.
 		foreach (Reminder r in _data.Items.Where(r => !r.Done && r.Fired))

@@ -73,7 +73,14 @@ public sealed class SettingsBackup
 	{
 		lock (_sync)
 		{
-			SystemSnapshot systemSnapshot = LoadOriginal() ?? Capture();
+			SystemSnapshot? loaded = LoadOriginal();
+			if (loaded == null && HasOriginal)
+			{
+				// Копия есть, но не читается: текущее состояние уже изменено темой, записывать его вместо «оригинала» нельзя.
+				Log.Warn("Резервная копия исходных настроек повреждена — не перезаписываю её текущим состоянием (сохранена как .bad).");
+				return;
+			}
+			SystemSnapshot systemSnapshot = loaded ?? Capture();
 			int num = 0;
 			foreach (TrackedValue value in values)
 			{
@@ -94,7 +101,14 @@ public sealed class SettingsBackup
 	{
 		lock (_sync)
 		{
-			SystemSnapshot systemSnapshot = LoadOriginal() ?? Capture();
+			SystemSnapshot? loaded = LoadOriginal();
+			if (loaded == null && HasOriginal)
+			{
+				// Копия есть, но не читается: текущее состояние уже изменено темой, записывать его вместо «оригинала» нельзя.
+				Log.Warn("Резервная копия исходных настроек повреждена — не перезаписываю её текущим состоянием (сохранена как .bad).");
+				return;
+			}
+			SystemSnapshot systemSnapshot = loaded ?? Capture();
 			if (!systemSnapshot.Extras.ContainsKey(name))
 			{
 				systemSnapshot.Extras[name] = current();
@@ -172,6 +186,18 @@ public sealed class SettingsBackup
 		catch (Exception ex)
 		{
 			Log.Error("Резервная копия повреждена", ex);
+			try
+			{
+				string bad = _paths.BackupFile + ".bad";
+				if (!File.Exists(bad))
+				{
+					File.Copy(_paths.BackupFile, bad);
+				}
+			}
+			catch (Exception copyEx)
+			{
+				Log.Warn("Не удалось сохранить повреждённую копию: " + copyEx.Message);
+			}
 			return null;
 		}
 	}
@@ -202,8 +228,16 @@ public sealed class SettingsBackup
 		int num = 0;
 		foreach (RegistryValueSnapshot item in snapshot.Values.Where(filter))
 		{
-			RestoreValue(item);
-			num++;
+			try
+			{
+				RestoreValue(item);
+				num++;
+			}
+			catch (Exception ex)
+			{
+				// Одно битое значение не должно обрывать восстановление остальных.
+				Log.Error("Восстановление " + item.Key + "\\" + item.Name, ex);
+			}
 		}
 		return num;
 	}
