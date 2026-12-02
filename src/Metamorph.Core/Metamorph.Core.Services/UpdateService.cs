@@ -237,10 +237,35 @@ public sealed class UpdateService
 	/// <summary>После выхода Metamorph тихо запускает установщик и затем стартует установленную версию.</summary>
 	public static void ScheduleInstaller(string installerPath, string installDir, int processId)
 	{
+		RunHiddenPowerShell(InstallerScript(installerPath, installDir, processId));
+	}
+
+	/// <summary>Скрипт тихой установки (PowerShell — пути с кириллицей не ломаются, см. ReplaceScript).</summary>
+	public static string InstallerScript(string installerPath, string installDir, int processId)
+	{
 		string exe = Path.Combine(installDir, "Metamorph.exe");
-		string script = Path.Combine(Path.GetTempPath(), "metamorph-update.cmd");
-		File.WriteAllText(script, string.Join("\r\n", "@echo off", ":wait", $"tasklist /FI \"PID eq {processId}\" | find \"{processId}\" > nul && (ping 127.0.0.1 -n 2 > nul & goto wait)", "start \"\" /wait \"" + installerPath + "\" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS", "if exist \"" + exe + "\" start \"\" \"" + exe + "\" --minimized", "del \"%~f0\""));
-		Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + script + "\"")
+		return string.Join("\n",
+			"$ErrorActionPreference = 'SilentlyContinue'",
+			$"Wait-Process -Id {processId} -Timeout 120",
+			"Start-Process -FilePath " + PsQuote(installerPath) + " -ArgumentList '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/CLOSEAPPLICATIONS' -Wait",
+			"if (Test-Path -LiteralPath " + PsQuote(exe) + ") { Start-Process -FilePath " + PsQuote(exe) + " -ArgumentList '--minimized' }");
+	}
+
+	/// <summary>Строка в одинарных кавычках PowerShell: внутри ничего не раскрывается, апостроф удваивается.</summary>
+	public static string PsQuote(string value)
+	{
+		return "'" + value.Replace("'", "''") + "'";
+	}
+
+	/// <summary>Аргумент -EncodedCommand: UTF-16LE в Base64, поэтому кодировка консоли не важна.</summary>
+	public static string EncodeCommand(string script)
+	{
+		return Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
+	}
+
+	private static void RunHiddenPowerShell(string script)
+	{
+		Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand " + EncodeCommand(script))
 		{
 			CreateNoWindow = true,
 			UseShellExecute = false
@@ -272,15 +297,23 @@ public sealed class UpdateService
 		return Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
 	}
 
+	/// <summary>После выхода Metamorph копирует новые файлы в папку программы и запускает её снова.</summary>
 	public static void ScheduleReplace(string newFilesDir, string installDir, int processId)
 	{
-		string text = Path.Combine(installDir, "Metamorph.exe");
-		string text2 = Path.Combine(Path.GetTempPath(), "metamorph-update.cmd");
-		File.WriteAllText(text2, string.Join("\r\n", "@echo off", ":wait", $"tasklist /FI \"PID eq {processId}\" | find \"{processId}\" > nul && (ping 127.0.0.1 -n 2 > nul & goto wait)", $"robocopy \"{newFilesDir.TrimEnd('\\')}\" \"{installDir.TrimEnd('\\')}\" /E /NFL /NDL /NJH /NJS /R:3 /W:1 > nul", "start \"\" \"" + text + "\" --minimized", "del \"%~f0\""));
-		Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + text2 + "\"")
-		{
-			CreateNoWindow = true,
-			UseShellExecute = false
-		})?.Dispose();
+		RunHiddenPowerShell(ReplaceScript(newFilesDir, installDir, processId));
+	}
+
+	/// <summary>
+	/// Скрипт замены файлов. PowerShell, а не .cmd: cmd.exe читает .cmd в OEM-кодировке (866),
+	/// и пути с кириллицей (C:\Users\Сергей\...) в нём ломались — обновление молча не ставилось.
+	/// </summary>
+	public static string ReplaceScript(string newFilesDir, string installDir, int processId)
+	{
+		string exe = Path.Combine(installDir, "Metamorph.exe");
+		return string.Join("\n",
+			"$ErrorActionPreference = 'SilentlyContinue'",
+			$"Wait-Process -Id {processId} -Timeout 120",
+			"robocopy " + PsQuote(newFilesDir.TrimEnd('\\')) + " " + PsQuote(installDir.TrimEnd('\\')) + " /E /NFL /NDL /NJH /NJS /R:3 /W:1 | Out-Null",
+			"Start-Process -FilePath " + PsQuote(exe) + " -ArgumentList '--minimized'");
 	}
 }
