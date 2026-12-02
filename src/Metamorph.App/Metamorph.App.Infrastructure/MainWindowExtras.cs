@@ -105,10 +105,19 @@ internal static class MainWindowExtras
 			Metamorph.App.Views.IconHeader.Apply(home, "home", "\uE80F", Loc.T("Главная"));
 			tabs.Items.Insert(0, home);
 			// Вкладки сверху в один ряд: компактные заголовки (значок + текст), чтобы 11 вкладок не переносились во второй ряд.
+			// Вкладки сверху в один ряд: свой компактный шаблон заголовка (старый шаблон давал вкладкам ширину ~200 px
+			// и переносил их во второй ряд). Выбранная вкладка — подчёркивание цветом акцента темы.
+			ControlTemplate compact = CompactTabTemplate();
 			foreach (TabItem ti in tabs.Items.OfType<TabItem>())
 			{
-				ti.Padding = new Thickness(9.0, 4.0, 9.0, 4.0);
+				if (compact != null)
+				{
+					ti.Template = compact;
+				}
+				ti.Padding = new Thickness(9.0, 6.0, 9.0, 6.0);
 				ti.FontSize = 12.5;
+				ti.MinWidth = 0.0;
+				ti.Cursor = System.Windows.Input.Cursors.Hand;
 			}
 			tabs.SelectedItem = home;
 			Metamorph.App.Views.SectionHelp.Attach(home, "home");			Metamorph.App.Views.SectionHelp.Attach(themesTab, "themes");
@@ -130,6 +139,25 @@ internal static class MainWindowExtras
 
 	// «Папка тем» и «Обновить список» нужны только на вкладке «Темы» — на остальных их прячем.
 	// (Раньше сюда же добавлялись кнопки «🎵 Плеер» и «⏰ Напоминания», дублировавшие вкладки, — убраны.)
+	private static ControlTemplate? CompactTabTemplate()
+	{
+		try
+		{
+			const string xaml = "<ControlTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" TargetType=\"TabItem\">"
+				+ "<Border x:Name=\"Bd\" Padding=\"{TemplateBinding Padding}\" Margin=\"0,0,2,0\" CornerRadius=\"6,6,0,0\" Background=\"Transparent\" BorderThickness=\"0,0,0,2\" BorderBrush=\"Transparent\">"
+				+ "<ContentPresenter x:Name=\"Cp\" ContentSource=\"Header\" VerticalAlignment=\"Center\" HorizontalAlignment=\"Center\" RecognizesAccessKey=\"True\" TextElement.Foreground=\"{DynamicResource SubTextBrush}\"/>"
+				+ "</Border><ControlTemplate.Triggers>"
+				+ "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"Bd\" Property=\"Background\" Value=\"{DynamicResource PanelBrush}\"/></Trigger>"
+				+ "<Trigger Property=\"IsSelected\" Value=\"True\"><Setter TargetName=\"Bd\" Property=\"BorderBrush\" Value=\"{DynamicResource AccentBrush}\"/><Setter TargetName=\"Bd\" Property=\"Background\" Value=\"{DynamicResource CardBrush}\"/><Setter TargetName=\"Cp\" Property=\"TextElement.Foreground\" Value=\"{DynamicResource TextBrush}\"/></Trigger>"
+				+ "</ControlTemplate.Triggers></ControlTemplate>";
+			return (ControlTemplate)System.Windows.Markup.XamlReader.Parse(xaml);
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Вкладки: компактный шаблон не загрузился — " + ex.Message);
+			return null;
+		}
+	}
 	private static void ScopeThemeButtons(MainWindow main, TabControl tabs, TabItem? themesTab)
 	{
 		if (themesTab == null)
