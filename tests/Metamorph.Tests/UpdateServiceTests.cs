@@ -53,6 +53,23 @@ public class UpdateServiceTests
 	}
 
 	[Fact]
+	public void InstalledCopyUpdatesViaInstallerPortableViaZip()
+	{
+		ReleaseInfo release = Release("Metamorph-Setup-1.6.4.exe", "Metamorph-1.6.4-standalone-win-x64.zip", "SHA256SUMS.txt");
+		var installed = UpdateService.ChooseUpdate(release, standalone: true, runningFromInstallDir: true);
+		Assert.Equal("Metamorph-Setup-1.6.4.exe", installed.Asset?.Name);
+		Assert.True(installed.ViaInstaller);
+		var portable = UpdateService.ChooseUpdate(release, standalone: true, runningFromInstallDir: false);
+		Assert.Equal("Metamorph-1.6.4-standalone-win-x64.zip", portable.Asset?.Name);
+		Assert.False(portable.ViaInstaller);
+		var onlyZip = UpdateService.ChooseUpdate(Release("Metamorph-1.6.4-standalone-win-x64.zip"), standalone: true, runningFromInstallDir: true);
+		Assert.False(onlyZip.ViaInstaller);
+		var onlyExe = UpdateService.ChooseUpdate(Release("Metamorph-Setup-1.6.4.exe"), standalone: true, runningFromInstallDir: false);
+		Assert.True(onlyExe.ViaInstaller);
+		Assert.Null(UpdateService.ChooseUpdate(Release("notes.txt"), standalone: true, runningFromInstallDir: false).Asset);
+	}
+
+	[Fact]
 	public void ChecksumSourcesPreferSumsThenSidecar()
 	{
 		ReleaseInfo release = Release("Metamorph-Setup-1.6.3.exe", "Metamorph-Setup-1.6.3.exe.sha256", "SHA256SUMS.txt");

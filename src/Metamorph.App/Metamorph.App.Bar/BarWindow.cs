@@ -65,7 +65,7 @@ public class BarWindow : Window, IComponentConnector
 	};
 
 	// Опрос полноэкранных окон: уведомлению Проводника одному верить нельзя.
-	private int _coveredStreak;
+	private FullscreenHysteresis? _fullscreen;
 
 	private bool _suspended;
 
@@ -386,17 +386,16 @@ public class BarWindow : Window, IComponentConnector
 		}
 		System.Drawing.Point? point = DesktopLayer.CoveredMonitor(maximized: false);
 		bool covered = point.HasValue && _display.Contains(point.Value.X, point.Value.Y);
-		if (covered == _appBar.FullscreenApp)
+		if (_fullscreen == null || _fullscreen.State != _appBar.FullscreenApp)
 		{
-			_coveredStreak = 0;
-			return;
+			_fullscreen = new FullscreenHysteresis(_appBar.FullscreenApp);
 		}
-		// Два замера подряд — чтобы мгновенные переключения окон не дёргали панель.
-		if (++_coveredStreak >= 2)
+		// Гистерезис: вход в полноэкранный режим ~0,6 с, выход ~1,5 с, не чаще раза в 2 с — без «прыжков» панели и пауз обоев.
+		bool? change = _fullscreen.Update(covered, (double)Environment.TickCount64 / 1000.0);
+		if (change.HasValue)
 		{
-			_coveredStreak = 0;
-			EventTrace.Mark("bar.fullscreen.poll", $"{_display.Name} {covered}");
-			_appBar.SetFullscreen(covered);
+			EventTrace.Mark("bar.fullscreen.poll", $"{_display.Name} {change.Value} fg={Win32.ClassOf(Win32.GetForegroundWindow())}");
+			_appBar.SetFullscreen(change.Value);
 		}
 	}
 

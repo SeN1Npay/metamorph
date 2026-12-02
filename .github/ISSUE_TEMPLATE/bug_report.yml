@@ -1,0 +1,33 @@
+name: Ошибка
+description: Что-то работает не так
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Что случилось
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить
+      placeholder: "1. ...\n2. ..."
+  - type: input
+    id: version
+    attributes:
+      label: Версия Metamorph и редакция
+      placeholder: "1.6.4 (Public)"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Версия Windows
+      placeholder: "Windows 10 22H2"
+  - type: textarea
+    id: log
+    attributes:
+      label: Журнал
+      description: Последние строки %AppData%\Metamorph\metamorph.log (кнопка «Сообщить об ошибке» в настройках подставит их сама)
+      render: text

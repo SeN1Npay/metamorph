@@ -3,7 +3,8 @@
 # Меняет номер версии во всех файлах, делает коммит и тег v1.6.2 и отправляет их на GitHub.
 # Дальше GitHub Actions (release.yml) сам соберёт Public-установщик и опубликует релиз.
 #   -NoPush  — только локально (коммит + тег), без отправки.
-# Свои заметки к релизу: положите заранее docs\release-notes\v1.6.2.md (он попадёт в тот же коммит).
+# Заметки к релизу обязательны: положите заранее docs\release-notes\v1.6.2.md (он попадёт в тот же коммит).
+# Перед коммитом запускаются тесты; если они не прошли, ничего не меняется.
 param(
   [Parameter(Mandatory = $true)][string]$Version,
   [switch]$NoPush
@@ -16,6 +17,11 @@ Set-Location $root
 $dirty = git status --porcelain | Where-Object { $_ -notmatch '^\?\? docs/release-notes/' -and $_ -notmatch '^A  docs/release-notes/' }
 if ($dirty) { throw "Есть незакоммиченные изменения — сначала закоммитьте их:`n$($dirty -join "`n")" }
 if (git tag -l "v$Version") { throw "Тег v$Version уже есть." }
+$notesFile = "docs\release-notes\v$Version.md"
+if (-not (Test-Path $notesFile)) { throw "Нет заметок к релизу: сначала положите $notesFile" }
+Write-Host 'Тесты...'
+dotnet test tests\Metamorph.Tests\Metamorph.Tests.csproj -c Release -nologo -v q
+if ($LASTEXITCODE -ne 0) { throw 'Тесты не прошли — релиз отменён.' }
 
 $old = ([xml](Get-Content 'src\Metamorph.App\Metamorph.App.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 if ($old -eq $Version) { throw "Версия уже $Version." }

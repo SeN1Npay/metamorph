@@ -256,6 +256,7 @@ internal sealed class SettingsView : UserControl
 		_installUpdate = Ui.Button("Установить обновление", InstallUpdate, primary: true);
 		_installUpdate.IsEnabled = false;
 		wrapPanel.Children.Add(_installUpdate);
+		wrapPanel.Children.Add(Ui.Button("Сообщить об ошибке", ReportBug));
 		_root.Children.Add(wrapPanel);
 		_root.Children.Add(_updateStatus);
 		_updateStatus.Foreground = Ui.Res("SubTextBrush");
@@ -489,6 +490,22 @@ internal sealed class SettingsView : UserControl
 		{
 			_updateStatus.Text = Loc.T("Не удалось проверить: ") + ex.Message;
 			_updateStatus.Foreground = Ui.Res("DangerBrush");
+		}
+	}
+
+	private void ReportBug()
+	{
+		try
+		{
+			string url = BugReport.BuildIssueUrl(App.VersionText, App.EditionName, Environment.OSVersion.VersionString, BugReport.LogTail(Log.FilePath, 15));
+			System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url)
+			{
+				UseShellExecute = true
+			})?.Dispose();
+		}
+		catch (Exception ex)
+		{
+			_status(Loc.T("Не удалось открыть браузер: ") + ex.Message, arg2: true);
 		}
 	}
 

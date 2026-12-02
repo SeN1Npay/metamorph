@@ -343,9 +343,24 @@ public class DockWindow : Window, IComponentConnector
 		_previewCandidate = null;
 	}
 
+	private DateTime _lastPreviewFailureLog;
+
 	private void ShowPreview(DockItem item)
 	{
 		ClosePreview();
+		// Показ откладываем до конца текущего кадра: окно, созданное сразу после закрытия прежнего превью,
+		// иногда падало в Window.CreateSourceWindow (NullReferenceException).
+		_previewItem = item;
+		base.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => ShowPreviewNow(item)));
+	}
+
+	private void ShowPreviewNow(DockItem item)
+	{
+		if (_previewItem != item || _preview != null || !base.IsVisible)
+		{
+			return;
+		}
+		WindowPreviewWindow? window = null;
 		try
 		{
 			List<TrackedWindow> list = (from w in item.Windows
@@ -354,29 +369,44 @@ public class DockWindow : Window, IComponentConnector
 				select w).ToList();
 			if (list.Count == 0 || PresentationSource.FromVisual(item.Image) == null)
 			{
+				_previewItem = null;
 				return;
 			}
 			System.Windows.Point point = item.Image.PointToScreen(new System.Windows.Point(0.0, 0.0));
 			System.Windows.Point point2 = item.Image.PointToScreen(new System.Windows.Point(item.Image.ActualWidth, item.Image.ActualHeight));
 			Rect anchorDip = new Rect(new System.Windows.Point(point.X / _dpi, point.Y / _dpi), new System.Windows.Point(point2.X / _dpi, point2.Y / _dpi));
-			_preview = new WindowPreviewWindow(list, anchorDip, _s.Position, _profile.Palette, KeepPreviewOpen);
-			_preview.Closed += delegate
+			window = new WindowPreviewWindow(list, anchorDip, _s.Position, _profile.Palette, KeepPreviewOpen);
+			WindowPreviewWindow created = window;
+			window.Closed += delegate
 			{
-				if (_preview != null)
+				if (_preview == created)
 				{
-					_ = _preview.IsLoaded;
+					_preview = null;
+					_previewItem = null;
 				}
-				_preview = null;
-				_previewItem = null;
 			};
-			_previewItem = item;
-			_preview.Show();
+			_preview = window;
+			window.Show();
 		}
 		catch (Exception ex)
 		{
-			Log.Error("Док: превью окон", ex);
-			_preview = null;
+			if (_preview == window)
+			{
+				_preview = null;
+			}
 			_previewItem = null;
+			try
+			{
+				window?.Close();
+			}
+			catch
+			{
+			}
+			if (DateTime.UtcNow - _lastPreviewFailureLog > TimeSpan.FromMinutes(10.0))
+			{
+				_lastPreviewFailureLog = DateTime.UtcNow;
+				Log.Warn("Док: превью окон не открылось — " + ex.GetType().Name + ": " + ex.Message);
+			}
 		}
 	}
 

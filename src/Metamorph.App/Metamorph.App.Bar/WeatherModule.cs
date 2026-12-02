@@ -48,7 +48,14 @@ public sealed class WeatherModule : LabeledModule
 		}
 		catch (Exception ex)
 		{
-			Log.Error("Модуль weather", ex);
+			if (ex is System.Threading.Tasks.TaskCanceledException || ex is System.Net.Http.HttpRequestException)
+			{
+				Log.Warn("Модуль weather: сервис погоды не ответил (" + ex.GetType().Name + "), повторю позже");
+			}
+			else
+			{
+				Log.Error("Модуль weather", ex);
+			}
 			_loadedAt = DateTime.UtcNow - TimeSpan.FromMinutes(10.0);
 		}
 		finally

@@ -125,6 +125,22 @@ public sealed class UpdateService
 		return release.Assets.FirstOrDefault((ReleaseAsset a) => a.Name.StartsWith("Metamorph-Setup", StringComparison.OrdinalIgnoreCase) && a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !a.Name.Contains("-Full", StringComparison.OrdinalIgnoreCase));
 	}
 
+	/// <summary>Чем обновляться: копия из папки установки — установщиком, иначе zip-архивом (если его нет — установщиком).</summary>
+	public static (ReleaseAsset? Asset, bool ViaInstaller) ChooseUpdate(ReleaseInfo release, bool standalone, bool runningFromInstallDir)
+	{
+		ReleaseAsset? installer = PickInstaller(release);
+		if (runningFromInstallDir && (object?)installer != null)
+		{
+			return (installer, true);
+		}
+		ReleaseAsset? zip = PickAsset(release, standalone);
+		if ((object?)zip != null)
+		{
+			return (zip, false);
+		}
+		return (installer, (object?)installer != null);
+	}
+
 	/// <summary>Где искать хэш файла: сначала общий SHA256SUMS*, затем отдельный «имя.sha256».</summary>
 	public static IReadOnlyList<ReleaseAsset> ChecksumSources(ReleaseInfo release, ReleaseAsset asset)
 	{

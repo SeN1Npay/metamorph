@@ -39,10 +39,6 @@ for %%P in ("%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" "%ProgramFiles%\Inno Set
 if not defined ISCC goto noinno
 echo Metamorph %VERSION%, edition: %EDITION%, Inno: %ISCC%
 
-echo [patches] Applying patches...
-if exist patch-assistant.ps1 powershell -NoProfile -ExecutionPolicy Bypass -File patch-assistant.ps1
-if errorlevel 1 goto fail
-
 if /I "%EDITION%"=="public" goto dopublic
 call :build Full
 if errorlevel 1 goto fail

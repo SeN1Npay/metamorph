@@ -79,7 +79,11 @@ public class EffectsParticleTests
 	{
 		ParticleField f = new ParticleField(3);
 		f.Configure(kind, 1920, 1080, ParticleField.MaxParticles, 1.0);
-		f.Step(0.016f, 100, 100, repel: true);
+		// Прогрев: JIT (tiered compilation/OSR) может выделить память на этом потоке во время первых тысяч шагов.
+		for (int i = 0; i < 3000; i++)
+		{
+			f.Step(0.016f, 100 + i % 50, 300, repel: true);
+		}
 		long before = GC.GetAllocatedBytesForCurrentThread();
 		for (int i = 0; i < 2000; i++)
 		{

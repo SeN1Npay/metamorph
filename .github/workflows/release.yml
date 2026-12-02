@@ -87,6 +87,19 @@ jobs:
           $notes | Out-File release-notes.md -Encoding utf8
           Get-Content release-notes.md
 
+      - name: Smoke-test update archive
+        shell: pwsh
+        run: |
+          $zip = "artifacts/installer/Metamorph-$env:VERSION-standalone-win-x64.zip"
+          $dir = Join-Path $env:RUNNER_TEMP 'mm-smoke'
+          Expand-Archive $zip -DestinationPath $dir -Force
+          if (-not (Test-Path "$dir/Metamorph.exe")) { throw 'Metamorph.exe is not at the root of the archive' }
+          $ver = (Get-Item "$dir/Metamorph.dll").VersionInfo.ProductVersion
+          if (-not $ver -or -not $ver.StartsWith($env:VERSION)) { throw "Metamorph.dll version '$ver' does not match $env:VERSION" }
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if (-not ((Get-Content artifacts/installer/SHA256SUMS.txt) -match "^$zipHash  ")) { throw 'SHA256SUMS.txt does not match the archive' }
+          "OK: archive $ver, hash $zipHash"
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
         with:

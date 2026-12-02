@@ -86,7 +86,7 @@ public class App : Application
 
 	private CrashGuard? _crashGuard;
 
-	private static readonly DateTime StartedAt = DateTime.Now;
+	private static readonly DateTime StartedAt = Process.GetCurrentProcess().StartTime;
 
 	private Mutex? _remoteMutex;
 
@@ -1549,15 +1549,19 @@ public class App : Application
 			}
 			throw new InvalidOperationException(Loc.T("Full-редакция обновляется своим установщиком (build-installer.cmd full). Страница релиза открыта в браузере."));
 		}
-		ReleaseAsset? zip = UpdateService.PickAsset(release, IsStandalone);
-		if ((object?)zip != null)
+		// Установленную копию обновляем установщиком (он же обновит версию в «Приложениях»), портативную — архивом.
+		var (asset, viaInstaller) = UpdateService.ChooseUpdate(release, IsStandalone, Installer.IsRunningFromInstallDir);
+		if ((object?)asset == null)
 		{
-			UpdateService.ScheduleReplace(await Services.Updates.DownloadAsync(release, zip, progress), AppContext.BaseDirectory, Environment.ProcessId);
+			throw new InvalidOperationException(Loc.T("В релизе нет ни zip-архива, ни установщика."));
+		}
+		if (viaInstaller)
+		{
+			UpdateService.ScheduleInstaller(await Services.Updates.DownloadVerifiedAsync(release, asset, progress), Installer.InstallDir, Environment.ProcessId);
 		}
 		else
 		{
-			ReleaseAsset installer = UpdateService.PickInstaller(release) ?? throw new InvalidOperationException(Loc.T("В релизе нет ни zip-архива, ни установщика."));
-			UpdateService.ScheduleInstaller(await Services.Updates.DownloadVerifiedAsync(release, installer, progress), Installer.InstallDir, Environment.ProcessId);
+			UpdateService.ScheduleReplace(await Services.Updates.DownloadAsync(release, asset, progress), AppContext.BaseDirectory, Environment.ProcessId);
 		}
 		ExitApp();
 	}

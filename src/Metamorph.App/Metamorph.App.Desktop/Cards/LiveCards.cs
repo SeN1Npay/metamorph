@@ -102,7 +102,14 @@ internal sealed class WeatherCard : CardView
 		catch (Exception ex)
 		{
 			_failed = true;
-			Log.Error("Карточки: погода", ex);
+			if (ex is System.Threading.Tasks.TaskCanceledException || ex is System.Net.Http.HttpRequestException)
+			{
+				Log.Warn("Карточки: погода: сервис погоды не ответил (" + ex.GetType().Name + "), повторю позже");
+			}
+			else
+			{
+				Log.Error("Карточки: погода", ex);
+			}
 		}
 		finally
 		{
