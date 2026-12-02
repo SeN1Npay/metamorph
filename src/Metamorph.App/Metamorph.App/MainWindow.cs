@@ -131,7 +131,12 @@ public class MainWindow : Window, IComponentConnector
 	/// <summary>Открыть раздел по id (палитра лаунчера, главный экран). Возвращает false, если раздела нет.</summary>
 	internal bool SelectSection(string id)
 	{
-		TabItem? tab = id switch
+		TabItem? byUid = Tabs.Items.OfType<TabItem>().FirstOrDefault(t => t.Uid == id);
+		if (byUid != null)
+		{
+			Tabs.SelectedItem = byUid;
+			return true;
+		}		TabItem? tab = id switch
 		{
 			"themes" => Tabs.Items.Count > 0 ? Tabs.Items[0] as TabItem : null,
 			"wallpaper" => WallpaperTab,

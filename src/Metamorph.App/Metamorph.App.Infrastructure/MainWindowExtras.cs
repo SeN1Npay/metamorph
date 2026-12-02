@@ -88,7 +88,17 @@ internal static class MainWindowExtras
 			tabs.Items.Insert(at + 1, reminders);
 			tabs.Items.Insert(at + 2, tasks);
 			ScopeThemeButtons(main, tabs, themesTab);
-			Metamorph.App.Views.SectionHelp.Attach(themesTab, "themes");
+			// Значки Segoe MDL2 вместо эмодзи в заголовках вкладок; Uid — id раздела для поиска и главного экрана.
+			Metamorph.App.Views.IconHeader.Apply(themesTab, "themes", "\uE790", Loc.T("Темы"));
+			Metamorph.App.Views.IconHeader.Apply(main.WallpaperTab, "wallpaper", "\uEB9F", Loc.T("Обои"));
+			Metamorph.App.Views.IconHeader.Apply(main.MascotTab, "mascot", "\uE77B", Loc.T("Мета-тян"));
+			Metamorph.App.Views.IconHeader.Apply(main.EditorTab, "editor", "\uE70F", Loc.T("Редактор"));
+			Metamorph.App.Views.IconHeader.Apply(main.GalleryTab, "gallery", "\uE719", Loc.T("Галерея"));
+			Metamorph.App.Views.IconHeader.Apply(music, "music", "\uE8D6", Loc.T("Музыка"));
+			Metamorph.App.Views.IconHeader.Apply(reminders, "reminders", "\uE823", Loc.T("Напоминания"));
+			Metamorph.App.Views.IconHeader.Apply(tasks, "tasks", "\uE73A", Loc.T("Задачи"));
+			Metamorph.App.Views.IconHeader.Apply(main.CleanerTab, "cleaner", "\uE74D", "MetaCleaner");
+			Metamorph.App.Views.IconHeader.Apply(main.SettingsTab, "settings", "\uE713", Loc.T("Настройки"));			Metamorph.App.Views.SectionHelp.Attach(themesTab, "themes");
 			Metamorph.App.Views.SectionHelp.Attach(main.WallpaperTab, "wallpaper");
 			Metamorph.App.Views.SectionHelp.Attach(main.MascotTab, "mascot");
 			Metamorph.App.Views.SectionHelp.Attach(main.EditorTab, "editor");

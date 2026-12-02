@@ -93,7 +93,11 @@ internal sealed class TrayIcon : IDisposable
 			{
 				continue;
 			}
-			foreach ((string text, string action) in MenuHotkeys)
+			// Эмодзи-префиксы («🎵 », «⚡ ») в меню трея убираем: в разных шрифтах они разного размера и сбивают выравнивание.
+			if (mi.Text != null)
+			{
+				mi.Text = System.Text.RegularExpressions.Regex.Replace(mi.Text, @"^[^\p{L}\p{N}]+\s+", "");
+			}			foreach ((string text, string action) in MenuHotkeys)
 			{
 				if (mi.Text != null && mi.Text.Contains(Loc.T(text), StringComparison.OrdinalIgnoreCase) && keys.TryGetValue(action, out string g) && !string.IsNullOrWhiteSpace(g))
 				{
