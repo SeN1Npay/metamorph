@@ -91,8 +91,8 @@ public class SceneEngineTests
 			Enabled = true,
 			Rules =
 			{
-				new SceneRule { Name = "A", Trigger = SceneTrigger.Process, ProcessNames = "code", ThemeId = "theme-a" },
-				new SceneRule { Name = "B", Trigger = SceneTrigger.Process, ProcessNames = "code", ThemeId = "theme-b" }
+				new SceneRule { Name = "A", Trigger = SceneTrigger.Process, ProcessNames = "code", ThemeName = "theme-a" },
+				new SceneRule { Name = "B", Trigger = SceneTrigger.Process, ProcessNames = "code", ThemeName = "theme-b" }
 			}
 		};
 		SceneRule? match = SceneEngine.Match(settings, Ctx(DateTime.Now, "code"));

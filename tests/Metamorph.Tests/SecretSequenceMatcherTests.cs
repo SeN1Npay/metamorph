@@ -25,7 +25,7 @@ public class SecretSequenceMatcherTests
 	{
 		SecretSequenceMatcher m = new SecretSequenceMatcher();
 		m.Register("konami", Konami);
-		foreach (int vk in Konami.AsSpan(0, Konami.Length - 1).ToArray())
+		foreach (int vk in Konami[..^1])
 		{
 			Assert.Null(m.Push(vk));
 		}

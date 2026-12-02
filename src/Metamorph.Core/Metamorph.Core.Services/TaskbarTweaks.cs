@@ -6,6 +6,8 @@ namespace Metamorph.Core.Services;
 
 public static class TaskbarTweaks
 {
+	private static bool _newsWarned;
+
 	public static void Apply(TaskbarSettings t, SystemSnapshot? original)
 	{
 		SystemSnapshot original2 = original;
@@ -20,7 +22,11 @@ public static class TaskbarTweaks
 		}
 		catch (UnauthorizedAccessException)
 		{
-			Log.Warn("Новости и интересы: запись в реестр запрещена системой.");
+			if (!_newsWarned)
+			{
+				_newsWarned = true;
+				Log.Warn("Новости и интересы: запись в реестр запрещена системой (политика Windows) — больше не напоминаю.");
+			}
 		}
 		TaskbarGrouping? grouping = t.Grouping;
 		if (grouping.HasValue)

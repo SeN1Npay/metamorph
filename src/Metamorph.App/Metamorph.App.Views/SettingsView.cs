@@ -53,7 +53,20 @@ internal sealed class SettingsView : UserControl
 		["surpriseTheme"] = "Удиви меня (случайная тема)",
 		["editDesktop"] = "Редактировать рабочий стол (карточки)",
 		["games"] = "Игры с Метой",
-		["magnifierLoupe"] = "Экранная лупа"
+		["magnifierLoupe"] = "Экранная лупа",
+		["musicPlayPause"] = "Музыка: пауза/продолжить",
+		["musicNext"] = "Музыка: следующий трек",
+		["musicPrevious"] = "Музыка: предыдущий трек",
+		["musicLike"] = "Музыка: лайк треку",
+		["musicMini"] = "Музыка: мини-плеер",
+		["nowPlaying"] = "Музыка: полноэкранный режим (сейчас играет)",
+		["quickReminder"] = "Быстрое напоминание",
+		["clipboardHistory"] = "История буфера обмена",
+		["focus"] = "Фокус (помодоро)",
+		["voiceNote"] = "Голосовая заметка",
+		["notificationHistory"] = "История уведомлений",
+		["doNotDisturb"] = "Не беспокоить (панель + док + карточки)",
+		["quietMode"] = "Тишина (пауза обоев + тихие звуки)"
 	};
 
 	public SettingsView(App app, Action<string, bool> status)

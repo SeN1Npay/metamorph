@@ -15,7 +15,15 @@ public sealed class WeatherService
 {
 	private static readonly HttpClient Http;
 
-	private readonly Dictionary<string, (DateTime At, WeatherNow Value)> _cache = new Dictionary<string, (DateTime, WeatherNow)>();
+	// Кэш и текущий запрос общие для всех экземпляров: раньше карточка и модуль панели ходили в сеть
+	// параллельно и при медленном соединении оба падали по таймауту с двумя стектрейсами в журнале.
+	private static readonly Dictionary<string, (DateTime At, WeatherNow Value)> _cache = new Dictionary<string, (DateTime, WeatherNow)>();
+
+	private static readonly Dictionary<string, Task<WeatherNow?>> _inflight = new Dictionary<string, Task<WeatherNow?>>();
+
+	private static readonly object _gate = new object();
+
+	private static DateTime _lastWarnUtc = DateTime.MinValue;
 
 	static WeatherService()
 	{
@@ -26,13 +34,67 @@ public sealed class WeatherService
 		Http.DefaultRequestHeaders.UserAgent.ParseAdd("Metamorph/1.0");
 	}
 
-	public async Task<WeatherNow?> GetAsync(WeatherSettings s, CancellationToken ct = default(CancellationToken))
+	public Task<WeatherNow?> GetAsync(WeatherSettings s, CancellationToken ct = default(CancellationToken))
 	{
 		string key = $"{s.City}|{s.Latitude}|{s.Longitude}|{s.Fahrenheit}";
-		if (_cache.TryGetValue(key, out (DateTime, WeatherNow) value) && DateTime.UtcNow - value.Item1 < TimeSpan.FromMinutes(15.0))
+		lock (_gate)
 		{
-			return value.Item2;
+			if (_cache.TryGetValue(key, out (DateTime At, WeatherNow Value) cached) && DateTime.UtcNow - cached.At < TimeSpan.FromMinutes(15.0))
+			{
+				return Task.FromResult<WeatherNow?>(cached.Value);
+			}
+			if (_inflight.TryGetValue(key, out Task<WeatherNow?>? running))
+			{
+				return running;
+			}
+			Task<WeatherNow?> task = FetchSafeAsync(s, key);
+			_inflight[key] = task;
+			return task;
 		}
+	}
+
+	// Один повтор при сетевой ошибке/таймауте. Если сеть так и не ответила — последнее известное значение (или null)
+	// и одна строка WARN раз в 30 минут вместо ERROR со стектрейсом на каждый виджет.
+	private async Task<WeatherNow?> FetchSafeAsync(WeatherSettings s, string key)
+	{
+		await Task.Yield();
+		try
+		{
+			for (int attempt = 1; ; attempt++)
+			{
+				try
+				{
+					return await FetchAsync(s, key, CancellationToken.None);
+				}
+				catch (Exception ex) when (attempt < 2 && (ex is HttpRequestException || ex is TaskCanceledException))
+				{
+					await Task.Delay(TimeSpan.FromSeconds(2.0));
+				}
+			}
+		}
+		catch (Exception ex2) when (ex2 is HttpRequestException || ex2 is TaskCanceledException || ex2 is JsonException)
+		{
+			lock (_gate)
+			{
+				if (DateTime.UtcNow - _lastWarnUtc > TimeSpan.FromMinutes(30.0))
+				{
+					_lastWarnUtc = DateTime.UtcNow;
+					Log.Warn("Погода: сервис недоступен — " + ex2.GetBaseException().Message);
+				}
+				return _cache.TryGetValue(key, out (DateTime At, WeatherNow Value) stale) ? stale.Value : null;
+			}
+		}
+		finally
+		{
+			lock (_gate)
+			{
+				_inflight.Remove(key);
+			}
+		}
+	}
+
+	private async Task<WeatherNow?> FetchAsync(WeatherSettings s, string key, CancellationToken ct)
+	{
 		string place = s.City;
 		double? latitude = s.Latitude;
 		double value2;
@@ -72,7 +134,10 @@ public sealed class WeatherService
 		WeatherNow weatherNow = ParseForecast(await Http.GetStringAsync(requestUri, ct), s.Fahrenheit, place);
 		if ((object)weatherNow != null)
 		{
-			_cache[key] = (DateTime.UtcNow, weatherNow);
+			lock (_gate)
+			{
+				_cache[key] = (DateTime.UtcNow, weatherNow);
+			}
 		}
 		return weatherNow;
 	}

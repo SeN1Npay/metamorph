@@ -195,7 +195,7 @@ internal static class HotkeysSheet
 			HotkeyActions.EditDesktop, HotkeyActions.Games, HotkeyActions.MagnifierLoupe
 		}, settings, failures);
 
-		AddFixedGroup(root, "Metamorph Плюс", PlusService.FixedHotkeys, PlusService.FailedHotkeys);
+		AddConfigurableGroup(root, "Metamorph Плюс", HotkeyActions.Plus, settings, failures);
 
 		AddFixedGroup(root, "Плеер (Музыка)", PlayerHotkeys, Array.Empty<string>());
 

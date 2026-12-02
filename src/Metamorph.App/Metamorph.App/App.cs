@@ -978,9 +978,16 @@ public class App : Application
 			Dictionary<string, string> map = (from kv in settings.Hotkeys
 				where tiling || !tilingActions.Contains<string>(kv.Key, StringComparer.OrdinalIgnoreCase)
 				where settings.Launcher.Enabled || !kv.Key.Equals("launcher", StringComparison.OrdinalIgnoreCase)
+				where Metamorph.App.Plus.PlusService.Settings.Hotkeys || !Metamorph.Core.Services.HotkeyActions.IsPlus(kv.Key)
 				select kv).ToDictionary<KeyValuePair<string, string>, string, string>((KeyValuePair<string, string> kv) => kv.Key, (KeyValuePair<string, string> kv) => kv.Value, StringComparer.OrdinalIgnoreCase);
 			_hotkeys.Apply(map);
 		}
+	}
+
+	// Перерегистрация всех сочетаний (вызывает PlusService при смене своих настроек).
+	public void ReapplyHotkeys()
+	{
+		RegisterHotkeys();
 	}
 
 	public void ToggleDesktopEdit()
@@ -1038,6 +1045,10 @@ public class App : Application
 
 	private void OnHotkey(string action)
 	{
+		if (Metamorph.App.Plus.PlusService.TryHandleHotkey(action))
+		{
+			return;
+		}
 		if (action.Equals("editDesktop", StringComparison.OrdinalIgnoreCase))
 		{
 			ToggleDesktopEdit();

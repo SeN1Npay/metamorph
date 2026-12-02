@@ -13,6 +13,14 @@ namespace Metamorph.App.Cleaner;
 // Documents/Desktop/Downloads и что-либо, выбранное пользователем вручную, здесь не участвует.
 internal static class CleanupService
 {
+	// Рекурсивный обход без остановки на первой закрытой подпапке (скрытые/системные файлы тоже считаются, ссылки-точки пропускаются).
+	private static readonly EnumerationOptions RecursiveSkipInaccessible = new EnumerationOptions
+	{
+		RecurseSubdirectories = true,
+		IgnoreInaccessible = true,
+		AttributesToSkip = FileAttributes.ReparsePoint
+	};
+
 	// Сканирует все включённые в settings категории. Ошибки доступа к отдельным файлам/папкам
 	// не прерывают сканирование — просто пропускаем то, что не смогли посчитать.
 	public static List<CleanupItem> Scan(AppPaths paths, CleanerSettings settings)
@@ -248,14 +256,14 @@ internal static class CleanupService
 			{
 				return 0L;
 			}
-			foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+			foreach (string file in Directory.EnumerateFiles(folder, "*", RecursiveSkipInaccessible))
 			{
 				total += SafeLength(file);
 			}
 		}
 		catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 		{
-			Log.Warn("MetaCleaner: размер " + folder + " — " + ex.Message);
+			if (ex is not UnauthorizedAccessException) { Log.Warn("MetaCleaner: размер " + folder + " — " + ex.Message); } // без прав администратора это ожидаемо
 		}
 		return total;
 	}

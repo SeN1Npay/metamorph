@@ -40,6 +40,7 @@ public sealed class AppSettingsStore
 		{
 			dictionary.TryAdd(key, value);
 		}
+		HotkeyActions.MigrateLegacyConflicts(dictionary);
 		appSettings.Hotkeys = dictionary;
 		AppSettings appSettings2 = appSettings;
 		if (appSettings2.Launcher == null)

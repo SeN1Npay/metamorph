@@ -17,43 +17,39 @@ internal static class DockBadges
 
 	private static int _users;
 
+	// TasksService из ManagedShell регистрирует DependencyProperty прямо в конструкторе, поэтому второй экземпляр
+	// в том же процессе падает с «Свойство "Windows" уже зарегистрировано». Док пересоздаётся при каждом
+	// применении темы, так что сервис создаём один раз и держим до выхода (Release только уменьшает счётчик).
+	private static bool _unavailable;
+
 	public static void Acquire()
 	{
-		if (_users++ > 0)
+		_users++;
+		if (_tasks != null || _unavailable)
 		{
 			return;
 		}
 		try
 		{
-			_service = new TasksService();
+			_service ??= new TasksService();
 			_tasks = new Tasks(_service);
 			_tasks.Initialize();
 		}
 		catch (Exception ex)
 		{
-			Log.Error("Бейджи дока: не удалось подключиться к ITaskbarList", ex);
+			_unavailable = true;
 			_tasks = null;
-			_service = null;
+			Log.Warn("Бейджи дока недоступны: " + ex.Message);
 		}
 	}
 
 	public static void Release()
 	{
-		if (_users != 0 && --_users <= 0)
+		if (_users > 0)
 		{
-			try
-			{
-				_tasks?.Dispose();
-			}
-			catch (Exception ex)
-			{
-				Log.Error("Бейджи дока: отключение", ex);
-			}
-			_tasks = null;
-			_service = null;
+			_users--;
 		}
 	}
-
 	public static BadgeInfo For(IEnumerable<nint> handles)
 	{
 		ICollectionView collectionView = _tasks?.GroupedWindows;

@@ -68,9 +68,29 @@ internal static class PlusService
 
 	// Список незарегистрированных сочетаний (заняты другой программой) — те же имена, что передаются в GlobalHotkeys.Register ниже.
 	// Явный каст к IReadOnlyList<string> — иначе "??" не компилируется (List<string> и string[] не приводятся друг к другу напрямую).
-	public static IReadOnlyList<string> FailedHotkeys => (IReadOnlyList<string>?)_hotkeys?.Failed ?? Array.Empty<string>();
+	public static IReadOnlyList<string> FailedHotkeys
+	{
+		get
+		{
+			IReadOnlyList<string>? all = (System.Windows.Application.Current as App)?.HotkeyFailures;
+			List<string> list = new List<string>();
+			if (all == null)
+			{
+				return list;
+			}
+			foreach (string f in all)
+			{
+				int colon = f.IndexOf(':');
+				if (colon > 0 && Metamorph.Core.Services.HotkeyActions.IsPlus(f.Substring(0, colon).Trim()))
+				{
+					list.Add(f);
+				}
+			}
+			return list;
+		}
+	}
 
-	// Единый источник описаний для окна «Все горячие клавиши» (HotkeysSheet). Должен совпадать с регистрацией в ApplyHotkeys() ниже —
+	// Устарело: клавиши Плюс теперь настраиваются (HotkeyActions.Plus, settings.hotkeys). Список ниже — только справка о значениях по умолчанию. Должен совпадать с регистрацией в ApplyHotkeys() ниже —
 	// при изменении набора клавиш там правьте и этот список.
 	public static readonly IReadOnlyList<(string Keys, string Action)> FixedHotkeys = new (string Keys, string Action)[]
 	{
@@ -246,32 +266,17 @@ internal static class PlusService
 		}
 	}
 
+	// Клавиши Плюс регистрирует общий HotkeyManager приложения (см. HotkeyActions.Plus): конфликты видны и настраиваются в одном месте.
 	private static void ApplyHotkeys()
 	{
 		_hotkeys?.Dispose();
 		_hotkeys = null;
-		if (!_settings.Hotkeys)
-		{
-			return;
-		}
 		try
 		{
-			GlobalHotkeys keys = new GlobalHotkeys();
-			const uint CtrlAlt = Win32.MOD_CONTROL | Win32.MOD_ALT;
-			keys.Register(CtrlAlt, 0x20, "Ctrl+Alt+Пробел", MusicHub.TogglePlay);
-			keys.Register(CtrlAlt, 0x27, "Ctrl+Alt+→", () => Music(p => p.NextAsync(userSkip: true)));
-			keys.Register(CtrlAlt, 0x25, "Ctrl+Alt+←", () => Music(p => p.PreviousAsync()));
-			keys.Register(CtrlAlt, 0x4C, "Ctrl+Alt+L", () => Music(p => p.Current == null ? Task.CompletedTask : p.ToggleLikeAsync(p.Current)));
-			keys.Register(CtrlAlt, 0x4D, "Ctrl+Alt+M", MusicHub.ToggleMini);
-			keys.Register(CtrlAlt, 0x46, "Ctrl+Alt+F", () => NowPlayingWindow.Toggle(idle: false));
-			keys.Register(CtrlAlt, 0x52, "Ctrl+Alt+R", QuickReminderWindow.ShowSingle);
-			keys.Register(CtrlAlt, 0x56, "Ctrl+Alt+V", ClipboardWindow.ShowSingle);
-			keys.Register(CtrlAlt, 0x50, "Ctrl+Alt+P", FocusService.Toggle);
-			keys.Register(CtrlAlt, 0x4E, "Ctrl+Alt+N", VoiceNote.Start);
-			keys.Register(CtrlAlt, 0x48, "Ctrl+Alt+H", AnnouncementHistoryWindow.ShowSingle);
-			keys.Register(CtrlAlt, 0x51, "Ctrl+Alt+Q", DoNotDisturbService.Toggle);
-			keys.Register(CtrlAlt, 0x53, "Ctrl+Alt+S", QuietModeService.Toggle);
-			_hotkeys = keys;
+			System.Windows.Application.Current?.Dispatcher.InvokeAsync(delegate
+			{
+				(System.Windows.Application.Current as App)?.ReapplyHotkeys();
+			});
 		}
 		catch (Exception ex)
 		{
@@ -279,6 +284,33 @@ internal static class PlusService
 		}
 	}
 
+	private static readonly Dictionary<string, Action> PlusHotkeyActions = new Dictionary<string, Action>(StringComparer.OrdinalIgnoreCase)
+	{
+		["musicPlayPause"] = MusicHub.TogglePlay,
+		["musicNext"] = () => Music(p => p.NextAsync(userSkip: true)),
+		["musicPrevious"] = () => Music(p => p.PreviousAsync()),
+		["musicLike"] = () => Music(p => p.Current == null ? Task.CompletedTask : p.ToggleLikeAsync(p.Current)),
+		["musicMini"] = MusicHub.ToggleMini,
+		["nowPlaying"] = () => NowPlayingWindow.Toggle(idle: false),
+		["quickReminder"] = QuickReminderWindow.ShowSingle,
+		["clipboardHistory"] = ClipboardWindow.ShowSingle,
+		["focus"] = FocusService.Toggle,
+		["voiceNote"] = VoiceNote.Start,
+		["notificationHistory"] = AnnouncementHistoryWindow.ShowSingle,
+		["doNotDisturb"] = DoNotDisturbService.Toggle,
+		["quietMode"] = QuietModeService.Toggle
+	};
+
+	// Вызывается из App.OnHotkey: true — действие относится к Плюс и обработано.
+	public static bool TryHandleHotkey(string action)
+	{
+		if (!PlusHotkeyActions.TryGetValue(action, out Action? handler))
+		{
+			return false;
+		}
+		handler();
+		return true;
+	}
 	private static async void Music(Func<MusicPlayer, Task> action)
 	{
 		try
