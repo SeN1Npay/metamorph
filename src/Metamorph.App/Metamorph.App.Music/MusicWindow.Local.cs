@@ -4,13 +4,29 @@ using System.Linq;
 using System.Windows;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
+using Metamorph.Core.Services;
 
 namespace Metamorph.App.Music;
 
 // Раздел «💽 На компьютере»: папки с музыкой, сканирование, воспроизведение без Яндекса.
 internal sealed partial class MusicWindow
 {
-	private async void ShowLocal()
+	private async void ShowLocal(bool afterRescan = false)
+	{
+		try
+		{
+			ShowLocalCore(afterRescan);
+			await RescanIfEmptyAsync(afterRescan);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Музыка: раздел «На компьютере»", ex);
+		}
+	}
+
+	private int _localToken;
+
+	private void ShowLocalCore(bool afterRescan)
 	{
 		string sub = LocalMusic.Folders.Count == 0 ? Loc.T("Добавьте папку с MP3 / FLAC — играет и без входа в Яндекс") : string.Join(" · ", LocalMusic.Folders.Select(f => Path.GetFileName(f.TrimEnd('\\')) is { Length: > 0 } n ? n : f));
 		int token = BeginList(Loc.T("Музыка на компьютере"), "💽", null, sub);
@@ -39,12 +55,19 @@ internal sealed partial class MusicWindow
 				fe.Margin = new Thickness(0.0, 0.0, 8.0, 0.0);
 			}
 		}
-		if (LocalMusic.Tracks.Count == 0 && LocalMusic.Folders.Count > 0 && !LocalMusic.IsScanning)
+		_localToken = token;
+	}
+
+	// Пустой раздел сканируется один раз: раньше после пустого скана раздел открывался заново и сканировал снова — бесконечно.
+	private async System.Threading.Tasks.Task RescanIfEmptyAsync(bool afterRescan)
+	{
+		int token = _localToken;
+		if (!afterRescan && LocalMusic.Tracks.Count == 0 && LocalMusic.Folders.Count > 0 && !LocalMusic.IsScanning)
 		{
 			await LocalMusic.RescanAsync();
 			if (token == _viewToken)
 			{
-				ShowLocal();
+				ShowLocal(afterRescan: true);
 			}
 		}
 	}

@@ -615,7 +615,17 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		Dispatcher dispatcher = target2.Dispatcher;
 		Thread thread = new Thread((ThreadStart)delegate
 		{
-			ImageSource image = PosterMaker.Tile(file2, 236);
+			ImageSource? image;
+			try
+			{
+				image = PosterMaker.Tile(file2, 236);
+			}
+			catch (Exception ex)
+			{
+				// Исключение в фоновом потоке уронило бы весь Metamorph — одна битая картинка не должна этого делать.
+				Log.Warn("Обои: превью не построено — " + ex.Message);
+				return;
+			}
 			if (image != null)
 			{
 				dispatcher.InvokeAsync(delegate
