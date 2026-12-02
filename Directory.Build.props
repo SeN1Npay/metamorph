@@ -7,6 +7,22 @@
     <BaseIntermediateOutputPath>/tmp/mmbuild/$(MM_AGENT)/$(MSBuildProjectName)/obj/</BaseIntermediateOutputPath>
     <BaseOutputPath>/tmp/mmbuild/$(MM_AGENT)/$(MSBuildProjectName)/bin/</BaseOutputPath>
   </PropertyGroup>
+  <!--
+    Редакция: Full (по умолчанию — для автора, с удалённой помощью/MCP) или Public (для других пользователей).
+    Сборка Public: dotnet publish ... -p:Edition=Public  (или build-installer.cmd public).
+    У Public свои bin/obj, чтобы инкрементальная сборка не смешивала редакции.
+  -->
+  <PropertyGroup>
+    <Edition Condition="'$(Edition)' == ''">Full</Edition>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Edition)' == 'Public' AND '$(MM_AGENT)' == ''">
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)\obj\public\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildProjectDirectory)\bin\public\</BaseOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Edition)' == 'Public' AND '$(MM_AGENT)' != ''">
+    <BaseIntermediateOutputPath>/tmp/mmbuild/$(MM_AGENT)-public/$(MSBuildProjectName)/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>/tmp/mmbuild/$(MM_AGENT)-public/$(MSBuildProjectName)/bin/</BaseOutputPath>
+  </PropertyGroup>
   <PropertyGroup>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
   </PropertyGroup>

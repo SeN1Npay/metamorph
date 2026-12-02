@@ -18,7 +18,9 @@ using Metamorph.App.Games;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Launcher;
 using Metamorph.App.Mascot;
+#if METAMORPH_FULL
 using Metamorph.App.Remote;
+#endif
 using Metamorph.App.Windows;
 using Metamorph.Core.Assistant;
 using Metamorph.Core.Localization;
@@ -120,6 +122,16 @@ public class App : Application
 	public SessionController Session { get; private set; }
 
 	public static Version AppVersion => typeof(App).Assembly.GetName().Version ?? new Version(1, 0, 0);
+
+	// Редакция сборки: Full (для автора, с удалённой помощью) или Public (для других пользователей).
+	// Задаётся при сборке: dotnet publish -p:Edition=Public (см. Directory.Build.targets, build-installer.cmd).
+#if METAMORPH_FULL
+	public static bool HasRemoteHelp => true;
+#else
+	public static bool HasRemoteHelp => false;
+#endif
+
+	public static string EditionName => HasRemoteHelp ? "Full" : "Public";
 
 	public static string VersionText => $"{AppVersion.Major}.{AppVersion.Minor}.{AppVersion.Build}";
 
@@ -632,11 +644,13 @@ public class App : Application
 			RunUninstall(commandLineOptions);
 			return;
 		}
+#if METAMORPH_FULL
 		if (commandLineOptions.RemoteHelp)
 		{
 			RunRemoteHelp();
 			return;
 		}
+#endif
 		_mutex = new Mutex(initiallyOwned: true, "Local\\Metamorph.SingleInstance", out var createdNew);
 		if (!createdNew)
 		{
@@ -648,7 +662,7 @@ public class App : Application
 		}
 		Services = new MetamorphServices();
 		Log.Init(Services.Paths.LogFile);
-		Log.Info("Запуск Metamorph " + VersionText + ", args: " + string.Join(' ', e.Args));
+		Log.Info("Запуск Metamorph " + VersionText + " (" + EditionName + "), args: " + string.Join(' ', e.Args));
 		CleanupReplacedFiles();
 		Loc.SetLanguage(Services.Settings.Current.Language);
 		base.DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -1564,6 +1578,10 @@ public class App : Application
 
 	public static void StartRemoteHelp()
 	{
+		if (!HasRemoteHelp)
+		{
+			return;
+		}
 		try
 		{
 			Process.Start(new ProcessStartInfo(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Metamorph.exe"), "--remote-help")
@@ -1580,6 +1598,7 @@ public class App : Application
 
 	private void RunRemoteHelp()
 	{
+#if METAMORPH_FULL
 		_remoteMutex = new Mutex(initiallyOwned: true, "Local\\Metamorph.RemoteHelp", out var createdNew);
 		if (!createdNew)
 		{
@@ -1629,6 +1648,9 @@ public class App : Application
 		};
 		bridgeWindow.Show();
 		bridgeWindow.Activate();
+#else
+		Shutdown();
+#endif
 	}
 
 	private static void ActivateRemoteHelpWindow()

@@ -49,6 +49,7 @@ public static class Installer
 		}
 		string installedExe = InstalledExe;
 		CreateShortcut(StartMenuShortcut, installedExe, "", "Metamorph — райсинг Windows 10");
+#if METAMORPH_FULL
 		try
 		{
 			CreateShortcut(RemoteHelpShortcut, installedExe, "--remote-help", "Metamorph — удалённая помощь для ИИ-помощника");
@@ -57,6 +58,9 @@ public static class Installer
 		{
 			Log.Warn("Ярлык удалённой помощи: " + ex.Message);
 		}
+#else
+		TryDelete(RemoteHelpShortcut);
+#endif
 		Register(installedExe, version);
 		Log.Info("Установлено в " + InstallDir);
 		return installedExe;

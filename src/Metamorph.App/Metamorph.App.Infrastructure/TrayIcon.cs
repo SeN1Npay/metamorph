@@ -186,10 +186,13 @@ internal sealed class TrayIcon : IDisposable
 				await _app.RestoreOriginalAsync();
 			}
 		});
-		contextMenuStrip.Items.Add(Loc.T("Удалённая помощь (для ИИ)…"), null, delegate
+		if (App.HasRemoteHelp)
 		{
-			App.StartRemoteHelp();
-		});
+			contextMenuStrip.Items.Add(Loc.T("Удалённая помощь (для ИИ)…"), null, delegate
+			{
+				App.StartRemoteHelp();
+			});
+		}
 		contextMenuStrip.Items.Add(new ToolStripSeparator());
 		contextMenuStrip.Items.Add(Loc.T("Выход"), null, delegate
 		{

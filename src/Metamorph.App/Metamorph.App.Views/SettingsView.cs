@@ -318,10 +318,13 @@ internal sealed class SettingsView : UserControl
 			}
 		}));
 		_root.Children.Add(wrapPanel3);
-		_root.Children.Add(Ui.Hint("Удалённая помощь: окно со ссылкой, по которой ИИ-помощник может посмотреть экран, журналы и сам исправить ошибку на этом компьютере. Доступ работает, только пока окно открыто."));
-		WrapPanel wrapPanel4 = new WrapPanel();
-		wrapPanel4.Children.Add(Ui.Button("Удалённая помощь (для ИИ)…", App.StartRemoteHelp));
-		_root.Children.Add(wrapPanel4);
+		if (App.HasRemoteHelp)
+		{
+			_root.Children.Add(Ui.Hint("Удалённая помощь: окно со ссылкой, по которой ИИ-помощник может посмотреть экран, журналы и сам исправить ошибку на этом компьютере. Доступ работает, только пока окно открыто."));
+			WrapPanel wrapPanel4 = new WrapPanel();
+			wrapPanel4.Children.Add(Ui.Button("Удалённая помощь (для ИИ)…", App.StartRemoteHelp));
+			_root.Children.Add(wrapPanel4);
+		}
 		WrapPanel wrapPanel5 = new WrapPanel
 		{
 			Margin = new Thickness(0.0, 18.0, 0.0, 0.0)

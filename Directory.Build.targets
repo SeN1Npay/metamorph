@@ -1,0 +1,17 @@
+﻿<Project>
+  <!--
+    Редакции Metamorph (свойство Edition задаётся в Directory.Build.props):
+      Full   — METAMORPH_FULL: удалённая помощь (MCP-мост для ИИ, туннели, установка сборок) включена.
+      Public — METAMORPH_PUBLIC: папки *.Remote не компилируются вовсе, пункты меню/кнопки скрыты.
+  -->
+  <PropertyGroup Condition="'$(Edition)' != 'Public'">
+    <DefineConstants>$(DefineConstants);METAMORPH_FULL</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Edition)' == 'Public'">
+    <DefineConstants>$(DefineConstants);METAMORPH_PUBLIC</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Edition)' == 'Public'">
+    <Compile Remove="Metamorph.App.Remote\**" />
+    <Compile Remove="Metamorph.Core.Remote\**" />
+  </ItemGroup>
+</Project>

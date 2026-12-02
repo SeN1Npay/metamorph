@@ -427,4 +427,24 @@ installer/             — Inno Setup            tools/   — генератор
   Лицензия Apache-2.0, см. `THIRD-PARTY-NOTICES.txt`.
 * [NAudio](https://github.com/naudio/NAudio) (NAudio.Wasapi) — захват системного звука для визуализатора. Лицензия MIT.
 * Погода — [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
-"# metamorph" 
+"# metamorph"
+## Установщик: две редакции
+
+| Редакция | Для кого | Что внутри | Файл |
+|---|---|---|---|
+| **Full** | для автора | всё, включая удалённую помощь (MCP-мост для ИИ, туннели, установка сборок), ярлык «Metamorph Remote Help» | `Metamorph-Setup-<версия>-Full.exe` |
+| **Public** | для других пользователей | всё, кроме удалённой помощи: её код не компилируется, пункты меню и кнопки скрыты | `Metamorph-Setup-<версия>.exe` |
+
+```
+build-installer.cmd full     :: только Full
+build-installer.cmd public   :: только Public
+build-installer.cmd all      :: обе
+build-installer.cmd          :: спросит
+```
+
+- Версия берётся из `<Version>` в `src/Metamorph.App/Metamorph.App.csproj` — в `.iss` менять не нужно.
+- Редакция задаётся свойством MSBuild `Edition` (`-p:Edition=Public`), см. `Directory.Build.props` / `Directory.Build.targets`.
+  В коде: `#if METAMORPH_FULL` и `App.HasRemoteHelp`. Новый «авторский» код кладите в папки `*.Remote` или под `#if METAMORPH_FULL`.
+- Скрипт сам проверяет, что в Public нет кода удалённой помощи, иначе установщик не собирается.
+- Обе редакции — одно приложение (один AppId): установка одной заменяет другую, настройки в `%AppData%\Metamorph` сохраняются.
+- Запущенный Metamorph скрипт больше не закрывает (в нём может работать удалённая помощь) — его закроет сам установщик.
