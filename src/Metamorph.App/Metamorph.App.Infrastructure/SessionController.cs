@@ -86,6 +86,13 @@ public sealed class SessionController
 
 	public bool IsDockVisible => _docks.Count > 0;
 
+	public bool CardsVisible => _cards?.Visible ?? true;
+
+	public void SetCardsVisible(bool visible)
+	{
+		_cards?.SetVisible(visible);
+	}
+
 	public bool IsWallpaperPaused { get; private set; }
 
 	public bool HasSlides => _wallpaper?.HasSlides ?? false;
@@ -296,6 +303,8 @@ public sealed class SessionController
 
 	public void Announce(string glyph, string label, string value)
 	{
+		// Своя история уведомлений Metamorph (dunst/mako-стиль) — ловит каждый существующий вызов Announce(...) без изменения вызовов.
+		Metamorph.Core.Services.AnnouncementLog.Add(glyph, label, value);
 		foreach (IslandWindow island in _islands)
 		{
 			island.Announce(glyph, label, value);

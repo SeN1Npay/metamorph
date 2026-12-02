@@ -36,6 +36,7 @@ internal sealed class PlusSettings
 	public int EveningHour { get; set; } = 18;
 	public int NightHour { get; set; } = 23;
 	public bool WallpaperAccent { get; set; }
+	public string FontFamily { get; set; } = "";
 	public bool MetaVibe { get; set; } = true;
 	public bool AmbientGlow { get; set; }
 	public bool DesktopCard { get; set; }
@@ -82,7 +83,10 @@ internal static class PlusService
 		("Ctrl+Alt+R", "Быстрое напоминание"),
 		("Ctrl+Alt+V", "История буфера обмена"),
 		("Ctrl+Alt+P", "Фокус (помодоро)"),
-		("Ctrl+Alt+N", "Голосовая заметка")
+		("Ctrl+Alt+N", "Голосовая заметка"),
+		("Ctrl+Alt+H", "История уведомлений"),
+		("Ctrl+Alt+Q", "Не беспокоить (панель + док + карточки)"),
+		("Ctrl+Alt+S", "Тишина (пауза обоев + тихие звуки)")
 	};
 
 	private static bool _hotkeyStringsRegistered;
@@ -105,7 +109,10 @@ internal static class PlusService
 			("Быстрое напоминание", "Quick reminder"),
 			("История буфера обмена", "Clipboard history"),
 			("Фокус (помодоро)", "Focus (pomodoro)"),
-			("Голосовая заметка", "Voice note"));
+			("Голосовая заметка", "Voice note"),
+			("История уведомлений", "Announcement history"),
+			("Не беспокоить (панель + док + карточки)", "Do not disturb (bar + dock + cards)"),
+			("Тишина (пауза обоев + тихие звуки)", "Quiet mode (pause wallpaper + mute sounds)"));
 	}
 
 	private static string FilePath => Path.Combine(MusicSettingsStore.Root, "plus.json");
@@ -127,6 +134,46 @@ internal static class PlusService
 		catch (Exception ex)
 		{
 			Log.Error("Команды Меты", ex);
+		}
+		try
+		{
+			CursorCompanionService.Start();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Курсор-компаньон", ex);
+		}
+		try
+		{
+			DyslexiaFontService.Start();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Шрифт для дислексии", ex);
+		}
+		try
+		{
+			EasterEggs.Start();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Пасхалки", ex);
+		}
+		try
+		{
+			MorningBriefing.Start();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Утренний брифинг", ex);
+		}
+		try
+		{
+			SceneService.Start();
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Сцены", ex);
 		}
 		_timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2.0) };
 		_timer.Tick += delegate
@@ -150,6 +197,9 @@ internal static class PlusService
 			{
 				_hotkeys?.Dispose();
 				_discord?.Dispose();
+				CursorCompanionService.Stop();
+				EasterEggs.Stop();
+				SceneService.Stop();
 				ClipboardHistory.SetEnabled(false, _settings.ClipboardPersist);
 			};
 		}
@@ -164,6 +214,7 @@ internal static class PlusService
 	private static void Apply()
 	{
 		UiSounds.Enabled = _settings.UiSounds;
+		ThemeFontService.Apply(_settings.FontFamily);
 		ApplyHotkeys();
 		MetaVibe.Enabled = _settings.MetaVibe;
 		try
@@ -217,6 +268,9 @@ internal static class PlusService
 			keys.Register(CtrlAlt, 0x56, "Ctrl+Alt+V", ClipboardWindow.ShowSingle);
 			keys.Register(CtrlAlt, 0x50, "Ctrl+Alt+P", FocusService.Toggle);
 			keys.Register(CtrlAlt, 0x4E, "Ctrl+Alt+N", VoiceNote.Start);
+			keys.Register(CtrlAlt, 0x48, "Ctrl+Alt+H", AnnouncementHistoryWindow.ShowSingle);
+			keys.Register(CtrlAlt, 0x51, "Ctrl+Alt+Q", DoNotDisturbService.Toggle);
+			keys.Register(CtrlAlt, 0x53, "Ctrl+Alt+S", QuietModeService.Toggle);
 			_hotkeys = keys;
 		}
 		catch (Exception ex)
@@ -247,6 +301,9 @@ internal static class PlusService
 		try
 		{
 			MetaVibe.Tick();
+			MorningBriefing.Tick();
+			CursorCompanionService.Tick();
+			SceneService.Tick();
 			if (++_ticks % 15 == 1)
 			{
 				PlusLook.Tick(_settings);

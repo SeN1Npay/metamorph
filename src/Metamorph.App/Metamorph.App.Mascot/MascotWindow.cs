@@ -369,14 +369,10 @@ internal sealed class MascotWindow : Window
 			double num3 = _feetY + num2;
 			double alpha = ((num3 < _h - 1.0) ? (1.0 - Math.Clamp(num2 / (90.0 * unitScale), 0.0, 1.0)) : 0.0);
 			_canvas.SetShadow(new Point(_feetX, num3 - 1.0), 92.0 * unitScale * (1.0 - 0.4 * Math.Clamp(num2 / (90.0 * unitScale), 0.0, 1.0)), alpha);
-			_canvas.SetItems(MascotRig.Render(p, _colors, view));
-			double num4 = Math.Round(Brain.X - _feetX, 1);
-			double num5 = Math.Round(Brain.Y - _feetY, 1);
-			if (Math.Abs(num4 - base.Left) > 0.05 || Math.Abs(num5 - base.Top) > 0.05)
-			{
-				base.Left = num4;
-				base.Top = num5;
-			}
+			_canvas.SetItems(MascotRig.Render(p, _colors, view, MascotCostumeService.Current));
+			// Синхронизация окна с моделью вынесена в SyncWindowPosition() — тот же вызов используется
+			// в OnMove(), чтобы окно двигалось сразу на событие мыши, а не ждало следующего тика.
+			SyncWindowPosition();
 			int num6 = ((Brain.State == MascotState.Sleep && Brain.Speech == null) ? 66 : 33);
 			if ((int)_timer.Interval.TotalMilliseconds != num6)
 			{
@@ -547,15 +543,34 @@ internal sealed class MascotWindow : Window
 
 	private void OnMove(object sender, MouseEventArgs e)
 	{
-		if (_pressed && !_dragging)
+		if (!_pressed)
 		{
-			Point point = CursorDip();
-			if (!(Math.Abs(point.X - _down.X) + Math.Abs(point.Y - _down.Y) < 6.0))
+			return;
+		}
+		Point point = CursorDip();
+		if (!_dragging)
+		{
+			if (Math.Abs(point.X - _down.X) + Math.Abs(point.Y - _down.Y) < 6.0)
 			{
-				_dragging = true;
-				Brain.Grab(_down.X, _down.Y, _clock.Elapsed.TotalSeconds);
-				Brain.DragTo(point.X, point.Y, _clock.Elapsed.TotalSeconds);
+				return;
 			}
+			_dragging = true;
+			Brain.Grab(_down.X, _down.Y, _clock.Elapsed.TotalSeconds);
+		}
+		// Двигаем окно сразу на каждое сырое событие мыши, не дожидаясь следующего тика Frame() —
+		// иначе при загруженном UI-потоке Мета визуально «тянется» за курсором с задержкой.
+		Brain.DragTo(point.X, point.Y, _clock.Elapsed.TotalSeconds);
+		SyncWindowPosition();
+	}
+
+	private void SyncWindowPosition()
+	{
+		double left = Math.Round(Brain.X - _feetX, 1);
+		double top = Math.Round(Brain.Y - _feetY, 1);
+		if (Math.Abs(left - base.Left) > 0.05 || Math.Abs(top - base.Top) > 0.05)
+		{
+			base.Left = left;
+			base.Top = top;
 		}
 	}
 

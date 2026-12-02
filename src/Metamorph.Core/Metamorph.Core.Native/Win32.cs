@@ -293,7 +293,11 @@ public static class Win32
 	[DllImport("user32.dll")]
 	public static extern bool GetCursorPos(out POINT pt);
 
-	[DllImport("user32.dll")]
+	// CreateRoundRectRgn — это функция GDI32, а не User32. Со старой привязкой к user32.dll
+	// каждый вызов бросал EntryPointNotFoundException (перехватывался вызывающей стороной и просто
+	// логировался как предупреждение), а вызывается она на каждом кадре анимации дока при наведении
+	// (магнификация иконок меняет ширину плиты почти непрерывно) — заметная лишняя нагрузка на CPU.
+	[DllImport("gdi32.dll")]
 	public static extern nint CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
 
 	[DllImport("user32.dll")]

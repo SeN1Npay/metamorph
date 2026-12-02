@@ -192,7 +192,7 @@ internal static class HotkeysSheet
 
 		AddConfigurableGroup(root, "Рабочий стол и игры", new[]
 		{
-			HotkeyActions.EditDesktop, HotkeyActions.Games
+			HotkeyActions.EditDesktop, HotkeyActions.Games, HotkeyActions.MagnifierLoupe
 		}, settings, failures);
 
 		AddFixedGroup(root, "Metamorph Плюс", PlusService.FixedHotkeys, PlusService.FailedHotkeys);

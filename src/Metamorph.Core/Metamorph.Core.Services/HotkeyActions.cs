@@ -46,6 +46,8 @@ public static class HotkeyActions
 
 	public const string Games = "games";
 
+	public const string MagnifierLoupe = "magnifierLoupe";
+
 	public static readonly IReadOnlyList<string> All = Defaults().Keys.ToList();
 
 	public static Dictionary<string, string> Defaults()
@@ -71,7 +73,8 @@ public static class HotkeyActions
 			["assistant"] = "Ctrl+Alt+A",
 			["surpriseTheme"] = "Ctrl+Alt+R",
 			["editDesktop"] = "Ctrl+Alt+E",
-			["games"] = "Ctrl+Alt+G"
+			["games"] = "Ctrl+Alt+G",
+			["magnifierLoupe"] = "Ctrl+Alt+Z"
 		};
 	}
 }

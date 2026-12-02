@@ -44,6 +44,8 @@ public class MainWindow : Window, IComponentConnector
 
 	private readonly MascotView _mascot;
 
+	private readonly Metamorph.App.Cleaner.CleanerView _cleaner;
+
 	private static readonly string[] ThemeExtensions = new string[4] { ".mmtheme", ".yaml", ".yml", ".json" };
 
 	internal TextBlock ActiveThemeText;
@@ -122,6 +124,10 @@ public class MainWindow : Window, IComponentConnector
 
 	internal TabItem GalleryTab;
 
+	// MetaCleaner — не из XAML/BAML (его там никогда не было), а добавляется в Tabs.Items программно
+	// сразу после загрузки остальных вкладок, поэтому не участвует в IComponentConnector.Connect.
+	internal TabItem? CleanerTab;
+
 	internal CheckBox AutostartCheck;
 
 	internal TextBlock StatusText;
@@ -192,6 +198,10 @@ public class MainWindow : Window, IComponentConnector
 		WallpaperTab.Content = _wallpapers;
 		_mascot = new MascotView(app, SetStatus);
 		MascotTab.Content = _mascot;
+		_cleaner = new Metamorph.App.Cleaner.CleanerView(app, SetStatus);
+		CleanerTab = new TabItem { Header = Loc.T("🧹 MetaCleaner") };
+		CleanerTab.Content = _cleaner;
+		Tabs.Items.Add(CleanerTab);
 		base.DragOver += OnDragOver;
 		base.Drop += OnDrop;
 		Tabs.SelectionChanged += Tabs_SelectionChanged;
@@ -292,6 +302,12 @@ public class MainWindow : Window, IComponentConnector
 	public void ShowEditor()
 	{
 		Tabs.SelectedItem = EditorTab;
+	}
+
+	public void ShowCleaner()
+	{
+		Tabs.SelectedItem = CleanerTab;
+		_cleaner.Refresh();
 	}
 
 	private void LoadThemes(string? selectId = null)

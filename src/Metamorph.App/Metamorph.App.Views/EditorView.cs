@@ -319,6 +319,21 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		int num = Math.Max(0, _sections.SelectedIndex);
 		object target = Sections[num].Get(_profile);
 		AddFields(_fields, target, num == 0);
+		if (num == 1)
+		{
+			// Раздел «Палитра» — мягкое, не блокирующее предупреждение о контрасте текста и фона по WCAG AA.
+			try
+			{
+				double ratio = Metamorph.Core.Colors.ContrastChecker.ContrastRatio(Metamorph.Core.Colors.Rgba.Parse(_profile.Palette.Foreground), Metamorph.Core.Colors.Rgba.Parse(_profile.Palette.Background));
+				if (!Metamorph.Core.Colors.ContrastChecker.MeetsAA(ratio))
+				{
+					_fields.Children.Add(Ui.Hint(Loc.F("⚠ Контраст текста и фона низкий ({0:0.0}:1, нужно от 4.5:1) — текст может быть трудно читать.", ratio)));
+				}
+			}
+			catch
+			{
+			}
+		}
 	}
 
 	private void AddFields(System.Windows.Controls.Panel panel, object target, bool topLevel = false, int depth = 0)
@@ -521,6 +536,7 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		PropertyInfo p2 = p;
 		object target2 = target;
 		Type type2 = type;
+		bool hasRange = ThemeFieldRanges.TryGet(target2.GetType(), p2.Name, out double rangeMin, out double rangeMax);
 		System.Windows.Controls.TextBox box = Ui.TextBox(Convert.ToString(p2.GetValue(target2), CultureInfo.InvariantCulture), 120.0);
 		box.TextChanged += delegate
 		{
@@ -543,11 +559,50 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 					obj = result2;
 				}
 				box.BorderBrush = ((obj == null) ? Ui.Res("DangerBrush") : Ui.Res("BorderBrush"));
+				box.ToolTip = null;
+				// Значение разобралось, но может быть вне диапазона, который требует ThemeValidator —
+				// подсвечиваем сразу, а не только после клика «Применить»/«Сохранить», когда пользователь
+				// уже не понимает, что сломалось.
+				if (hasRange && obj != null)
+				{
+					double numeric = Convert.ToDouble(obj, CultureInfo.InvariantCulture);
+					if (numeric < rangeMin || numeric > rangeMax)
+					{
+						box.BorderBrush = Ui.Res("DangerBrush");
+						box.ToolTip = Loc.F("Допустимый диапазон: {0}..{1}.", rangeMin, rangeMax);
+					}
+				}
 				if (obj != null)
 				{
 					p2.SetValue(target2, obj);
 					Changed();
 				}
+			}
+		};
+		// На потере фокуса — если значение вышло за пределы допустимого диапазона, тихо поджимаем
+		// его к границе и обновляем поле, чтобы «Применить»/«Сохранить» не падали с непонятной
+		// пользователю ошибкой в другом месте экрана.
+		box.LostFocus += delegate
+		{
+			if (!hasRange)
+			{
+				return;
+			}
+			object? current = p2.GetValue(target2);
+			if (current == null)
+			{
+				return;
+			}
+			double numeric = Convert.ToDouble(current, CultureInfo.InvariantCulture);
+			double clamped = Math.Clamp(numeric, rangeMin, rangeMax);
+			if (clamped != numeric)
+			{
+				object clampedValue = (type2 == typeof(int)) ? (object)(int)Math.Round(clamped) : clamped;
+				p2.SetValue(target2, clampedValue);
+				box.Text = Convert.ToString(clampedValue, CultureInfo.InvariantCulture);
+				box.BorderBrush = Ui.Res("BorderBrush");
+				box.ToolTip = null;
+				Changed();
 			}
 		};
 		return box;

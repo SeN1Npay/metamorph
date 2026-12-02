@@ -32,6 +32,7 @@ internal sealed class DesktopCard : Window
 	private readonly Grid _track = new Grid();
 	private readonly StackPanel _agenda = new StackPanel();
 	private string? _key;
+	private bool _dragging;
 
 	[DllImport("user32.dll")]
 	private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -101,6 +102,10 @@ internal sealed class DesktopCard : Window
 
 	private void SendToBack()
 	{
+		if (_dragging)
+		{
+			return;
+		}
 		IntPtr hwnd = new WindowInteropHelper(this).Handle;
 		if (hwnd != IntPtr.Zero)
 		{
@@ -204,6 +209,7 @@ internal sealed class DesktopCard : Window
 			}
 			try
 			{
+				_dragging = true;
 				DragMove();
 				PlusService.Settings.CardLeft = Left;
 				PlusService.Settings.CardTop = Top;
@@ -211,6 +217,10 @@ internal sealed class DesktopCard : Window
 			}
 			catch (InvalidOperationException)
 			{
+			}
+			finally
+			{
+				_dragging = false;
 			}
 		};
 		return card;

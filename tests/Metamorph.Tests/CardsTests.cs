@@ -117,6 +117,18 @@ public class CardsLayoutTests
 		CardRect spot = CardLayout.FindFreeSpot(270, 230, others, Screen, 16);
 		Assert.DoesNotContain(others, o => o.Intersects(spot));
 	}
+
+	[Fact]
+	public void FindFreeSpot_PrefersRoomierAreaOverCrampedGap()
+	{
+		// Большая рабочая область с одной карточкой у края: свободная щель рядом с ней
+		// технически годится (не пересекается), но простора в центре экрана намного больше —
+		// новая карточка должна уйти туда, а не прилипнуть к соседу.
+		CardRect area = new CardRect(0, 0, 2000, 2000);
+		List<CardRect> others = new List<CardRect> { new CardRect(24, 24, 100, 100) };
+		CardRect spot = CardLayout.FindFreeSpot(100, 100, others, area, 16);
+		Assert.True(spot.X > 500 && spot.Y > 500);
+	}
 }
 
 public class CardsStoreTests : IDisposable

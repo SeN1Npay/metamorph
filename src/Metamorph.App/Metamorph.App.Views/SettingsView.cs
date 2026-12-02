@@ -52,7 +52,8 @@ internal sealed class SettingsView : UserControl
 		["assistant"] = "Помощник Мета",
 		["surpriseTheme"] = "Удиви меня (случайная тема)",
 		["editDesktop"] = "Редактировать рабочий стол (карточки)",
-		["games"] = "Игры с Метой"
+		["games"] = "Игры с Метой",
+		["magnifierLoupe"] = "Экранная лупа"
 	};
 
 	public SettingsView(App app, Action<string, bool> status)
@@ -210,6 +211,7 @@ internal sealed class SettingsView : UserControl
 			s.Schedule.Longitude = v;
 		})));
 		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildLook);
+		AddSafe(Metamorph.App.Plus.ScenesPanel.Build);
 		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildGeneral);
 		_root.Children.Add(Ui.Header("Обновления"));
 		_root.Children.Add(Ui.Hint("Обновления берутся из релизов GitHub-репозитория (owner/repo). Архив проверяется по SHA256SUMS.txt из релиза."));

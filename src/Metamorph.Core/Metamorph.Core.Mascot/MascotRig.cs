@@ -46,6 +46,14 @@ public static class MascotRig
 
 	private static readonly string Dress = "M -13 -64 C -17 -58 -19 -50 -20 -42 C -22 -34 -26 -28 -29 -22 C -12 -17 12 -17 29 -22 C 26 -28 22 -34 20 -42 C 19 -50 17 -58 13 -64 Z";
 
+	// Костюм "уборщицы" (MascotCostume.Cleaner) — передник на платье и лента на голове.
+	// Подобраны так, чтобы оставаться внутри силуэта Dress/Face и не требовать новых слоёв одежды.
+	private static readonly string ApronBib = "M -9 -62 C -11 -56 -12 -50 -12.5 -44 L -13 -38 L 13 -38 L 12.5 -44 C 12 -50 11 -56 9 -62 Z";
+
+	private static readonly string MaidBand = "M -26 -120 C -14 -126 14 -126 26 -120 L 24 -114 C 13 -119 -13 -119 -24 -114 Z";
+
+	private static readonly string MaidBandKnot = PathBuilder.Ellipse(0.0, -121.0, 3.0, 2.6);
+
 	private static readonly string DressFoldL = "M -7 -40 C -9 -32 -11 -26 -13 -20 L -9.5 -19.5 C -8 -26 -6 -33 -5 -40 Z";
 
 	private static readonly string DressFoldR = "M 7 -40 C 9 -32 11 -26 13 -20 L 9.5 -19.5 C 8 -26 6 -33 5 -40 Z";
@@ -139,7 +147,9 @@ public static class MascotRig
 		return pathBuilder.Z().ToString();
 	}
 
-	public static List<DrawItem> Render(MascotPose p, MascotColors c, Affine view)
+	// costume — временный декоративный наряд (см. MascotCostumeService); по умолчанию None,
+	// так что все существующие вызовы Render(...) без этого параметра продолжают работать как раньше.
+	public static List<DrawItem> Render(MascotPose p, MascotColors c, Affine view, MascotCostume costume = MascotCostume.None)
 	{
 		MascotColors c2 = c;
 		MascotPose p2 = p;
@@ -168,6 +178,10 @@ public static class MascotRig
 		Add(DressFoldL, t5, c2.OutfitShade, null, 0.0, 0.9);
 		Add(DressFoldR, t5, c2.OutfitShade, null, 0.0, 0.9);
 		Add(Hem, t5, c2.White);
+		if (costume == MascotCostume.Cleaner)
+		{
+			Add(ApronBib, t5, c2.White, c2.Line, 1.3);
+		}
 		Add(Collar, affine, c2.White, c2.Line, 1.2);
 		Add(CollarStripe, affine, null, c2.Ribbon, 1.2);
 		int num;
@@ -200,6 +214,11 @@ public static class MascotRig
 		Add(Bangs, t2, c2.Hair, c2.Line, 1.6);
 		Add(Shine1, t2, c2.HairLight, null, 0.0, 0.9);
 		Add(Shine2, t2, c2.HairLight, null, 0.0, 0.9);
+		if (costume == MascotCostume.Cleaner)
+		{
+			Add(MaidBand, head, c2.White, c2.Line, 1.1);
+			Add(MaidBandKnot, head, c2.Ribbon, c2.Line, 0.8);
+		}
 		Affine t6 = Affine.About(3.0, -150.0, p2.Ahoge, 1.0, 1.0, turn * 2.0).Then(head);
 		Add(Ahoge, t6, c2.Hair, c2.Line, 1.3);
 		Add(Star, Affine.Rotate(12.0).Then(Affine.Translate(24.0 + turn * 2.0, -133.0)).Then(head), "#FFD166", c2.Line, 1.0);

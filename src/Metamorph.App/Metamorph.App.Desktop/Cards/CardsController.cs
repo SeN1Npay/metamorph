@@ -81,6 +81,18 @@ internal sealed class CardsController : IDisposable
 
 	public bool EditMode { get; private set; }
 
+	// «Не беспокоить» одной кнопкой: прячет/возвращает все карточки без удаления и без сброса раскладки.
+	public bool Visible { get; private set; } = true;
+
+	public void SetVisible(bool visible)
+	{
+		Visible = visible;
+		foreach (CardWindow w in _windows)
+		{
+			w.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+		}
+	}
+
 	public void Start()
 	{
 		if (_started || _disposed)

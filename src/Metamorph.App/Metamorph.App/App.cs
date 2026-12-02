@@ -411,9 +411,15 @@ public class App : Application
 		_main?.ShowMascot();
 	}
 
+	public void ShowCleaner()
+	{
+		ShowMainWindow();
+		_main?.ShowCleaner();
+	}
+
 	private void OnMascotSettingsChanged()
 	{
-		if (!_exiting)
+
 		{
 			OnAssistantSettingsChanged();
 			MascotSettings mascot = Services.Settings.Current.Mascot;
@@ -619,6 +625,7 @@ public class App : Application
 	{
 		base.OnStartup(e);
 		ModernStyles.Install(this);
+		Metamorph.App.Infrastructure.ThemeFontResources.Install(this);
 		CommandLineOptions commandLineOptions = CommandLineOptions.Parse(e.Args);
 		if (commandLineOptions.Uninstall)
 		{
@@ -1039,6 +1046,11 @@ public class App : Application
 		if (action.Equals("games", StringComparison.OrdinalIgnoreCase))
 		{
 			GameHub.Show(this);
+			return;
+		}
+		if (action.Equals("magnifierLoupe", StringComparison.OrdinalIgnoreCase))
+		{
+			Metamorph.App.Plus.MagnifierLoupe.Toggle();
 			return;
 		}
 		TilingSettings s = Session.Active?.Windows.Tiling ?? new TilingSettings();

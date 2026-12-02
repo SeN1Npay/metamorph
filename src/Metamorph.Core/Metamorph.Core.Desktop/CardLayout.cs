@@ -192,22 +192,52 @@ public static class CardLayout
 		return (pos, null);
 	}
 
-	// Свободное место для новой карточки: обход сетки сверху вниз, слева направо.
+	// Свободное место для новой карточки: из всех непересекающихся позиций сетки
+	// выбираем самую просторную (с наибольшим запасом от соседей и краёв экрана),
+	// а не первую попавшуюся — иначе карточка втискивается в первую же щель,
+	// даже если рядом полно свободного места.
 	public static CardRect FindFreeSpot(double width, double height, IReadOnlyList<CardRect> others, CardRect workArea, double grid)
 	{
 		double step = Math.Max(grid, 8.0) * 2.0;
+		CardRect? best = null;
+		double bestScore = double.NegativeInfinity;
 		for (double y = workArea.Y + EdgeMargin; y + height <= workArea.Bottom - EdgeMargin; y += step)
 		{
 			for (double x = workArea.X + EdgeMargin; x + width <= workArea.Right - EdgeMargin; x += step)
 			{
 				CardRect candidate = new CardRect(x, y, width, height);
 				CardRect padded = new CardRect(x - Gap / 2.0, y - Gap / 2.0, width + Gap, height + Gap);
-				if (!others.Any(o => o.Intersects(padded)))
+				if (others.Any(o => o.Intersects(padded)))
 				{
-					return candidate;
+					continue;
+				}
+				double score = Clearance(candidate, others, workArea);
+				if (score > bestScore)
+				{
+					bestScore = score;
+					best = candidate;
 				}
 			}
 		}
+		if (best is CardRect found)
+		{
+			return found;
+		}
 		return Clamp(new CardRect(workArea.CenterX - width / 2.0, workArea.CenterY - height / 2.0, width, height), workArea);
+	}
+
+	// Насколько «просторно» кандидату: минимум из расстояний до краёв рабочей области
+	// и до каждой соседней карточки. Больше значение — лучше место.
+	private static double Clearance(CardRect candidate, IReadOnlyList<CardRect> others, CardRect workArea)
+	{
+		double best = Math.Min(Math.Min(candidate.X - workArea.X, workArea.Right - candidate.Right), Math.Min(candidate.Y - workArea.Y, workArea.Bottom - candidate.Bottom));
+		foreach (CardRect o in others)
+		{
+			double dx = Math.Max(0.0, Math.Max(o.X - candidate.Right, candidate.X - o.Right));
+			double dy = Math.Max(0.0, Math.Max(o.Y - candidate.Bottom, candidate.Y - o.Bottom));
+			double d = (dx > 0.0 && dy > 0.0) ? Math.Sqrt(dx * dx + dy * dy) : Math.Max(dx, dy);
+			best = Math.Min(best, d);
+		}
+		return best;
 	}
 }

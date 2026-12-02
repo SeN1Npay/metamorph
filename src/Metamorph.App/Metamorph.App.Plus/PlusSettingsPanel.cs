@@ -43,6 +43,29 @@ internal static class PlusSettingsPanel
 			s.WallpaperAccent = v;
 			PlusLook.Tick(s);
 		}));
+		sp.Children.Add(Ui.Header("🌅 Утренний брифинг"));
+		sp.Children.Add(Ui.Hint("Раз в день, в выбранный час, Мета коротко расскажет пузырём: сколько напоминаний и задач на сегодня, какая тема активна. Без голоса и без Telegram. Сохраняется сразу."));
+		MorningBriefingSettings briefing = MorningBriefing.Settings;
+		sp.Children.Add(Toggle("Включить утренний брифинг от Меты", briefing.Enabled, v =>
+		{
+			briefing.Enabled = v;
+			MorningBriefing.Save();
+		}));
+		ComboBox briefingHour = new ComboBox { Width = 86.0, HorizontalAlignment = HorizontalAlignment.Left };
+		for (int h = 0; h < 24; h++)
+		{
+			briefingHour.Items.Add(h.ToString("00") + ":00");
+		}
+		briefingHour.SelectedIndex = Math.Clamp(briefing.Hour, 0, 23);
+		briefingHour.SelectionChanged += delegate
+		{
+			if (briefingHour.SelectedIndex >= 0)
+			{
+				briefing.Hour = briefingHour.SelectedIndex;
+				MorningBriefing.Save();
+			}
+		};
+		sp.Children.Add(Ui.Row("Говорить в", briefingHour));
 		return sp;
 	}
 
@@ -83,7 +106,23 @@ internal static class PlusSettingsPanel
 			}
 		};
 		sp.Children.Add(Ui.Row("Экран покоя через", minutes));
-		sp.Children.Add(Toggle("Discord: статус «Слушает Артист — Трек» с обложкой", s.Discord, v => s.Discord = v));
+
+		sp.Children.Add(Ui.Header("Шрифт"));
+		ComboBox font = new ComboBox { Width = 200.0, HorizontalAlignment = HorizontalAlignment.Left };
+		font.Items.Add(Loc.T("Системный (Segoe UI)"));
+		foreach (string f in ThemeFontService.CuratedFonts)
+		{
+			font.Items.Add(f);
+		}
+		font.SelectedIndex = Math.Max(0, Array.IndexOf(ThemeFontService.CuratedFonts, s.FontFamily) + 1);
+		font.SelectionChanged += delegate
+		{
+			s.FontFamily = font.SelectedIndex <= 0 ? "" : ThemeFontService.CuratedFonts[font.SelectedIndex - 1];
+			PlusService.Save();
+		};
+		sp.Children.Add(Ui.Row("Шрифт интерфейса Metamorph", font, "Применяется только к окнам самого Metamorph, системный шрифт Windows не меняется."));
+
+				sp.Children.Add(Toggle("Discord: статус «Слушает Артист — Трек» с обложкой", s.Discord, v => s.Discord = v));
 		TextBox id = Ui.TextBox(s.DiscordClientId, 240.0);
 		id.LostFocus += delegate
 		{
@@ -95,6 +134,17 @@ internal static class PlusSettingsPanel
 		};
 		sp.Children.Add(Ui.Row("Discord Application ID", id));
 		sp.Children.Add(Ui.Hint("Создайте приложение на discord.com/developers → Applications → New Application (назовите, например, «Яндекс Музыка») и вставьте его Application ID. Discord должен быть запущен на этом ПК."));
+		sp.Children.Add(Ui.Header("Доступность"));
+		sp.Children.Add(Toggle("✨ Курсор-компаньон: лёгкий след искр за курсором (цвет темы)", CursorCompanionService.Settings.Enabled, v =>
+		{
+			CursorCompanionService.Settings.Enabled = v;
+			CursorCompanionService.Save();
+		}));
+		sp.Children.Add(Toggle("🔤 Шрифт для дислексии (Comic Sans MS) для текста Metamorph", DyslexiaFontService.Enabled, v =>
+		{
+			DyslexiaFontService.SetEnabled(v);
+		}));
+		sp.Children.Add(Ui.Hint("Ctrl+Alt+H — история уведомлений Меты. Ctrl+Alt+Q — «Не беспокоить» (скрыть панель, док и карточки одной клавишей). Ctrl+Alt+S — «Тишина» (пауза обоев + тихие звуки). Ctrl+Alt+Z — экранная лупа."));
 		sp.Children.Add(Ui.Header("Резервная копия"));
 		sp.Children.Add(Ui.Hint("Все настройки, темы и напоминания в одном файле — для переноса на другой ПК."));
 		WrapPanel backup = new WrapPanel();
@@ -173,6 +223,10 @@ internal static class PlusSettingsPanel
 		}
 		_registered = true;
 		Loc.AddEnglish(
+			("Шрифт", "Font"),
+			("Системный (Segoe UI)", "System (Segoe UI)"),
+			("Шрифт интерфейса Metamorph", "Metamorph interface font"),
+			("Применяется только к окнам самого Metamorph, системный шрифт Windows не меняется.", "Applies only to Metamorph's own windows; the Windows system font is not changed."),
 			("Тема по времени суток (день / вечер / ночь)", "Theme by time of day (day / evening / night)"),
 			("Три слота с плавным переливом. Не включайте одновременно с «Расписанием день/ночь» выше — они будут переключать темы наперекор друг другу. Сохраняется сразу.", "Three slots with a smooth blend. Don't enable it together with the day/night schedule above — they would fight over the theme. Saved immediately."),
 			("Менять тему Metamorph самой: день / вечер / ночь (с плавным переливом)", "Switch the Metamorph theme automatically: day / evening / night (smooth blend)"),
@@ -205,5 +259,14 @@ internal static class PlusSettingsPanel
 			("↩  Восстановить из копии", "↩  Restore from backup"),
 			("Для запуска из исходников: git pull (если есть) → сборка → темы → запуск новой версии.", "When running from source: git pull (if available) → build → themes → launch the new version."),
 			("🔄  Пересобрать из исходников", "🔄  Rebuild from source"));
+		Loc.AddEnglish(
+			("Доступность", "Accessibility"),
+			("✨ Курсор-компаньон: лёгкий след искр за курсором (цвет темы)", "✨ Cursor companion: a light sparkle trail behind the cursor (theme colour)"),
+			("🔤 Шрифт для дислексии (Comic Sans MS) для текста Metamorph", "🔤 Dyslexia-friendly font (Comic Sans MS) for Metamorph's text"),
+			("Ctrl+Alt+H — история уведомлений Меты. Ctrl+Alt+Q — «Не беспокоить» (скрыть панель, док и карточки одной клавишей). Ctrl+Alt+S — «Тишина» (пауза обоев + тихие звуки). Ctrl+Alt+Z — экранная лупа.", "Ctrl+Alt+H — Meta's announcement history. Ctrl+Alt+Q — \"Do not disturb\" (hide bar, dock and cards with one key). Ctrl+Alt+S — \"Quiet mode\" (pause wallpaper + mute sounds). Ctrl+Alt+Z — screen loupe."),
+			("🌅 Утренний брифинг", "🌅 Morning briefing"),
+			("Раз в день, в выбранный час, Мета коротко расскажет пузырём: сколько напоминаний и задач на сегодня, какая тема активна. Без голоса и без Telegram. Сохраняется сразу.", "Once a day, at the chosen hour, Meta will briefly say in a speech bubble: how many reminders and tasks are due today, and which theme is active. No voice, no Telegram. Saved immediately."),
+			("Включить утренний брифинг от Меты", "Enable Meta's morning briefing"),
+			("Говорить в", "Speak at"));
 	}
 }
