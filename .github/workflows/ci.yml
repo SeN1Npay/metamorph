@@ -1,4 +1,5 @@
-# Сборка обеих редакций (Full + Public) и тесты на каждый push в main и на pull request.
+# Сборка Public и тесты на каждый push в main и на pull request. Full собирается только у автора:
+# её закрытой части (удалённой помощи) в публичном репозитории нет. Имя задачи оставлено прежним — на него ссылается защита ветки.
 name: CI
 
 on:
@@ -43,9 +44,6 @@ jobs:
       - name: Tests
         run: dotnet test tests/Metamorph.Tests/Metamorph.Tests.csproj -c Release --logger "trx;LogFileName=tests.trx" --results-directory TestResults
 
-      - name: Build Full
-        run: dotnet build src/Metamorph.App/Metamorph.App.csproj -c Release
-
       - name: Build Public
         run: dotnet build src/Metamorph.App/Metamorph.App.csproj -c Release -p:Edition=Public
 
@@ -65,11 +63,9 @@ jobs:
             }
             return ,$found
           }
-          $full = Scan 'src/Metamorph.App/bin/Release'
-          if ($full.Count -eq 0) { throw 'Sanity check failed: Remote Help not found even in the Full build' }
           $public = Scan 'src/Metamorph.App/bin/public/Release'
           if ($public.Count -gt 0) { throw "Remote Help leaked into the Public build: $($public -join '; ')" }
-          'OK: Full has Remote Help, Public does not.'
+          'OK: Public does not contain Remote Help.'
 
       - name: Upload test results
         if: always()

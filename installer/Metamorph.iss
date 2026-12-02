@@ -1,9 +1,9 @@
-﻿; Metamorph — установщик (Inno Setup 6/7). Собирается скриптом build-installer.cmd [full|public|all].
+; Metamorph — установщик (Inno Setup 6/7). Собирается скриптом build-installer.cmd [full|public|all].
 ;
 ; Редакции (/DEdition=...):
-;   Full   — для автора: все функции, включая удалённую помощь (MCP-мост для ИИ, туннели, установка сборок).
+;   Full   — только для автора, собирается из закрытых исходников.
 ;            Файл: Metamorph-Setup-<версия>-Full.exe
-;   Public — для других пользователей: код удалённой помощи в сборку не попадает вовсе.
+;   Public — для всех: публикуется в релизах.
 ;            Файл: Metamorph-Setup-<версия>.exe
 ; Обе редакции — одно приложение (один AppId): установка одной заменяет другую, настройки в %AppData%\Metamorph сохраняются.
 ; Версия берётся из <Version> в Metamorph.App.csproj (build-installer.cmd передаёт /DAppVersion=...).

@@ -12,8 +12,16 @@
     Сборка Public: dotnet publish ... -p:Edition=Public  (или build-installer.cmd public).
     У Public свои bin/obj, чтобы инкрементальная сборка не смешивала редакции.
   -->
+  <!--
+    Удалённая помощь — закрытая часть, её исходников в публичном репозитории нет.
+    Она лежит в отдельной папке metamorph-private рядом с репозиторием (или в MetamorphPrivateDir).
+    Без этой папки по умолчанию собирается Public; явная сборка Full без неё — ошибка.
+  -->
   <PropertyGroup>
-    <Edition Condition="'$(Edition)' == ''">Full</Edition>
+    <MetamorphPrivateDir Condition="'$(MetamorphPrivateDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\metamorph-private\'))</MetamorphPrivateDir>
+    <MetamorphHasPrivate Condition="Exists('$(MetamorphPrivateDir)src\Metamorph.Core.Remote')">true</MetamorphHasPrivate>
+    <Edition Condition="'$(Edition)' == '' AND '$(MetamorphHasPrivate)' == 'true'">Full</Edition>
+    <Edition Condition="'$(Edition)' == ''">Public</Edition>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Edition)' == 'Public' AND '$(MM_AGENT)' == ''">
     <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)\obj\public\</BaseIntermediateOutputPath>

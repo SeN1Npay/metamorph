@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using Metamorph.Core.Remote;
 using Metamorph.Core.Services;
 using Xunit;
 
@@ -25,16 +24,6 @@ public class BugReportAndBridgeTests
 	{
 		string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 		Assert.Equal("%USERPROFILE%\\x.log", BugReport.Mask(profile + "\\x.log"));
-	}
-
-	[Fact]
-	public void ReadsBearerToken()
-	{
-		HttpRequest withBearer = new HttpRequest { Headers = { ["Authorization"] = "Bearer abc123" } };
-		Assert.Equal("abc123", BridgeRouter.BearerToken(withBearer));
-		Assert.Null(BridgeRouter.BearerToken(new HttpRequest()));
-		Assert.Null(BridgeRouter.BearerToken(new HttpRequest { Headers = { ["Authorization"] = "Basic abc" } }));
-		Assert.Null(BridgeRouter.BearerToken(new HttpRequest { Headers = { ["Authorization"] = "Bearer   " } }));
 	}
 
 	[Fact]

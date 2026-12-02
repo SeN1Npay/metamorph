@@ -189,7 +189,7 @@ internal sealed class LauncherWindow : Window
 		("reminders", "Напоминания", "будильник, таймер"),
 		("tasks", "Задачи", "список дел"),
 		("cleaner", "MetaCleaner", "очистка диска, автозагрузка"),
-		("settings", "Настройки", "горячие клавиши, автозапуск, обновления, язык, удалённая помощь")
+		("settings", "Настройки", "горячие клавиши, автозапуск, обновления, язык")
 	};
 	private IEnumerable<LauncherItem> Commands()
 	{

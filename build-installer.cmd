@@ -1,22 +1,22 @@
 @echo off
 rem Metamorph: self-contained build + installer (Inno Setup 6 or 7).
 rem
-rem   build-installer.cmd full     - for me: ALL features incl. Remote Help (MCP bridge for AI, tunnels, install_build)
-rem   build-installer.cmd public   - for other users: Remote Help code is NOT compiled in at all
+rem   build-installer.cmd full     - author only: needs the private sources (..\metamorph-private), not in this repository
+rem   build-installer.cmd public   - for everyone: the edition published in GitHub Releases
 rem   build-installer.cmd all      - both
 rem   build-installer.cmd          - asks
 rem
 rem Result: artifacts\installer\Metamorph-Setup-<version>-Full.exe and/or Metamorph-Setup-<version>.exe
 rem Version is read from <Version> in src\Metamorph.App\Metamorph.App.csproj.
-rem The running Metamorph is NOT closed here (it may be hosting Remote Help); the installer closes it itself.
+rem The running Metamorph is NOT closed here; the installer closes it itself.
 setlocal EnableExtensions
 cd /d "%~dp0"
 
 set "EDITION=%~1"
 if not "%EDITION%"=="" goto haveedition
 echo Which installer to build?
-echo   1 - Full    (for me: all features incl. Remote Help)
-echo   2 - Public  (for other users: no Remote Help)
+echo   1 - Full    (author only, needs private sources)
+echo   2 - Public  (for everyone)
 echo   3 - Both
 set /p "CHOICE=Choice [1/2/3]: "
 if "%CHOICE%"=="1" set "EDITION=full"
@@ -65,19 +65,19 @@ dotnet publish src\Metamorph.App\Metamorph.App.csproj -c Release -r win-x64 --se
 if errorlevel 1 exit /b 1
 xcopy /E /I /Y themes "%OUT%\themes" >nul
 if /I not "%ED%"=="Public" goto skipcheck
-echo ===== [%ED%] checking that Remote Help is not inside =====
+echo ===== [%ED%] checking that private code is not inside =====
 findstr /M /C:"Metamorph.App.Remote" "%OUT%\*.dll" >nul 2>&1
 if not errorlevel 1 goto leak
 findstr /M /C:"Metamorph.Core.Remote" "%OUT%\*.dll" >nul 2>&1
 if not errorlevel 1 goto leak
-echo OK: no Remote Help code.
+echo OK: no private code.
 :skipcheck
 echo ===== [%ED%] installer =====
 "%ISCC%" /Q /DEdition=%ED% /DAppVersion=%VERSION% installer\Metamorph.iss
 if errorlevel 1 exit /b 1
 exit /b 0
 :leak
-echo ERROR: Remote Help code found in the Public build - installer NOT created.
+echo ERROR: private code found in the Public build - installer NOT created.
 exit /b 1
 
 :noinno

@@ -1,4 +1,4 @@
-﻿<Project>
+<Project>
   <!--
     Редакции Metamorph (свойство Edition задаётся в Directory.Build.props):
       Full   — METAMORPH_FULL: удалённая помощь (MCP-мост для ИИ, туннели, установка сборок) включена.
@@ -14,4 +14,13 @@
     <Compile Remove="Metamorph.App.Remote\**" />
     <Compile Remove="Metamorph.Core.Remote\**" />
   </ItemGroup>
+  <!-- Full: закрытые исходники удалённой помощи подключаются из metamorph-private. -->
+  <ItemGroup Condition="'$(Edition)' != 'Public' AND '$(MetamorphHasPrivate)' == 'true'">
+    <Compile Include="$(MetamorphPrivateDir)src\Metamorph.Core.Remote\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.Core'" Link="Metamorph.Core.Remote\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(MetamorphPrivateDir)src\Metamorph.App.Remote\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.App'" Link="Metamorph.App.Remote\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(MetamorphPrivateDir)tests\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.Tests'" Link="Private\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Target Name="MetamorphRequirePrivate" BeforeTargets="CoreCompile" Condition="'$(Edition)' != 'Public' AND '$(MetamorphHasPrivate)' != 'true'">
+    <Error Text="Редакция Full собирается только у автора: закрытые исходники удалённой помощи не найдены ($(MetamorphPrivateDir)). Соберите Public: -p:Edition=Public." />
+  </Target>
 </Project>
