@@ -74,6 +74,40 @@ internal sealed class TrayIcon : IDisposable
 
 	// Меню трея сгруппировано: вверху главное, дальше подменю «Вид», «Музыка», «Инструменты»,
 	// внизу — откат и выход. Раньше это был один столбец примерно из 25 пунктов.
+	private static readonly (string Text, string Action)[] MenuHotkeys =
+	{
+		("Открыть Metamorph", "showMain"), ("Лаунчер", "launcher"), ("Спросить Мету", "assistant"),
+		("Показать/скрыть панель", "toggleBar"), ("Показать/скрыть док", "toggleDock"), ("Показать остров", "showIsland"),
+		("Редактировать рабочий стол", "editDesktop"), ("Музыка: пауза", "musicPlayPause"), ("Мини-плеер", "musicMini"),
+		("Музыка на весь экран", "nowPlaying"), ("Быстрое напоминание", "quickReminder"), ("Голосовая заметка", "voiceNote"),
+		("Фокус (помодоро)", "focus"), ("История буфера", "clipboardHistory"), ("Игры с Метой", "games")
+	};
+
+	/// <summary>Подписывает пункты меню их горячими клавишами (справа, как в обычных программах).</summary>
+	private void LabelHotkeys(ToolStripItemCollection items)
+	{
+		Dictionary<string, string> keys = _app.Services.Settings.Current.Hotkeys ?? HotkeyActions.Defaults();
+		foreach (ToolStripItem item in items)
+		{
+			if (item is not ToolStripMenuItem mi)
+			{
+				continue;
+			}
+			foreach ((string text, string action) in MenuHotkeys)
+			{
+				if (mi.Text != null && mi.Text.Contains(Loc.T(text), StringComparison.OrdinalIgnoreCase) && keys.TryGetValue(action, out string g) && !string.IsNullOrWhiteSpace(g))
+				{
+					mi.ShortcutKeyDisplayString = g;
+					mi.ShowShortcutKeys = true;
+					break;
+				}
+			}
+			if (mi.DropDownItems.Count > 0)
+			{
+				LabelHotkeys(mi.DropDownItems);
+			}
+		}
+	}
 	private ContextMenuStrip BuildMenu()
 	{
 		Loc.AddEnglish(
@@ -214,7 +248,7 @@ internal sealed class TrayIcon : IDisposable
 			_mascotItem.Checked = _app.IsMascotVisible;
 			_musicPlayItem.Visible = MusicHub.IsStarted;
 		};
-		return contextMenuStrip;
+		LabelHotkeys(contextMenuStrip.Items);		return contextMenuStrip;
 	}
 
 	private void RebuildWallpapers()
