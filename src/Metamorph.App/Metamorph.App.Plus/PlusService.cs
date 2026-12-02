@@ -445,7 +445,8 @@ internal static class PlusService
 		}
 		try
 		{
-			string root = Path.GetFullPath(MusicSettingsStore.Root);
+			// Корень с завершающим разделителем: иначе запись «../Metamorph2/x» проходит проверку StartsWith (zip slip).
+			string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(MusicSettingsStore.Root)) + Path.DirectorySeparatorChar;
 			using ZipArchive zip = ZipFile.OpenRead(dialog.FileName);
 			foreach (ZipArchiveEntry entry in zip.Entries)
 			{
