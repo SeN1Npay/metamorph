@@ -183,7 +183,16 @@ internal sealed class TrayIcon : IDisposable
 			// Как и кнопка в главном окне — сначала спрашиваем.
 			if (MessageBox.Show(Loc.T("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?"), Loc.T("Вернуть исходный вид"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
 			{
-				await _app.RestoreOriginalAsync();
+				try
+				{
+					await _app.RestoreOriginalAsync();
+				}
+				catch (Exception ex)
+				{
+					// async-обработчик меню: необработанное исключение здесь роняет весь Metamorph.
+					Log.Error("Трей: возврат исходного вида", ex);
+					MessageBox.Show(Loc.T("Не удалось вернуть исходный вид: ") + ex.Message, "Metamorph", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+				}
 			}
 		});
 		if (App.HasRemoteHelp)

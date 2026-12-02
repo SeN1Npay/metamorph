@@ -91,7 +91,28 @@ public static class Calculator
 			return Math.Pow(num, ParseFactor());
 		}
 
+		/// <summary>Предел вложенности: «((((…» или «-----…» из тысяч символов иначе переполняют стек и роняют приложение.</summary>
+		private const int MaxDepth = 64;
+
+		private int _depth;
+
 		private double ParseUnary()
+		{
+			if (++_depth > MaxDepth)
+			{
+				throw new FormatException();
+			}
+			try
+			{
+				return ParseUnaryCore();
+			}
+			finally
+			{
+				_depth--;
+			}
+		}
+
+		private double ParseUnaryCore()
 		{
 			if (Eat('-'))
 			{
@@ -218,7 +239,7 @@ public static class Calculator
 			parser.SkipSpaces();
 			return parser.AtEnd && !double.IsNaN(value) && !double.IsInfinity(value);
 		}
-		catch (FormatException)
+		catch (Exception ex) when (ex is FormatException || ex is OverflowException || ex is ArgumentException)
 		{
 			return false;
 		}

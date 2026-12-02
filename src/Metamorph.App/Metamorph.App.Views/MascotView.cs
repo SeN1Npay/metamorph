@@ -593,7 +593,7 @@ internal sealed class MascotView : UserControl
 			_llmInfo.Text = Loc.T("Работает! Ответ модели: ") + (llmReply.Content ?? "—");
 			_status(Loc.T("Языковая модель подключена"), arg2: false);
 		}
-		catch (Exception ex) when (((ex is HttpRequestException || ex is TaskCanceledException || ex is InvalidOperationException || ex is JsonException) ? 1 : 0) != 0)
+		catch (Exception ex)
 		{
 			_llmInfo.Text = Loc.F("Не получилось: {0}", ex.Message) + "\n" + Loc.T("Для Ollama: установите ollama.com, выполните «ollama pull qwen2.5:7b» и проверьте, что сервер запущен.");
 		}
