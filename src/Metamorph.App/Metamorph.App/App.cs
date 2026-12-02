@@ -1057,6 +1057,12 @@ public class App : Application
 		}
 	}
 
+	/// <summary>Показать главное окно сразу на нужном разделе.</summary>
+	internal void ShowMainSection(string id)
+	{
+		ShowMainWindow();
+		_main?.SelectSection(id);
+	}
 	/// <summary>Выполнить действие горячей клавиши из палитры лаунчера или меню.</summary>
 	internal void RunHotkeyAction(string action)
 	{

@@ -178,6 +178,19 @@ internal sealed class LauncherWindow : Window
 		base.Top = workAreaDip.Top + workAreaDip.Height * 0.18;
 	}
 
+	private static readonly (string Id, string Title, string Words)[] Sections =
+	{
+		("themes", "Темы", "оформление, цвета, акцент, применить тему"),
+		("wallpaper", "Обои", "видеообои, картинки, GIF, расписание обоев"),
+		("mascot", "Мета-тян", "маскот, помощник, языковая модель, Telegram"),
+		("editor", "Редактор темы", "панель, док, остров, шрифт, стиль, курсор"),
+		("gallery", "Галерея тем", "скачать темы, каталог"),
+		("music", "Музыка", "Яндекс Музыка, плеер, Плюс, буфер обмена, звуки"),
+		("reminders", "Напоминания", "будильник, таймер"),
+		("tasks", "Задачи", "список дел"),
+		("cleaner", "MetaCleaner", "очистка диска, автозагрузка"),
+		("settings", "Настройки", "горячие клавиши, автозапуск, обновления, язык, удалённая помощь")
+	};
 	private IEnumerable<LauncherItem> Commands()
 	{
 		foreach (ThemeProfile item in _app.Services.Profiles.LoadAll())
@@ -188,7 +201,12 @@ internal sealed class LauncherWindow : Window
 				_app.ApplyThemeAsync(t);
 			});
 		}
-		// Все действия горячих клавиш попадают в палитру автоматически, с подписью сочетания.
+		// Поиск по разделам Metamorph: «обои», «док», «шрифт» и т. п. сразу открывают нужную вкладку.
+		foreach ((string Id, string Title, string Words) s in Sections)
+		{
+			string id = s.Id;
+			yield return new LauncherItem(Loc.T("Раздел") + ": " + Loc.T(s.Title) + " — " + Loc.T(s.Words), Loc.T("Открыть в Metamorph"), "⚙", () => _app.ShowMainSection(id));
+		}		// Все действия горячих клавиш попадают в палитру автоматически, с подписью сочетания.
 		// Оконные (половины экрана, по центру) не включаем: из лаунчера они применились бы к самому лаунчеру.
 		Dictionary<string, string> keys = _app.Services.Settings.Current.Hotkeys ?? HotkeyActions.Defaults();
 		foreach (string action in HotkeyActions.All)

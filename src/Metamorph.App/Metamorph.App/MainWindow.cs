@@ -128,6 +128,37 @@ public class MainWindow : Window, IComponentConnector
 	// сразу после загрузки остальных вкладок, поэтому не участвует в IComponentConnector.Connect.
 	internal TabItem? CleanerTab;
 
+	/// <summary>Открыть раздел по id (палитра лаунчера, главный экран). Возвращает false, если раздела нет.</summary>
+	internal bool SelectSection(string id)
+	{
+		TabItem? tab = id switch
+		{
+			"themes" => Tabs.Items.Count > 0 ? Tabs.Items[0] as TabItem : null,
+			"wallpaper" => WallpaperTab,
+			"mascot" => MascotTab,
+			"editor" => EditorTab,
+			"gallery" => GalleryTab,
+			"settings" => SettingsTab,
+			"cleaner" => CleanerTab,
+			_ => null
+		};
+		if (tab == null)
+		{
+			string? word = id switch { "music" => "Музык", "reminders" => "Напомин", "tasks" => "Задач", _ => null };
+			if (word != null)
+			{
+				tab = Tabs.Items.OfType<TabItem>().FirstOrDefault(t => (t.Header?.ToString() ?? "").Contains(word, StringComparison.OrdinalIgnoreCase)
+					|| (t.Header?.ToString() ?? "").Contains(Loc.T(word), StringComparison.OrdinalIgnoreCase));
+			}
+		}
+		if (tab == null || !Tabs.Items.Contains(tab))
+		{
+			return false;
+		}
+		Tabs.SelectedItem = tab;
+		return true;
+	}
+
 	internal CheckBox AutostartCheck;
 
 	internal TextBlock StatusText;
