@@ -8,7 +8,7 @@
 Сборка установщика (папка Metamorph):
     build-installer.cmd
 
-Готовый файл: artifacts\installer\Metamorph-Setup-1.6.0.exe — его и передавайте.
+Готовый файл: artifacts\installer\Metamorph-Setup-<версия>.exe (Public, для других пользователей; *-Full.exe — только для себя) — его и передавайте.
 
 Что делает установщик:
   - спрашивает папку установки (по умолчанию %LocalAppData%\Programs\Metamorph — без прав администратора;
