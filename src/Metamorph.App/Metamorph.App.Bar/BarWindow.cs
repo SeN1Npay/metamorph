@@ -224,6 +224,70 @@ public class BarWindow : Window, IComponentConnector
 		};
 	}
 
+	/// <summary>
+	/// ПКМ по модулю без собственного меню: настроить панель, открыть Metamorph, скрыть панель.
+	/// Рабочие столы и трей обрабатывают правый клик сами — им меню не добавляем.
+	/// </summary>
+	private void AttachModuleMenu(BarModule module, string name)
+	{
+		if (module is WorkspacesModule || module is TrayModule || module.View == null)
+		{
+			return;
+		}
+		module.View.MouseRightButtonUp += delegate(object _, System.Windows.Input.MouseButtonEventArgs e)
+		{
+			if (e.Handled)
+			{
+				return;
+			}
+			e.Handled = true;
+			try
+			{
+				ContextMenu menu = new ContextMenu
+				{
+					PlacementTarget = module.View,
+					Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint
+				};
+				MenuItem title = new MenuItem { Header = Loc.T("Модуль") + ": " + name, IsEnabled = false };
+				menu.Items.Add(title);
+				menu.Items.Add(new Separator());
+				MenuItem setup = new MenuItem { Header = Loc.T("Настроить панель…") };
+				setup.Click += delegate
+				{
+					global::Metamorph.App.App.Current?.ShowMainSection("editor");
+				};
+				menu.Items.Add(setup);
+				MenuItem open = new MenuItem { Header = Loc.T("Открыть Metamorph") };
+				open.Click += delegate
+				{
+					global::Metamorph.App.App.Current?.ShowMainWindow();
+				};
+				menu.Items.Add(open);
+				menu.Items.Add(new Separator());
+				MenuItem hide = new MenuItem { Header = Loc.T("Скрыть панель (вернуть: трей → Вид → Показать/скрыть панель)") };
+				hide.Click += delegate
+				{
+					base.Dispatcher.BeginInvoke(new Action(delegate
+					{
+						try
+						{
+							global::Metamorph.App.App.Current.Session.ToggleBar();
+						}
+						catch (Exception ex)
+						{
+							Log.Error("Панель: скрыть", ex);
+						}
+					}));
+				};
+				menu.Items.Add(hide);
+				menu.IsOpen = true;
+			}
+			catch (Exception ex)
+			{
+				Log.Error("Панель: меню модуля", ex);
+			}
+		};
+	}
 	private void AddModules(Panel panel, IEnumerable<string> names, BarContext context, Side side)
 	{
 		List<FrameworkElement> list = new List<FrameworkElement>();
@@ -242,6 +306,7 @@ public class BarWindow : Window, IComponentConnector
 			if (barModule != null)
 			{
 				_modules.Add(barModule);
+				AttachModuleMenu(barModule, name);
 				list.Add((_style == BarStyle.Powerline || !_profile.Bar.Animations) ? barModule.View : WithHover(barModule.View));
 			}
 		}

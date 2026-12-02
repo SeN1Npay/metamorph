@@ -1961,7 +1961,11 @@ internal sealed class IslandWindow : Window
 			});
 			menu.Items.Add(new Separator());
 		}
-		Add("Открыть Metamorph", _openMainWindow);
+		Add("Музыка: пауза / продолжить", global::Metamorph.App.Music.MusicHub.TogglePlay);
+		Add("Настроить остров…", delegate
+		{
+			global::Metamorph.App.App.Current?.ShowMainSection("editor");
+		});		Add("Открыть Metamorph", _openMainWindow);
 		menu.Items.Add(new Separator());
 		Add("Скрыть остров (вернуть: трей → Вид → Показать остров)", base.Close);
 		menu.IsOpen = true;
