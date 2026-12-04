@@ -33,6 +33,21 @@ internal static class GuardSelfTest
 				sb.AppendLine("rollback: " + GuardRulesUpdater.Rollback(settings));
 				GuardSettingsStore.Save(settings);
 			}
+			if (args.Contains("--quarantine"))
+			{
+				string file = targets.First(File.Exists);
+				string before = GuardScanner.Sha256OfFile(file) ?? "";
+				GuardSettings temp = new GuardSettings();
+				GuardQuarantine.Add(temp, file, "SELFTEST");
+				QuarantineEntry entry = temp.Quarantine[0];
+				string stored = Path.Combine(YaraEngine.Root, "quarantine", entry.StoredName);
+				bool plainInside = File.ReadAllText(stored, Encoding.ASCII).Contains("EICAR-STANDARD");
+				sb.AppendLine($"quarantine: originalGone={!File.Exists(file)} stored={File.Exists(stored)} encrypted={entry.Encrypted} plainTextInside={plainInside} firm={GuardService.RestoreQuestion(entry).Contains("кряков")}");
+				string back = GuardQuarantine.Restore(temp, entry);
+				string after = GuardScanner.Sha256OfFile(back) ?? "";
+				sb.AppendLine($"restore: path={back} sameHash={string.Equals(before, after, StringComparison.OrdinalIgnoreCase)} storedGone={!File.Exists(stored)} entries={temp.Quarantine.Count}");
+				return 0;
+			}
 			for (int pass = 1; pass <= 2; pass++)
 			{
 				GuardScanResult r = Task.Run(() => GuardScanner.ScanAsync(targets, settings, new Progress<string>(), CancellationToken.None)).GetAwaiter().GetResult();
