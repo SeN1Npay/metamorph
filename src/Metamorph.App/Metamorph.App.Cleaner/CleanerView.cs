@@ -144,6 +144,9 @@ internal sealed class CleanerView : UserControl
 		StackPanel root = new StackPanel { Margin = new Thickness(18.0, 14.0, 18.0, 14.0) };
 		root.Children.Add(Ui.Header("MetaCleaner"));
 		root.Children.Add(Ui.Hint("Сам чистит только известные временные папки и кэши. Личные файлы — только по вашей кнопке и только в корзину."));
+		root.Children.Add(Ui.Header("Защита"));
+		root.Children.Add(new Metamorph.App.Guard.GuardView(app, status, _settings, RescanStartup));
+		root.Children.Add(Ui.Header("Очистка"));
 		root.Children.Add(BuildSummary());
 		root.Children.Add(Ui.Header("Что чистим"));
 		root.Children.Add(_tiles);
