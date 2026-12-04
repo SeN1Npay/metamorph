@@ -35,7 +35,20 @@ public sealed class GuardSettings
 
 	public List<QuarantineEntry> Quarantine { get; set; } = new List<QuarantineEntry>();
 
-	// «Это не угроза»: правило + путь, больше не показываем.
+	// «Это не угроза» по SHA-256 файла: изменённый файл проверяется заново.
+	public List<string> TrustedHashes { get; set; } = new List<string>();
+
+	// Исключённые папки (не корень диска и не весь профиль — см. GuardExclusions.Validate).
+	public List<string> Exclusions { get; set; } = new List<string>();
+
+	// Отключённые пользователем правила (вдобавок к GuardDefaults.Pins).
+	public List<string> Pins { get; set; } = new List<string>();
+
+	public string? PreviousRulesVersion { get; set; }
+
+	public int PreviousRuleCount { get; set; }
+
+	// Старый формат «Не угроза» (правило + путь) — читается для совместимости.
 	public List<string> Ignored { get; set; } = new List<string>();
 }
 
@@ -52,6 +65,15 @@ public sealed class QuarantineEntry
 	public long SizeBytes { get; set; }
 
 	public string DateUtc { get; set; } = "";
+
+	// Новый карантин: содержимое зашифровано AES, ключ защищён DPAPI текущего пользователя.
+	public bool Encrypted { get; set; }
+
+	public string? ProtectedKey { get; set; }
+
+	public string? Iv { get; set; }
+
+	public string? Sha256 { get; set; }
 }
 
 public static class GuardIgnore
