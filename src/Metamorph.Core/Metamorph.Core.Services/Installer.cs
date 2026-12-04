@@ -21,7 +21,8 @@ public static class Installer
 
 	public static string StartMenuShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Metamorph.lnk");
 
-	public static string RemoteHelpShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Metamorph Remote Help.lnk");
+	// Ярлыки необязательных модулей (см. AppExtensions) — в меню «Пуск» рядом с основным.
+	public static string ExtensionShortcutPath(ExtensionShortcut shortcut) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Path.GetFileName(shortcut.FileName));
 
 	public static string UninstallKey => "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Metamorph";
 
@@ -50,18 +51,17 @@ public static class Installer
 		}
 		string installedExe = InstalledExe;
 		CreateShortcut(StartMenuShortcut, installedExe, "", "Metamorph — райсинг Windows 10");
-#if METAMORPH_FULL
-		try
+		foreach (ExtensionShortcut shortcut in AppExtensions.Shortcuts)
 		{
-			CreateShortcut(RemoteHelpShortcut, installedExe, "--remote-help", "Metamorph — удалённая помощь для ИИ-помощника");
+			try
+			{
+				CreateShortcut(ExtensionShortcutPath(shortcut), installedExe, shortcut.Arguments, shortcut.Description);
+			}
+			catch (Exception ex)
+			{
+				Log.Warn("Ярлык " + shortcut.FileName + ": " + ex.Message);
+			}
 		}
-		catch (Exception ex)
-		{
-			Log.Warn("Ярлык удалённой помощи: " + ex.Message);
-		}
-#else
-		TryDelete(RemoteHelpShortcut);
-#endif
 		Register(installedExe, version);
 		Log.Info("Установлено в " + InstallDir);
 		return installedExe;
@@ -97,7 +97,10 @@ public static class Installer
 	{
 		AutostartService.SetEnabled(enabled: false, "");
 		TryDelete(StartMenuShortcut);
-		TryDelete(RemoteHelpShortcut);
+		foreach (ExtensionShortcut shortcut in AppExtensions.Shortcuts)
+		{
+			TryDelete(ExtensionShortcutPath(shortcut));
+		}
 		DeleteTree(UninstallKey);
 		DeleteTree("Software\\Classes\\Metamorph.Theme");
 		if (Reg.Get("Software\\Classes\\.mmtheme", "") as string == "Metamorph.Theme")

@@ -8,18 +8,18 @@
     <BaseOutputPath>/tmp/mmbuild/$(MM_AGENT)/$(MSBuildProjectName)/bin/</BaseOutputPath>
   </PropertyGroup>
   <!--
-    Редакция: Full (по умолчанию — для автора, с удалённой помощью/MCP) или Public (для других пользователей).
+    Редакция: Full (по умолчанию у автора — с закрытыми модулями) или Public (для всех).
     Сборка Public: dotnet publish ... -p:Edition=Public  (или build-installer.cmd public).
     У Public свои bin/obj, чтобы инкрементальная сборка не смешивала редакции.
   -->
   <!--
-    Удалённая помощь — закрытая часть, её исходников в публичном репозитории нет.
-    Она лежит в отдельной папке metamorph-private рядом с репозиторием (или в MetamorphPrivateDir).
+    Закрытые модули автора не входят в публичный репозиторий.
+    Они лежат в отдельной папке metamorph-private рядом с репозиторием (или в MetamorphPrivateDir).
     Без этой папки по умолчанию собирается Public; явная сборка Full без неё — ошибка.
   -->
   <PropertyGroup>
     <MetamorphPrivateDir Condition="'$(MetamorphPrivateDir)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\metamorph-private\'))</MetamorphPrivateDir>
-    <MetamorphHasPrivate Condition="Exists('$(MetamorphPrivateDir)src\Metamorph.Core.Remote')">true</MetamorphHasPrivate>
+    <MetamorphHasPrivate Condition="Exists('$(MetamorphPrivateDir)src\Core')">true</MetamorphHasPrivate>
     <Edition Condition="'$(Edition)' == '' AND '$(MetamorphHasPrivate)' == 'true'">Full</Edition>
     <Edition Condition="'$(Edition)' == ''">Public</Edition>
   </PropertyGroup>

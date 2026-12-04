@@ -236,11 +236,12 @@ internal sealed class TrayIcon : IDisposable
 				}
 			}
 		});
-		if (App.HasRemoteHelp)
+		foreach (ExtensionAction extensionAction in AppExtensions.Actions)
 		{
-			contextMenuStrip.Items.Add(Loc.T("Удалённая помощь (для ИИ)…"), null, delegate
+			ExtensionAction action = extensionAction;
+			contextMenuStrip.Items.Add(Loc.T(action.Title), null, delegate
 			{
-				App.StartRemoteHelp();
+				action.Run();
 			});
 		}
 		contextMenuStrip.Items.Add(new ToolStripSeparator());

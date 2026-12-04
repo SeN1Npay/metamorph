@@ -35,8 +35,6 @@ public sealed class CommandLineOptions
 
 	public bool KeepFiles { get; private set; }
 
-	public bool RemoteHelp { get; private set; }
-
 	public static CommandLineOptions Parse(string[] args)
 	{
 		CommandLineOptions commandLineOptions = new CommandLineOptions();
@@ -106,10 +104,6 @@ public sealed class CommandLineOptions
 				continue;
 			case "--keep-files":
 				commandLineOptions.KeepFiles = true;
-				continue;
-			case "--bridge":
-			case "--remote-help":
-				commandLineOptions.RemoteHelp = true;
 				continue;
 			}
 			if (!args[i].StartsWith("-", StringComparison.Ordinal) && File.Exists(args[i]))

@@ -1,5 +1,5 @@
 # Сборка Public и тесты на каждый push в main и на pull request. Full собирается только у автора:
-# её закрытой части (удалённой помощи) в публичном репозитории нет. Имя задачи оставлено прежним — на него ссылается защита ветки.
+# закрытых модулей в публичном репозитории нет. Имя задачи оставлено прежним — на него ссылается защита ветки.
 name: CI
 
 on:
@@ -47,7 +47,7 @@ jobs:
       - name: Build Public
         run: dotnet build src/Metamorph.App/Metamorph.App.csproj -c Release -p:Edition=Public
 
-      - name: Public must not contain Remote Help
+      - name: Public must not contain private modules
         shell: pwsh
         run: |
           function Scan($dir) {
@@ -57,15 +57,15 @@ jobs:
             foreach ($d in $dlls) {
               $b = [IO.File]::ReadAllBytes($d.FullName)
               $t = [Text.Encoding]::UTF8.GetString($b) + [Text.Encoding]::Unicode.GetString($b)
-              foreach ($s in 'Metamorph.App.Remote', 'Metamorph.Core.Remote', 'BridgeWindow', 'install_build') {
+              foreach ($s in @('MetamorphPrivate')) {
                 if ($t.Contains($s)) { $found += "$s in $($d.Name)" }
               }
             }
             return ,$found
           }
           $public = Scan 'src/Metamorph.App/bin/public/Release'
-          if ($public.Count -gt 0) { throw "Remote Help leaked into the Public build: $($public -join '; ')" }
-          'OK: Public does not contain Remote Help.'
+          if ($public.Count -gt 0) { throw "Private modules leaked into the Public build: $($public -join '; ')" }
+          'OK: Public does not contain private modules.'
 
       - name: Upload test results
         if: always()

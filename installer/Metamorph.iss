@@ -61,22 +61,12 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
-[InstallDelete]
-; При переходе Full -> Public убираем ярлык удалённой помощи.
-#if Edition == "Public"
-Type: files; Name: "{autoprograms}\{#AppName} Remote Help.lnk"
-Type: files; Name: "{userprograms}\{#AppName} Remote Help.lnk"
-#endif
-
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
-#if Edition == "Full"
-Name: "{autoprograms}\{#AppName} Remote Help"; Filename: "{app}\{#AppExe}"; Parameters: "--remote-help"; WorkingDir: "{app}"; Comment: "Metamorph — удалённая помощь для ИИ-помощника"
-#endif
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
@@ -86,3 +76,9 @@ Filename: "{cmd}"; Parameters: "/C taskkill /IM {#AppExe} /F"; Flags: runhidden;
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
+
+; Закрытые модули автора (только локальная сборка Full).
+#define PrivateIss AddBackslash(SourcePath) + "..\..\metamorph-private\installer\private.iss"
+#if Edition == "Full" && FileExists(PrivateIss)
+  #include PrivateIss
+#endif

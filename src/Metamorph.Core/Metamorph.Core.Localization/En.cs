@@ -71,7 +71,6 @@ internal static class En
 		map["нет данных"] = "no data";
 		map["таймаут"] = "timeout";
 		map["Metamorph — райсинг Windows 10"] = "Metamorph — Windows 10 ricing";
-		map["Metamorph — удалённая помощь для ИИ-помощника"] = "Metamorph — Remote help for an AI assistant";
 		map["В SHA256SUMS нет хэша архива"] = "SHA256SUMS has no hash for the archive";
 		map["Контрольная сумма архива не совпала — обновление отменено"] = "Archive checksum mismatch — update cancelled";
 		map["В архиве нет Metamorph.exe"] = "The archive has no Metamorph.exe";
@@ -853,15 +852,12 @@ internal static class En
 		map["Умею: «следующая тема», «тема Nord», «удиви меня», «обои котик» (по имени файла из «Моих обоев»), «следующие обои», «громкость 30», «тише», «следующий трек», «что играет», «таймер на 10 минут», «помодоро», «который час», «открой блокнот», «найди котиков», «потанцуй», «пошути»."] = "I can: “next theme”, “theme Nord”, “surprise me”, “wallpaper cat” (by file name from “My wallpapers”), “next wallpaper”, “volume 30”, “quieter”, “next track”, “what’s playing”, “timer for 10 minutes”, “pomodoro”, “what time is it”, “open notepad”, “search for cats”, “dance”, “tell a joke”.";
 		map["Обои снова двигаются!"] = "Wallpaper is moving again!";
 		map["Кадры разного размера"] = "Frames have different sizes";
-		map["удалённая помощь"] = "remote help";
 		map["«Мои обои» пусты — добавьте GIF, видео или картинку на вкладке «Обои»."] = "“My wallpapers” is empty — add a GIF, video or picture on the Wallpaper tab.";
 		map["Анимированные обои на паузе"] = "Animated wallpaper paused";
 		map["Анимированные обои снова двигаются"] = "Animated wallpaper is moving again";
-		map["Удалённая помощь (для ИИ)…"] = "Remote help (for AI)…";
 		map["(«Мои обои» пусты)"] = "(“My wallpapers” is empty)";
 		map["Добавить GIF или видео…"] = "Add GIF or video…";
 		map["Пауза GIF/видео-обоев"] = "Pause GIF/video wallpaper";
-		map["Удалённая помощь: окно со ссылкой, по которой ИИ-помощник может посмотреть экран, журналы и сам исправить ошибку на этом компьютере. Доступ работает, только пока окно открыто."] = "Remote help: a window with a link that lets an AI assistant look at the screen and logs and fix a problem on this PC itself. Access works only while the window is open.";
 		map["Свой GIF, видео (mp4, webm, mov…) или картинка — за значками рабочего стола. Добавьте файл кнопкой или просто перетащите его в это окно, потом щёлкните по плитке."] = "Your own GIF, video (mp4, webm, mov…) or picture behind the desktop icons. Add a file with the button or just drag it into this window, then click its tile.";
 		map["Небольшие файлы копируются в библиотеку Metamorph, большие видео и папки добавляются ссылкой. Правый клик по плитке — показать в проводнике или убрать."] = "Small files are copied into the Metamorph library, large videos and folders are added as links. Right-click a tile to show it in Explorer or remove it.";
 		map["Папка для слайд-шоу…"] = "Folder for a slideshow…";
@@ -894,9 +890,7 @@ internal static class En
 		map["Скачиваю cloudflared: {0:0} МБ…"] = "Downloading cloudflared: {0:0} MB…";
 		map["Создаю ссылку через Cloudflare…"] = "Creating a link via Cloudflare…";
 		map["Cloudflare недоступен, пробую localhost.run…"] = "Cloudflare is unavailable, trying localhost.run…";
-		map["Metamorph — удалённая помощь"] = "Metamorph — Remote help";
 		map["Копировать"] = "Copy";
-		map["Удалённая помощь"] = "Remote help";
 		map["Пока это окно открыто, ИИ-помощник по ссылке ниже может видеть экран, читать журналы Metamorph, выполнять команды и ставить исправленные сборки — чтобы найти и починить ошибку прямо на этом компьютере."] = "While this window is open, an AI assistant with the link below can see the screen, read Metamorph logs, run commands and install fixed builds — to find and fix a problem right on this PC.";
 		map["1. Дождитесь ссылки.  2. Нажмите «Копировать» и отправьте её в чат ИИ-помощнику.  3. Когда закончите — закройте окно: доступ сразу прекратится."] = "1. Wait for the link.  2. Click “Copy” and send it to the AI assistant in the chat.  3. When you are done, close the window: access stops immediately.";
 		map["Не показывайте ссылку посторонним: по ней можно управлять этим компьютером."] = "Do not share the link with strangers: it allows controlling this PC.";

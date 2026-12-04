@@ -18,9 +18,6 @@ using Metamorph.App.Games;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Launcher;
 using Metamorph.App.Mascot;
-#if METAMORPH_FULL
-using Metamorph.App.Remote;
-#endif
 using Metamorph.App.Windows;
 using Metamorph.Core.Assistant;
 using Metamorph.Core.Localization;
@@ -88,8 +85,6 @@ public class App : Application
 
 	private static readonly DateTime StartedAt = Process.GetCurrentProcess().StartTime;
 
-	private Mutex? _remoteMutex;
-
 	private bool _contentLoaded;
 
 	internal FocusTimer Focus { get; } = new FocusTimer();
@@ -123,15 +118,15 @@ public class App : Application
 
 	public static Version AppVersion => typeof(App).Assembly.GetName().Version ?? new Version(1, 0, 0);
 
-	// Редакция сборки: Full (для автора, с удалённой помощью) или Public (для других пользователей).
+	// Редакция сборки: Full (локальная сборка автора с закрытыми модулями) или Public (для всех).
 	// Задаётся при сборке: dotnet publish -p:Edition=Public (см. Directory.Build.targets, build-installer.cmd).
 #if METAMORPH_FULL
-	public static bool HasRemoteHelp => true;
+	public static bool IsFullEdition => true;
 #else
-	public static bool HasRemoteHelp => false;
+	public static bool IsFullEdition => false;
 #endif
 
-	public static string EditionName => HasRemoteHelp ? "Full" : "Public";
+	public static string EditionName => IsFullEdition ? "Full" : "Public";
 
 	public static string VersionText => $"{AppVersion.Major}.{AppVersion.Minor}.{AppVersion.Build}";
 
@@ -644,13 +639,10 @@ public class App : Application
 			RunUninstall(commandLineOptions);
 			return;
 		}
-#if METAMORPH_FULL
-		if (commandLineOptions.RemoteHelp)
+		if (AppExtensions.HandleStartup(e.Args))
 		{
-			RunRemoteHelp();
 			return;
 		}
-#endif
 		_mutex = new Mutex(initiallyOwned: true, "Local\\Metamorph.SingleInstance", out var createdNew);
 		if (!createdNew)
 		{
@@ -1427,8 +1419,9 @@ public class App : Application
 		case "pause-wallpaper":
 			ToggleWallpaperPause();
 			return;
-		case "remote-help":
-			StartRemoteHelp();
+		}
+		if (AppExtensions.TryRunCommand(command))
+		{
 			return;
 		}
 		if (command.StartsWith("wallpaper:", StringComparison.Ordinal))
@@ -1613,9 +1606,9 @@ public class App : Application
 
 	public async Task InstallUpdateAsync(ReleaseInfo release, IProgress<double>? progress = null)
 	{
-		if (HasRemoteHelp)
+		if (IsFullEdition)
 		{
-			// Full-редакция собирается только локально: релиз на GitHub — Public, он заменил бы её и убрал удалённую помощь.
+			// Full-редакция собирается только локально: релиз на GitHub — Public, он заменил бы её и убрал закрытые модули.
 			try
 			{
 				Process.Start(new ProcessStartInfo(release.HtmlUrl)
@@ -1677,110 +1670,6 @@ public class App : Application
 				MessageBox.Show(Loc.F("Не удалось установить: {0}", ex.Message), "Metamorph", MessageBoxButton.OK, MessageBoxImage.Hand);
 			}
 			return false;
-		}
-	}
-
-	public static void StartRemoteHelp()
-	{
-		if (!HasRemoteHelp)
-		{
-			return;
-		}
-		try
-		{
-			Process.Start(new ProcessStartInfo(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Metamorph.exe"), "--remote-help")
-			{
-				UseShellExecute = false
-			})?.Dispose();
-		}
-		catch (Exception ex)
-		{
-			Log.Error("Удалённая помощь", ex);
-			MessageBox.Show(ex.Message, "Metamorph", MessageBoxButton.OK, MessageBoxImage.Hand);
-		}
-	}
-
-	private void RunRemoteHelp()
-	{
-#if METAMORPH_FULL
-		_remoteMutex = new Mutex(initiallyOwned: true, "Local\\Metamorph.RemoteHelp", out var createdNew);
-		if (!createdNew)
-		{
-			_remoteMutex.Dispose();
-			_remoteMutex = null;
-			ActivateRemoteHelpWindow();
-			Shutdown();
-			return;
-		}
-		AppPaths appPaths = new AppPaths();
-		Log.Init(Path.Combine(appPaths.Root, "remote-help.log"));
-		Log.Info($"Удалённая помощь {VersionText}, pid {Environment.ProcessId}");
-		try
-		{
-			Loc.SetLanguage(new AppSettingsStore(appPaths).Current.Language);
-		}
-		catch
-		{
-		}
-		base.DispatcherUnhandledException += delegate(object _, DispatcherUnhandledExceptionEventArgs args)
-		{
-			Log.Error("Удалённая помощь: ошибка интерфейса", args.Exception);
-			args.Handled = true;
-		};
-		AppDomain.CurrentDomain.UnhandledException += delegate(object _, UnhandledExceptionEventArgs args)
-		{
-			Log.Error("Удалённая помощь: сбой", args.ExceptionObject as Exception);
-		};
-		TaskScheduler.UnobservedTaskException += delegate(object? _, UnobservedTaskExceptionEventArgs args)
-		{
-			Log.Warn("Удалённая помощь: " + args.Exception.GetBaseException().Message);
-			args.SetObserved();
-		};
-		BridgeWindow bridgeWindow = new BridgeWindow(appPaths);
-		bridgeWindow.Closed += delegate
-		{
-			try
-			{
-				_remoteMutex?.ReleaseMutex();
-			}
-			catch
-			{
-			}
-			_remoteMutex?.Dispose();
-			_remoteMutex = null;
-			Shutdown();
-		};
-		bridgeWindow.Show();
-		bridgeWindow.Activate();
-#else
-		Shutdown();
-#endif
-	}
-
-	private static void ActivateRemoteHelpWindow()
-	{
-		Process[] processesByName = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "Metamorph"));
-		foreach (Process process in processesByName)
-		{
-			using (process)
-			{
-				try
-				{
-					if (process.Id != Environment.ProcessId && process.MainWindowHandle != IntPtr.Zero)
-					{
-						string mainWindowTitle = process.MainWindowTitle;
-						if (mainWindowTitle.Contains(Loc.T("удалённая помощь"), StringComparison.OrdinalIgnoreCase) || mainWindowTitle.Contains("Remote help", StringComparison.OrdinalIgnoreCase))
-						{
-							NativeMethods.ShowWindow(process.MainWindowHandle, 9);
-							Win32.SetForegroundWindow(process.MainWindowHandle);
-							break;
-						}
-					}
-				}
-				catch
-				{
-				}
-			}
 		}
 	}
 
@@ -1877,17 +1766,6 @@ public class App : Application
 	protected override void OnExit(ExitEventArgs e)
 	{
 		Session?.Shutdown();
-		if (_remoteMutex != null)
-		{
-			try
-			{
-				_remoteMutex.ReleaseMutex();
-			}
-			catch
-			{
-			}
-			_remoteMutex.Dispose();
-		}
 		if (_mutex != null)
 		{
 			try

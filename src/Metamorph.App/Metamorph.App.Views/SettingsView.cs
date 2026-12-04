@@ -302,12 +302,19 @@ internal sealed class SettingsView : UserControl
 			}
 		}));
 		_root.Children.Add(wrapPanel3);
-		if (App.HasRemoteHelp)
+		foreach (ExtensionAction extensionAction in AppExtensions.Actions)
 		{
-			_root.Children.Add(Ui.Hint("Удалённая помощь: окно со ссылкой, по которой ИИ-помощник может посмотреть экран, журналы и сам исправить ошибку на этом компьютере. Доступ работает, только пока окно открыто."));
-			WrapPanel wrapPanel4 = new WrapPanel();
-			wrapPanel4.Children.Add(Ui.Button("Удалённая помощь (для ИИ)…", App.StartRemoteHelp));
-			_root.Children.Add(wrapPanel4);
+			ExtensionAction action = extensionAction;
+			if (!string.IsNullOrEmpty(action.Hint))
+			{
+				_root.Children.Add(Ui.Hint(action.Hint));
+			}
+			WrapPanel extensionPanel = new WrapPanel();
+			extensionPanel.Children.Add(Ui.Button(action.Title, delegate
+			{
+				action.Run();
+			}));
+			_root.Children.Add(extensionPanel);
 		}
 		WrapPanel wrapPanel5 = new WrapPanel
 		{

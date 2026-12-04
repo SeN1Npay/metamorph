@@ -1,8 +1,8 @@
 <Project>
   <!--
     Редакции Metamorph (свойство Edition задаётся в Directory.Build.props):
-      Full   — METAMORPH_FULL: удалённая помощь (MCP-мост для ИИ, туннели, установка сборок) включена.
-      Public — METAMORPH_PUBLIC: папки *.Remote не компилируются вовсе, пункты меню/кнопки скрыты.
+      Full   — METAMORPH_FULL: локальная сборка автора, подключает закрытые модули из metamorph-private.
+      Public — METAMORPH_PUBLIC: только открытый код.
   -->
   <PropertyGroup Condition="'$(Edition)' != 'Public'">
     <DefineConstants>$(DefineConstants);METAMORPH_FULL</DefineConstants>
@@ -10,17 +10,13 @@
   <PropertyGroup Condition="'$(Edition)' == 'Public'">
     <DefineConstants>$(DefineConstants);METAMORPH_PUBLIC</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(Edition)' == 'Public'">
-    <Compile Remove="Metamorph.App.Remote\**" />
-    <Compile Remove="Metamorph.Core.Remote\**" />
-  </ItemGroup>
-  <!-- Full: закрытые исходники удалённой помощи подключаются из metamorph-private. -->
+  <!-- Full: закрытые модули подключаются из metamorph-private. -->
   <ItemGroup Condition="'$(Edition)' != 'Public' AND '$(MetamorphHasPrivate)' == 'true'">
-    <Compile Include="$(MetamorphPrivateDir)src\Metamorph.Core.Remote\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.Core'" Link="Metamorph.Core.Remote\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="$(MetamorphPrivateDir)src\Metamorph.App.Remote\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.App'" Link="Metamorph.App.Remote\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Compile Include="$(MetamorphPrivateDir)tests\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.Tests'" Link="Private\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(MetamorphPrivateDir)src\Core\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.Core'" Link="Private\Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(MetamorphPrivateDir)src\App\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.App'" Link="Private\App\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(MetamorphPrivateDir)tests\**\*.cs" Condition="'$(MSBuildProjectName)' == 'Metamorph.Tests'" Link="Private\Tests\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <Target Name="MetamorphRequirePrivate" BeforeTargets="CoreCompile" Condition="'$(Edition)' != 'Public' AND '$(MetamorphHasPrivate)' != 'true'">
-    <Error Text="Редакция Full собирается только у автора: закрытые исходники удалённой помощи не найдены ($(MetamorphPrivateDir)). Соберите Public: -p:Edition=Public." />
+    <Error Text="Редакция Full собирается только у автора: закрытые модули не найдены ($(MetamorphPrivateDir)). Соберите Public: -p:Edition=Public." />
   </Target>
 </Project>

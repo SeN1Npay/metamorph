@@ -66,9 +66,7 @@ if errorlevel 1 exit /b 1
 xcopy /E /I /Y themes "%OUT%\themes" >nul
 if /I not "%ED%"=="Public" goto skipcheck
 echo ===== [%ED%] checking that private code is not inside =====
-findstr /M /C:"Metamorph.App.Remote" "%OUT%\*.dll" >nul 2>&1
-if not errorlevel 1 goto leak
-findstr /M /C:"Metamorph.Core.Remote" "%OUT%\*.dll" >nul 2>&1
+findstr /M /C:"MetamorphPrivate" "%OUT%\*.dll" >nul 2>&1
 if not errorlevel 1 goto leak
 echo OK: no private code.
 :skipcheck
