@@ -675,11 +675,13 @@ internal sealed class PlatformerPage : GamePage
 		{
 			_stage++;
 			GameHub.Progress.ReachStage(_stage + 1);
+			App.CheckAchievements();
 			e.LoadLevel(PlatformerGenerator.Generate(_seed, _stage), keepStats: true);
 			BeginLevel();
 			return;
 		}
 		GameHub.Progress.Complete(_levelIndex);
+		App.CheckAchievements();
 		if (_levelIndex >= PlatformerLevels.Count - 1)
 		{
 			Finish(State.Victory);

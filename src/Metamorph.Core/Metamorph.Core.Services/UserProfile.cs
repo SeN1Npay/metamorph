@@ -24,6 +24,12 @@ public sealed class UserProfile
 
 	/// <summary>Последние применённые темы, новая — первая.</summary>
 	public List<string> ThemeHistory { get; set; } = new List<string>();
+
+	/// <summary>Полученные достижения: id → когда получено (см. AchievementBook).</summary>
+	public Dictionary<string, DateTime> Achievements { get; set; } = new Dictionary<string, DateTime>();
+
+	/// <summary>Приветствие первого запуска уже показано или пропущено.</summary>
+	public bool WelcomeDone { get; set; }
 }
 
 public sealed class UserProfileStore
@@ -58,6 +64,7 @@ public sealed class UserProfileStore
 			p.Name ??= "";
 			p.FavoriteThemes ??= new List<string>();
 			p.ThemeHistory ??= new List<string>();
+			p.Achievements ??= new Dictionary<string, DateTime>();
 			return p;
 		}
 		catch (Exception ex)
@@ -86,6 +93,12 @@ public sealed class UserProfileStore
 		{
 			p.ThemeHistory.RemoveRange(HistoryLimit, p.ThemeHistory.Count - HistoryLimit);
 		}
+	}
+
+	/// <summary>Приветствие первого запуска: только пока его не показывали и имя ещё не задано.</summary>
+	public static bool NeedsWelcome(UserProfile p)
+	{
+		return !p.WelcomeDone && (p.Name ?? "").Trim().Length == 0;
 	}
 
 	/// <summary>Тема, которая была до текущей, или null.</summary>

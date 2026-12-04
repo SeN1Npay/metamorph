@@ -149,6 +149,9 @@ public class App : Application
 
 	public event EventHandler? ActiveThemeChanged;
 
+	/// <summary>Получено новое достижение (главный экран перерисовывает карточку).</summary>
+	internal event EventHandler? AchievementsChanged;
+
 	public event EventHandler? UpdateFound;
 
 	private void InitAssistant()
@@ -826,6 +829,7 @@ public class App : Application
 		{
 			Session.Activate(snapshot);
 			RecordThemeHistory(snapshot.Id);
+			CheckAchievements();
 			RegisterHotkeys();
 			this.ActiveThemeChanged?.Invoke(this, EventArgs.Empty);
 		}
@@ -855,6 +859,39 @@ public class App : Application
 		}
 	}
 
+	/// <summary>Достижения: событие (если есть) и то, что следует из профиля и прогресса игры. Новые объявляет Мета.</summary>
+	internal void CheckAchievements(string? eventId = null)
+	{
+		try
+		{
+			UserProfile p = UserProfiles.Load();
+			DateTime now = DateTime.Now;
+			List<AchievementInfo> fresh = new List<AchievementInfo>();
+			if (eventId != null && AchievementBook.Unlock(p, eventId, now))
+			{
+				AchievementInfo? info = AchievementBook.Find(eventId);
+				if ((object?)info != null)
+				{
+					fresh.Add(info);
+				}
+			}
+			Metamorph.Core.Games.PlatformerProgress progress = new Metamorph.Core.Games.PlatformerProgress(Path.Combine(Services.Paths.Root, "platformer.json"));
+			fresh.AddRange(AchievementBook.Evaluate(p, new AchievementFacts(progress.Unlocked, progress.BestStage), now));
+			if (fresh.Count == 0)
+			{
+				return;
+			}
+			UserProfiles.Save(p);
+			Log.Info("Достижения: " + string.Join(", ", fresh.Select((AchievementInfo a) => a.Id)));
+			MascotSay((fresh.Count == 1) ? Loc.F("Достижение: {0}!", Loc.T(fresh[0].Title)) : Loc.F("Новые достижения: {0}", string.Join(", ", fresh.Select((AchievementInfo a) => Loc.T(a.Title)))));
+			this.AchievementsChanged?.Invoke(this, EventArgs.Empty);
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Достижения: " + ex.Message);
+		}
+	}
+
 	/// <summary>Вернуть тему, которая была до текущей (шаг назад, в отличие от «исходного вида Windows»).</summary>
 	internal async Task ApplyPreviousThemeAsync()
 	{
@@ -867,7 +904,11 @@ public class App : Application
 				MascotSay(Loc.T("Предыдущей темы пока нет."));
 				return;
 			}
-			await ApplyThemeAsync(prev);
+			ApplyReport report = await ApplyThemeAsync(prev);
+			if (report.Success || report.Done.Count > 0)
+			{
+				CheckAchievements(AchievementBook.StepBack);
+			}
 		}
 		catch (Exception ex)
 		{
@@ -899,6 +940,8 @@ public class App : Application
 			{
 				Log.Warn("Приветствие: " + ex.Message);
 			}
+			CheckAchievements();
+			Metamorph.App.Plus.WelcomeWindow.ShowWhenFree(this);
 		};
 		timer.Start();
 	}

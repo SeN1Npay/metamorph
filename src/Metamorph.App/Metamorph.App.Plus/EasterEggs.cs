@@ -72,6 +72,7 @@ internal static class EasterEggs
 			if (secret == "konami")
 			{
 				ShowConfetti();
+				App.Current?.CheckAchievements(Metamorph.Core.Services.AchievementBook.Konami);
 			}
 			else if (secret == "meta")
 			{

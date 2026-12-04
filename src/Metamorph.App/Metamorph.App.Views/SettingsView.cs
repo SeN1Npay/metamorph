@@ -96,6 +96,7 @@ internal sealed class SettingsView : UserControl
 			UserProfile p = _app.UserProfiles.Load();
 			p.Name = nameBox.Text.Trim();
 			_app.UserProfiles.Save(p);
+			_app.CheckAchievements();
 			_status(Loc.T("Профиль сохранён"), arg2: false);
 		};
 		_root.Children.Add(Ui.Row("Как к вам обращаться", nameBox));

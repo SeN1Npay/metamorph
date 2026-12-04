@@ -206,6 +206,12 @@ internal static class PlusService
 			once.Tick += delegate
 			{
 				once.Stop();
+				// Новому пользователю вместо «Что нового» показывается приветствие — два окна сразу не нужны.
+				if (WelcomeWindow.Needed())
+				{
+					MarkWhatsNewSeen();
+					return;
+				}
 				ShowWhatsNew();
 			};
 			once.Start();
@@ -356,6 +362,19 @@ internal static class PlusService
 		catch (Exception ex)
 		{
 			Log.Warn("Плюс: " + ex.Message);
+		}
+	}
+
+	private static void MarkWhatsNewSeen()
+	{
+		try
+		{
+			_settings.WhatsNew = Version;
+			MusicSettingsStore.Write(FilePath, _settings);
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Что нового: " + ex.Message);
 		}
 	}
 

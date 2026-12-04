@@ -27,6 +27,10 @@ internal sealed class HomeView : UserControl
 		{
 			Dispatcher.BeginInvoke(new Action(Build));
 		};
+		_app.AchievementsChanged += delegate
+		{
+			Dispatcher.BeginInvoke(new Action(Build));
+		};
 		IsVisibleChanged += delegate
 		{
 			if (IsVisible)
@@ -69,6 +73,9 @@ internal sealed class HomeView : UserControl
 			}));
 			themeBox.Children.Add(themeActions);
 			_root.Children.Add(Ui.Card(themeBox));
+
+			_root.Children.Add(Ui.Header("Достижения"));
+			_root.Children.Add(AchievementsCard(profile));
 
 			_root.Children.Add(Ui.Header("Быстро"));
 			WrapPanel quick = new WrapPanel();
@@ -176,6 +183,46 @@ internal sealed class HomeView : UserControl
 		dockBox.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
 		Add(c, dockBox, (W - dockBox.DesiredSize.Width) / 2.0, H - dockBox.DesiredSize.Height - 6.0);
 		return new Border { Child = c, CornerRadius = new CornerRadius(8.0), Margin = new Thickness(0.0, 8.0, 0.0, 4.0), HorizontalAlignment = HorizontalAlignment.Left, ClipToBounds = true, ToolTip = Loc.T("Превью темы: панель, остров, окно и док в её цветах") };
+	}
+
+	/// <summary>Карточка достижений: счётчик и «фишки» — полученные в цвете акцента, остальные приглушены.</summary>
+	private static UIElement AchievementsCard(UserProfile profile)
+	{
+		StackPanel box = new StackPanel();
+		box.Children.Add(Text(Loc.F("Достижения: {0} из {1}", AchievementBook.Count(profile), AchievementBook.All.Count), 15.0, bold: true));
+		WrapPanel chips = new WrapPanel { Margin = new Thickness(0.0, 8.0, 0.0, 0.0) };
+		foreach (AchievementInfo a in AchievementBook.All)
+		{
+			bool has = AchievementBook.Has(profile, a.Id);
+			Border chip = new Border
+			{
+				CornerRadius = new CornerRadius(11.0),
+				Padding = new Thickness(10.0, 4.0, 10.0, 4.0),
+				Margin = new Thickness(0.0, 0.0, 6.0, 6.0),
+				Opacity = has ? 1.0 : 0.5,
+				ToolTip = Loc.T(a.Description) + (has ? "" : Loc.T(" — ещё не получено"))
+			};
+			chip.SetResourceReference(Border.BackgroundProperty, has ? "AccentBrush" : "PanelBrush");
+			TextBlock t = new TextBlock { Text = Loc.T(a.Title), FontSize = 12.0 };
+			if (has)
+			{
+				t.Foreground = Brushes.White;
+			}
+			else
+			{
+				t.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+			}
+			chip.Child = t;
+			AutomationPropertiesHelper(chip, Loc.T(a.Title) + ": " + Loc.T(a.Description));
+			chips.Children.Add(chip);
+		}
+		box.Children.Add(chips);
+		return Ui.Card(box);
+	}
+
+	private static void AutomationPropertiesHelper(UIElement e, string name)
+	{
+		System.Windows.Automation.AutomationProperties.SetName(e, name);
 	}
 
 	private static void Add(Canvas c, UIElement e, double x, double y)
