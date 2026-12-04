@@ -26,7 +26,7 @@ internal enum GuardScanKind
 	Folder
 }
 
-internal sealed record GuardDetection(string Rule, string Path, GuardSeverity Severity, string? Signer);
+internal sealed record GuardDetection(string Rule, string Path, GuardSeverity Severity, string? Signer, int? Score = null, string? Site = null);
 
 internal sealed record GuardCheck(GuardSeverity Severity, string Title, string Details, string? Path = null, StartupEntry? Startup = null);
 
@@ -62,17 +62,17 @@ Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -Err
 
 	private static readonly HttpClient Http = CreateHttp();
 
-	public static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Metamorph", "guard");
+	public static string Root => YaraEngine.Root;
 
 	private static string YaraDir => Path.Combine(Root, "yara");
 
-	private static string YaraExe => Path.Combine(YaraDir, "yara64.exe");
+	private static string YaraExe => YaraEngine.YaraExe;
 
-	private static string YaracExe => Path.Combine(YaraDir, "yarac64.exe");
+	private static string YaracExe => YaraEngine.YaracExe;
 
 	private static string RulesDir => Path.Combine(Root, "rules");
 
-	private static string CompiledRules => Path.Combine(Root, "rules.yarc");
+	private static string CompiledRules => YaraEngine.CompiledRules;
 
 	private static string QuarantineDir => Path.Combine(Root, "quarantine");
 
@@ -272,61 +272,6 @@ Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -Err
 	public static List<string> FullTargets()
 	{
 		return new List<string> { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) };
-	}
-
-	public static async Task<List<YaraMatch>> ScanYaraAsync(IEnumerable<string> targets, IProgress<string> progress, CancellationToken token)
-	{
-		List<YaraMatch> matches = new List<YaraMatch>();
-		int threads = Math.Clamp(Environment.ProcessorCount / 2, 1, 8);
-		foreach (string raw in targets.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
-		{
-			token.ThrowIfCancellationRequested();
-			string target = raw.TrimEnd('\\');
-			bool dir = Directory.Exists(target);
-			if ((!dir && !File.Exists(target)) || (dir && target.Length <= 3))
-			{
-				continue;
-			}
-			progress.Report(dir ? target : Path.GetFileName(target));
-			string args = "-C -w -f -p " + threads + " -z 104857600 " + (dir ? "-r " : "") + Quote(CompiledRules) + " " + Quote(target);
-			await RunAsync(YaraExe, args, delegate(string line)
-			{
-				YaraMatch? m = YaraOutput.ParseLine(line);
-				if (m != null)
-				{
-					lock (matches)
-					{
-						matches.Add(m);
-					}
-				}
-			}, token);
-		}
-		return matches;
-	}
-
-	public static List<GuardDetection> BuildDetections(IEnumerable<YaraMatch> matches, GuardSettings settings)
-	{
-		List<GuardDetection> list = new List<GuardDetection>();
-		Dictionary<string, string?> signers = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-		foreach (YaraMatch m in matches.GroupBy(x => GuardIgnore.Key(x.Rule, x.Path)).Select(g => g.First()))
-		{
-			if (GuardIgnore.IsIgnored(settings, m.Rule, m.Path))
-			{
-				continue;
-			}
-			if (!signers.TryGetValue(m.Path, out string? signer))
-			{
-				signer = AuthenticodeNative.TrustedSigner(m.Path);
-				signers[m.Path] = signer;
-			}
-			GuardSeverity severity = YaraRules.Severity(m.Rule);
-			if (signer != null)
-			{
-				severity = YaraRules.Downgrade(severity);
-			}
-			list.Add(new GuardDetection(m.Rule, m.Path, severity, signer));
-		}
-		return list.OrderByDescending(d => d.Severity).ThenBy(d => d.Path, StringComparer.OrdinalIgnoreCase).ToList();
 	}
 
 	// ---------- карантин

@@ -345,8 +345,8 @@ internal sealed class GuardView : UserControl
 				GuardScanKind.Full => GuardService.FullTargets(),
 				_ => new List<string> { folder! }
 			};
-			List<YaraMatch> matches = await GuardService.ScanYaraAsync(targets, new Progress<string>(t => _label = Loc.F("Проверяю: {0}", t)), token);
-			List<GuardDetection> detections = await Task.Run(() => GuardService.BuildDetections(matches, _settings));
+			GuardScanResult scan = await GuardScanner.ScanAsync(targets, _settings, new Progress<string>(t => _label = Loc.F("Проверяю: {0}", t)), token);
+			List<GuardDetection> detections = scan.Detections;
 			ShowDetections(detections);
 			SaveLastScan(detections.Count == 0 ? Loc.T("угроз не найдено") : Loc.F("найдено: {0}", detections.Count));
 			if (detections.Any(d => d.Severity == GuardSeverity.Danger))
@@ -458,7 +458,7 @@ internal sealed class GuardView : UserControl
 	private UIElement DetectionRow(GuardDetection d)
 	{
 		string name = Path.GetFileName(d.Path);
-		string sub = d.Path + " · " + (d.Signer != null ? Loc.F("подписан: {0}", d.Signer) : Loc.T("без цифровой подписи"));
+		string sub = GuardScanner.Describe(d);
 		DockPanel row = null!;
 		row = Row(d.Severity, SeverityLabel(d.Severity) + " · " + d.Rule, sub, new (string, Action)[]
 		{

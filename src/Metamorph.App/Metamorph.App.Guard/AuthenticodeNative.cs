@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
+using Metamorph.Core.Security;
 
 namespace Metamorph.App.Guard;
 
@@ -47,11 +48,18 @@ internal static class AuthenticodeNative
 	// Имя издателя, если подпись действительна; иначе null.
 	public static string? TrustedSigner(string path)
 	{
+		(SignatureState state, string? signer) = Check(path);
+		return state == SignatureState.Valid ? signer : null;
+	}
+
+	// Нет подписи / действительна / недействительна (испорчена, отозвана, недоверенный корень).
+	public static (SignatureState State, string? Signer) Check(string path)
+	{
 		try
 		{
 			if (!File.Exists(path))
 			{
-				return null;
+				return (SignatureState.None, null);
 			}
 			WINTRUST_FILE_INFO info = new WINTRUST_FILE_INFO { cbStruct = (uint)Marshal.SizeOf<WINTRUST_FILE_INFO>(), pcwszFilePath = path };
 			IntPtr pFile = Marshal.AllocHGlobal(Marshal.SizeOf<WINTRUST_FILE_INFO>());
@@ -77,15 +85,20 @@ internal static class AuthenticodeNative
 				Marshal.DestroyStructure<WINTRUST_FILE_INFO>(pFile);
 				Marshal.FreeHGlobal(pFile);
 			}
-			if (rc != 0)
+			if (rc == 0)
 			{
-				return null;
+				return (SignatureState.Valid, CommonName(X509Certificate.CreateFromSignedFile(path).Subject));
 			}
-			return CommonName(X509Certificate.CreateFromSignedFile(path).Subject);
+			uint code = unchecked((uint)rc);
+			if (code == 0x800B0100u || code == 0x800B0003u || code == 0x800B0001u || code == 0x800B0002u || code == 0x80092003u)
+			{
+				return (SignatureState.None, null);
+			}
+			return (SignatureState.Invalid, null);
 		}
 		catch (Exception)
 		{
-			return null;
+			return (SignatureState.None, null);
 		}
 	}
 

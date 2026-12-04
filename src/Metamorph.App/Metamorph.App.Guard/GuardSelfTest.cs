@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Metamorph.Core.Security;
+
+namespace Metamorph.App.Guard;
+
+// Metamorph.exe --guard-selftest <папка...>: проверка движка без интерфейса (для разработки и поддержки).
+// Дважды проверяет папки (второй раз — из кэша) и пишет отчёт в %TEMP%\metamorph-guard-selftest.txt.
+internal static class GuardSelfTest
+{
+	public static int Run(string[] args)
+	{
+		string report = Path.Combine(Path.GetTempPath(), "metamorph-guard-selftest.txt");
+		StringBuilder sb = new StringBuilder();
+		try
+		{
+			List<string> targets = args.SkipWhile(a => a != "--guard-selftest").Skip(1).Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
+			GuardSettings settings = GuardSettingsStore.Load();
+			sb.AppendLine("installed=" + YaraEngine.Installed + " binaries=" + YaraEngine.BinariesOk() + " threads=" + YaraEngine.Threads());
+			for (int pass = 1; pass <= 2; pass++)
+			{
+				GuardScanResult r = Task.Run(() => GuardScanner.ScanAsync(targets, settings, new Progress<string>(), CancellationToken.None)).GetAwaiter().GetResult();
+				sb.AppendLine($"pass{pass}: total={r.Total} scanned={r.Scanned} cached={r.Cached} tooLarge={r.TooLarge} ms={r.ElapsedMs} detections={r.Detections.Count}");
+				foreach (GuardDetection d in r.Detections.Take(20))
+				{
+					sb.AppendLine($"  {d.Severity} {d.Rule} score={d.Score} signer={d.Signer} site={d.Site} {d.Path}");
+				}
+			}
+			sb.AppendLine("OK");
+			return 0;
+		}
+		catch (Exception ex)
+		{
+			sb.AppendLine("ERROR " + ex);
+			return 1;
+		}
+		finally
+		{
+			File.WriteAllText(report, sb.ToString(), new UTF8Encoding(false));
+		}
+	}
+}

@@ -646,6 +646,11 @@ public class App : Application
 		{
 			return;
 		}
+		if (Array.IndexOf(e.Args, "--guard-selftest") >= 0)
+		{
+			Shutdown(Metamorph.App.Guard.GuardSelfTest.Run(e.Args));
+			return;
+		}
 		_mutex = new Mutex(initiallyOwned: true, "Local\\Metamorph.SingleInstance", out var createdNew);
 		if (!createdNew)
 		{
