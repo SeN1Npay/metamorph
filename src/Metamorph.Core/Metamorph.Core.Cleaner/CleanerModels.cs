@@ -10,7 +10,11 @@ public enum CleanupCategory
 	WindowsTemp,
 	RecycleBin,
 	BrowserCache,
-	MetamorphLogs
+	MetamorphLogs,
+	ShaderCache,
+	ErrorReports,
+	AppCache,
+	ThumbnailCache
 }
 
 // Один найденный "мусорный" объект (файл или папка) с его размером.
@@ -75,6 +79,19 @@ public sealed class CleanerSettings
 	public bool BrowserCache { get; set; } = true;
 
 	public bool MetamorphLogs { get; set; } = true;
+
+	public bool ShaderCache { get; set; } = true;
+
+	public bool ErrorReports { get; set; } = true;
+
+	public bool AppCache { get; set; } = true;
+
+	// Эскизы Проводника пересоздаются сами, но после очистки папки с фото первое время открываются медленнее — по умолчанию выключено.
+	public bool ThumbnailCache { get; set; }
+
+	public long TotalFreedBytes { get; set; }
+
+	public int CleanupCount { get; set; }
 
 	public List<DisabledStartupBackup> DisabledStartup { get; set; } = new List<DisabledStartupBackup>();
 

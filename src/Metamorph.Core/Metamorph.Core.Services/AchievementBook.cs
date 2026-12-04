@@ -30,6 +30,8 @@ public static class AchievementBook
 
 	public const string Konami = "konami";
 
+	public const string Cleaner = "cleaner";
+
 	public static readonly IReadOnlyList<AchievementInfo> All = new AchievementInfo[]
 	{
 		new AchievementInfo(Named, "Знакомство", "Указать имя в профиле"),
@@ -38,12 +40,13 @@ public static class AchievementBook
 		new AchievementInfo(StepBack, "Шаг назад", "Вернуть предыдущую тему"),
 		new AchievementInfo(PlatformerLevel, "Прыжок", "Пройти первый уровень мета-платформера"),
 		new AchievementInfo(PlatformerStage10, "Марафонец", "Дойти до 10-го этапа бесконечного режима"),
-		new AchievementInfo(Konami, "Секрет", "Найти секретный код")
+		new AchievementInfo(Konami, "Секрет", "Найти секретный код"),
+		new AchievementInfo(Cleaner, "Чистюля", "Освободить место через MetaCleaner")
 	};
 
 	static AchievementBook()
 	{
-		Loc.AddEnglish(("Знакомство", "Introductions"), ("Указать имя в профиле", "Set your name in the profile"), ("Первая тема", "First theme"), ("Применить любую тему", "Apply any theme"), ("Коллекционер", "Collector"), ("Применить 10 разных тем", "Apply 10 different themes"), ("Шаг назад", "One step back"), ("Вернуть предыдущую тему", "Go back to the previous theme"), ("Прыжок", "Jump"), ("Пройти первый уровень мета-платформера", "Clear the first level of the Meta platformer"), ("Марафонец", "Marathoner"), ("Дойти до 10-го этапа бесконечного режима", "Reach stage 10 in endless mode"), ("Секрет", "Secret"), ("Найти секретный код", "Find the secret code"), ("Достижения", "Achievements"), ("Достижения: {0} из {1}", "Achievements: {0} of {1}"), ("Достижение: {0}!", "Achievement: {0}!"), ("Новые достижения: {0}", "New achievements: {0}"), (" — ещё не получено", " — not earned yet"));
+		Loc.AddEnglish(("Знакомство", "Introductions"), ("Указать имя в профиле", "Set your name in the profile"), ("Первая тема", "First theme"), ("Применить любую тему", "Apply any theme"), ("Коллекционер", "Collector"), ("Применить 10 разных тем", "Apply 10 different themes"), ("Шаг назад", "One step back"), ("Вернуть предыдущую тему", "Go back to the previous theme"), ("Прыжок", "Jump"), ("Пройти первый уровень мета-платформера", "Clear the first level of the Meta platformer"), ("Марафонец", "Marathoner"), ("Дойти до 10-го этапа бесконечного режима", "Reach stage 10 in endless mode"), ("Секрет", "Secret"), ("Найти секретный код", "Find the secret code"), ("Чистюля", "Neat freak"), ("Освободить место через MetaCleaner", "Free up space with MetaCleaner"), ("Достижения", "Achievements"), ("Достижения: {0} из {1}", "Achievements: {0} of {1}"), ("Достижение: {0}!", "Achievement: {0}!"), ("Новые достижения: {0}", "New achievements: {0}"), (" — ещё не получено", " — not earned yet"));
 	}
 
 	public static AchievementInfo? Find(string? id)

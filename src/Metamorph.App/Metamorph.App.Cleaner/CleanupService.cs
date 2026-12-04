@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Diagnostics;
+using System.Threading;
 using Metamorph.Core.Cleaner;
 using Metamorph.Core.Services;
 
@@ -25,53 +27,282 @@ internal static class CleanupService
 	// не прерывают сканирование — просто пропускаем то, что не смогли посчитать.
 	public static List<CleanupItem> Scan(AppPaths paths, CleanerSettings settings)
 	{
+		return Scan(paths, CleanupScanner.EnabledCategories(settings));
+	}
+
+	public static List<CleanupItem> Scan(AppPaths paths, IEnumerable<CleanupCategory> categories, IProgress<CleanupCategory>? progress = null)
+	{
 		List<CleanupItem> items = new List<CleanupItem>();
-		if (settings.TempFiles)
+		foreach (CleanupCategory category in categories.Distinct())
 		{
-			AddFolderContents(items, CleanupCategory.TempFiles, Path.GetTempPath());
+			progress?.Report(category);
+			items.AddRange(ScanCategory(paths, category));
 		}
-		if (settings.WindowsTemp)
+		return items;
+	}
+
+	// Одна категория — и для пересканирования после включения галочки, и для «Обрезать старые логи».
+	public static List<CleanupItem> ScanCategory(AppPaths paths, CleanupCategory category)
+	{
+		List<CleanupItem> items = new List<CleanupItem>();
+		string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+		string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+		switch (category)
 		{
-			string? winTemp = Environment.GetEnvironmentVariable("WINDIR");
-			if (!string.IsNullOrEmpty(winTemp))
+		case CleanupCategory.TempFiles:
+			AddFolderContents(items, category, Path.GetTempPath());
+			break;
+		case CleanupCategory.WindowsTemp:
+		{
+			string? winDir = Environment.GetEnvironmentVariable("WINDIR");
+			if (!string.IsNullOrEmpty(winDir))
 			{
-				AddFolderContents(items, CleanupCategory.WindowsTemp, Path.Combine(winTemp, "Temp"));
+				AddFolderContents(items, category, Path.Combine(winDir, "Temp"));
 			}
+			break;
 		}
-		if (settings.RecycleBin)
+		case CleanupCategory.RecycleBin:
 		{
 			long size = RecycleBinSizeBytes();
 			if (size > 0)
 			{
-				items.Add(new CleanupItem { Category = CleanupCategory.RecycleBin, Path = "", IsDirectory = true, SizeBytes = size });
+				items.Add(new CleanupItem { Category = category, Path = "", IsDirectory = true, SizeBytes = size });
+			}
+			break;
+		}
+		case CleanupCategory.BrowserCache:
+			AddBrowserCaches(items, local);
+			break;
+		case CleanupCategory.MetamorphLogs:
+			AddOldLogs(items, paths);
+			break;
+		case CleanupCategory.ShaderCache:
+			foreach (string dir in ShaderCacheFolders(local))
+			{
+				AddFolderContents(items, category, dir);
+			}
+			break;
+		case CleanupCategory.ErrorReports:
+			AddFolderContents(items, category, Path.Combine(local, "CrashDumps"));
+			AddFolderContents(items, category, Path.Combine(local, "Microsoft", "Windows", "WER", "ReportArchive"));
+			AddFolderContents(items, category, Path.Combine(local, "Microsoft", "Windows", "WER", "ReportQueue"));
+			break;
+		case CleanupCategory.AppCache:
+			foreach (string dir in AppCacheFolders(local, roaming))
+			{
+				AddFolderAsItem(items, category, dir);
+			}
+			break;
+		case CleanupCategory.ThumbnailCache:
+			AddThumbnailCache(items, local);
+			break;
+		}
+		return items;
+	}
+
+	private static readonly string[] ChromiumCacheDirs = { "Cache", "Code Cache", "GPUCache" };
+
+	// Кэш Chromium-браузеров во всех профилях (Default, Profile N) и Firefox. Только папки кэша — не пароли и не история.
+	private static void AddBrowserCaches(List<CleanupItem> items, string local)
+	{
+		string[] roots =
+		{
+			Path.Combine(local, "Google", "Chrome", "User Data"),
+			Path.Combine(local, "Microsoft", "Edge", "User Data"),
+			Path.Combine(local, "Yandex", "YandexBrowser", "User Data"),
+			Path.Combine(local, "BraveSoftware", "Brave-Browser", "User Data"),
+			Path.Combine(local, "Vivaldi", "User Data")
+		};
+		foreach (string root in roots)
+		{
+			foreach (string profile in SafeEnumerateDirectories(root))
+			{
+				if (!CleanupScanner.IsChromiumProfileDir(Path.GetFileName(profile)))
+				{
+					continue;
+				}
+				foreach (string dir in ChromiumCacheDirs)
+				{
+					AddFolderAsItem(items, CleanupCategory.BrowserCache, Path.Combine(profile, dir));
+				}
 			}
 		}
-		if (settings.BrowserCache)
+		foreach (string opera in new string[] { "Opera Stable", "Opera GX Stable" })
 		{
-			string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-			AddFolderAsItem(items, CleanupCategory.BrowserCache, Path.Combine(localAppData, "Google", "Chrome", "User Data", "Default", "Cache"));
-			AddFolderAsItem(items, CleanupCategory.BrowserCache, Path.Combine(localAppData, "Microsoft", "Edge", "User Data", "Default", "Cache"));
-			string firefoxProfiles = Path.Combine(localAppData, "Mozilla", "Firefox", "Profiles");
+			foreach (string dir in ChromiumCacheDirs)
+			{
+				AddFolderAsItem(items, CleanupCategory.BrowserCache, Path.Combine(local, "Opera Software", opera, dir));
+				AddFolderAsItem(items, CleanupCategory.BrowserCache, Path.Combine(local, "Opera Software", opera, "Default", dir));
+			}
+		}
+		foreach (string profile in SafeEnumerateDirectories(Path.Combine(local, "Mozilla", "Firefox", "Profiles")))
+		{
+			AddFolderAsItem(items, CleanupCategory.BrowserCache, Path.Combine(profile, "cache2"));
+		}
+	}
+
+	private static IEnumerable<string> ShaderCacheFolders(string local)
+	{
+		string localLow = Path.Combine(Path.GetDirectoryName(local.TrimEnd('\\')) ?? local, "LocalLow");
+		return new string[]
+		{
+			Path.Combine(local, "D3DSCache"),
+			Path.Combine(local, "NVIDIA", "DXCache"),
+			Path.Combine(local, "NVIDIA", "GLCache"),
+			Path.Combine(local, "AMD", "DxCache"),
+			Path.Combine(local, "AMD", "DxcCache"),
+			Path.Combine(local, "AMD", "GLCache"),
+			Path.Combine(local, "AMD", "VkCache"),
+			Path.Combine(local, "Intel", "ShaderCache"),
+			Path.Combine(localLow, "NVIDIA", "PerDriverVersion", "DXCache"),
+			Path.Combine(localLow, "NVIDIA", "PerDriverVersion", "GLCache"),
+			Path.Combine(localLow, "Intel", "ShaderCache")
+		};
+	}
+
+	private static IEnumerable<string> AppCacheFolders(string local, string roaming)
+	{
+		List<string> list = new List<string>();
+		foreach (string dir in ChromiumCacheDirs)
+		{
+			list.Add(Path.Combine(roaming, "discord", dir));
+			list.Add(Path.Combine(roaming, "Code", dir));
+		}
+		list.Add(Path.Combine(roaming, "Code", "CachedData"));
+		list.Add(Path.Combine(local, "Steam", "htmlcache"));
+		list.Add(Path.Combine(local, "Spotify", "Data"));
+		return list;
+	}
+
+	private static void AddThumbnailCache(List<CleanupItem> items, string local)
+	{
+		string dir = Path.Combine(local, "Microsoft", "Windows", "Explorer");
+		try
+		{
+			if (!Directory.Exists(dir))
+			{
+				return;
+			}
+			foreach (string file in Directory.EnumerateFiles(dir, "thumbcache_*.db"))
+			{
+				long size = SafeLength(file);
+				if (size > 0)
+				{
+					items.Add(new CleanupItem { Category = CleanupCategory.ThumbnailCache, Path = file, IsDirectory = false, SizeBytes = size });
+				}
+			}
+		}
+		catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+		{
+			Log.Warn("MetaCleaner: эскизы — " + ex.Message);
+		}
+	}
+
+	public sealed record LargeFile(string Path, long SizeBytes, DateTime Modified);
+
+	// Большие файлы в папках пользователя. Только поиск — удаление лишь по кнопке и в корзину (RecycleBinNative).
+	public static List<LargeFile> FindLargeFiles(long minBytes, int max, CancellationToken token)
+	{
+		Dictionary<string, LargeFile> found = new Dictionary<string, LargeFile>(StringComparer.OrdinalIgnoreCase);
+		foreach (string root in UserFolders())
+		{
 			try
 			{
-				if (Directory.Exists(firefoxProfiles))
+				foreach (string file in Directory.EnumerateFiles(root, "*", RecursiveSkipInaccessible))
 				{
-					foreach (string profile in Directory.EnumerateDirectories(firefoxProfiles))
+					token.ThrowIfCancellationRequested();
+					try
 					{
-						AddFolderAsItem(items, CleanupCategory.BrowserCache, Path.Combine(profile, "cache2"));
+						FileInfo info = new FileInfo(file);
+						if (info.Length >= minBytes)
+						{
+							found[info.FullName] = new LargeFile(info.FullName, info.Length, info.LastWriteTime);
+						}
+					}
+					catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+					{
 					}
 				}
 			}
 			catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
 			{
-				Log.Warn("MetaCleaner: Firefox cache — " + ex.Message);
+				Log.Warn("MetaCleaner: большие файлы в " + root + " — " + ex.Message);
 			}
 		}
-		if (settings.MetamorphLogs)
+		return CleanupScanner.TopBySize(found.Values, (LargeFile f) => f.SizeBytes, minBytes, max);
+	}
+
+	private static IEnumerable<string> UserFolders()
+	{
+		string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		string[] folders =
 		{
-			AddOldLogs(items, paths);
+			Path.Combine(profile, "Downloads"),
+			Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+			Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+			Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+			Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+			Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+		};
+		return folders.Where(f => !string.IsNullOrEmpty(f) && Directory.Exists(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+	}
+
+	// Какие браузеры сейчас открыты: их кэш занят и очистится только частично.
+	public static List<string> RunningBrowsers()
+	{
+		(string Process, string Name)[] known =
+		{
+			("chrome", "Chrome"), ("msedge", "Edge"), ("browser", "Яндекс Браузер"), ("opera", "Opera"),
+			("brave", "Brave"), ("vivaldi", "Vivaldi"), ("firefox", "Firefox")
+		};
+		List<string> list = new List<string>();
+		foreach ((string process, string name) in known)
+		{
+			try
+			{
+				Process[] running = Process.GetProcessesByName(process);
+				bool any = running.Length > 0;
+				foreach (Process p in running)
+				{
+					p.Dispose();
+				}
+				if (any)
+				{
+					list.Add(name);
+				}
+			}
+			catch (Exception)
+			{
+			}
 		}
-		return items;
+		return list;
+	}
+
+	public static void ShowInExplorer(string path)
+	{
+		try
+		{
+			Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true })?.Dispose();
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("MetaCleaner: Проводник — " + ex.Message);
+		}
+	}
+
+	// Открыть встроенное средство Windows, папку или ссылку ms-settings:.
+	public static bool Launch(string target, string? arguments)
+	{
+		try
+		{
+			Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, Arguments = arguments ?? "" })?.Dispose();
+			return true;
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("MetaCleaner: запуск " + target + " — " + ex.Message);
+			return false;
+		}
 	}
 
 	// Удаляет выбранные элементы. Один залоченный/недоступный файл не роняет всю операцию —
