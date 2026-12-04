@@ -687,6 +687,16 @@ public class App : Application
 		Session = new SessionController(Services, ShowMainWindow);
 		Session.DesktopAction = RunDesktopAction;
 		_tray = new TrayIcon(this);
+		Metamorph.App.Guard.GuardShell.Register();
+		Metamorph.App.Guard.GuardWatcher.Start(this);
+		if (commandLineOptions.GuardScan != null)
+		{
+			string guardScan = commandLineOptions.GuardScan;
+			base.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(delegate
+			{
+				HandleCommand("guard-scan:" + guardScan);
+			}));
+		}
 		_ipc = new IpcServer(delegate(string command)
 		{
 			string command2 = command;
@@ -1432,6 +1442,12 @@ public class App : Application
 	private void HandleCommand(string command)
 	{
 		Log.Info("IPC: " + command);
+		if (command.StartsWith("guard-scan:", StringComparison.Ordinal))
+		{
+			ShowMainWindow();
+			Windows.OfType<MainWindow>().FirstOrDefault()?.ShowGuard(command.Substring("guard-scan:".Length));
+			return;
+		}
 		switch (command)
 		{
 		case "show":

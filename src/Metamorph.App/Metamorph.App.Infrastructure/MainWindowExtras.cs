@@ -99,6 +99,7 @@ internal static class MainWindowExtras
 			Metamorph.App.Views.IconHeader.Apply(reminders, "reminders", "\uE823", Loc.T("Напоминания"));
 			Metamorph.App.Views.IconHeader.Apply(tasks, "tasks", "\uE73A", Loc.T("Задачи"));
 			Metamorph.App.Views.IconHeader.Apply(main.CleanerTab, "cleaner", "\uE74D", "MetaCleaner");
+			Metamorph.App.Views.IconHeader.Apply(main.GuardTab, "guard", "\uE83D", "Защита");
 			Metamorph.App.Views.IconHeader.Apply(main.SettingsTab, "settings", "\uE713", Loc.T("Настройки"));
 			// Главный экран — первая вкладка.
 			TabItem home = new TabItem { Content = new Metamorph.App.Views.HomeView(App.Current) };

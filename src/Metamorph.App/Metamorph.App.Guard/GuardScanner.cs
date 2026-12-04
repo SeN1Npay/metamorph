@@ -20,7 +20,23 @@ internal static class GuardScanner
 {
 	private static string CacheFile => Path.Combine(YaraEngine.Root, "scan-cache.json");
 
+	// Одна проверка за раз: общий кэш, и правила не меняются посреди проверки.
+	internal static readonly SemaphoreSlim Gate = new SemaphoreSlim(1, 1);
+
 	public static async Task<GuardScanResult> ScanAsync(IEnumerable<string> targets, GuardSettings settings, IProgress<string> progress, CancellationToken token)
+	{
+		await Gate.WaitAsync(token);
+		try
+		{
+			return await ScanCoreAsync(targets, settings, progress, token);
+		}
+		finally
+		{
+			Gate.Release();
+		}
+	}
+
+	private static async Task<GuardScanResult> ScanCoreAsync(IEnumerable<string> targets, GuardSettings settings, IProgress<string> progress, CancellationToken token)
 	{
 		Stopwatch sw = Stopwatch.StartNew();
 		string rulesKey = (settings.RulesVersion ?? "?") + "|" + (settings.YaraVersion ?? "?");

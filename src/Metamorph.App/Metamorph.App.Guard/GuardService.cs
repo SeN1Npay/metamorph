@@ -149,108 +149,11 @@ Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -Err
 		return DefenderScanResult.Parse(code, output.ToString() + error);
 	}
 
-	// ---------- YARA: установка и обновление
+	// ---------- YARA: установка и обновление (GuardRulesUpdater)
 
-	public static async Task<string> InstallOrUpdateYaraAsync(GuardSettings settings, IProgress<string> progress, CancellationToken token)
+	public static Task<string> InstallOrUpdateYaraAsync(GuardSettings settings, IProgress<string> progress, CancellationToken token)
 	{
-		Directory.CreateDirectory(YaraDir);
-		Directory.CreateDirectory(RulesDir);
-		progress.Report(Loc.T("Проверяю обновления на GitHub…"));
-		(string yaraTag, string yaraUrl, string? yaraDigest) = await LatestAssetAsync("VirusTotal/yara", n => n.EndsWith("-win64.zip", StringComparison.OrdinalIgnoreCase), token);
-		(string rulesTag, string rulesUrl, string? rulesDigest) = await LatestAssetAsync("YARAHQ/yara-forge", n => n == "yara-forge-rules-core.zip", token);
-		bool engineChanged = false;
-		if (!File.Exists(YaraExe) || !File.Exists(YaracExe) || settings.YaraVersion != yaraTag)
-		{
-			progress.Report(Loc.F("Скачиваю YARA {0}…", yaraTag));
-			byte[] zip = await DownloadVerifiedAsync(yaraUrl, yaraDigest, token);
-			ExtractEntries(zip, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-			{
-				["yara64.exe"] = YaraExe,
-				["yarac64.exe"] = YaracExe
-			});
-			settings.YaraVersion = yaraTag;
-			engineChanged = true;
-		}
-		string coreYar = Path.Combine(RulesDir, "core.yar");
-		if (!engineChanged && File.Exists(CompiledRules) && File.Exists(coreYar) && settings.RulesVersion == rulesTag)
-		{
-			return Loc.T("Уже установлены последние версии.");
-		}
-		progress.Report(Loc.F("Скачиваю правила YARA Forge {0}…", rulesTag));
-		byte[] rulesZip = await DownloadVerifiedAsync(rulesUrl, rulesDigest, token);
-		ExtractEntries(rulesZip, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["yara-rules-core.yar"] = coreYar });
-		string mmYar = Path.Combine(RulesDir, "metamorph.yar");
-		File.WriteAllText(mmYar, EicarYar, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-		progress.Report(Loc.T("Собираю правила…"));
-		string tmp = CompiledRules + ".tmp";
-		(int code, string error) = await RunAsync(YaracExe, "-w " + Quote(coreYar) + " " + Quote(mmYar) + " " + Quote(tmp), null, token);
-		if (code != 0 || !File.Exists(tmp))
-		{
-			throw new InvalidOperationException(Loc.T("Правила не собрались: ") + error.Trim());
-		}
-		File.Move(tmp, CompiledRules, overwrite: true);
-		settings.RulesVersion = rulesTag;
-		settings.RuleCount = YaraRules.CountRules(File.ReadAllText(coreYar)) + 1;
-		settings.RulesUpdatedUtc = DateTime.UtcNow.ToString("o");
-		return Loc.F("Готово: YARA {0}, правила YARA Forge {1} ({2} шт.).", settings.YaraVersion ?? "?", rulesTag, settings.RuleCount);
-	}
-
-	private static async Task<(string Tag, string Url, string? Digest)> LatestAssetAsync(string repo, Func<string, bool> pick, CancellationToken token)
-	{
-		string json = await Http.GetStringAsync("https://api.github.com/repos/" + repo + "/releases/latest", token);
-		using JsonDocument doc = JsonDocument.Parse(json);
-		string tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
-		foreach (JsonElement asset in doc.RootElement.GetProperty("assets").EnumerateArray())
-		{
-			string name = asset.GetProperty("name").GetString() ?? "";
-			if (!pick(name))
-			{
-				continue;
-			}
-			string url = asset.GetProperty("browser_download_url").GetString() ?? "";
-			string? digest = asset.TryGetProperty("digest", out JsonElement d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
-			if (!url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
-			{
-				throw new InvalidOperationException("Unexpected download host: " + url);
-			}
-			return (tag, url, digest);
-		}
-		throw new InvalidOperationException(Loc.F("В релизе {0} нет нужного файла.", repo));
-	}
-
-	private static async Task<byte[]> DownloadVerifiedAsync(string url, string? digest, CancellationToken token)
-	{
-		byte[] bytes = await Http.GetByteArrayAsync(url, token);
-		if (digest != null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
-		{
-			string actual = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-			if (!string.Equals(actual, digest.Substring(7).Trim().ToLowerInvariant(), StringComparison.Ordinal))
-			{
-				throw new InvalidOperationException(Loc.T("Контрольная сумма скачанного файла не совпала — файл не установлен."));
-			}
-		}
-		else
-		{
-			Log.Warn("Защита: у файла нет контрольной суммы в релизе — " + url);
-		}
-		return bytes;
-	}
-
-	private static void ExtractEntries(byte[] zipBytes, Dictionary<string, string> wanted)
-	{
-		using MemoryStream ms = new MemoryStream(zipBytes);
-		using ZipArchive zip = new ZipArchive(ms, ZipArchiveMode.Read);
-		foreach (KeyValuePair<string, string> pair in wanted)
-		{
-			ZipArchiveEntry? entry = zip.Entries.FirstOrDefault(e => string.Equals(Path.GetFileName(e.FullName), pair.Key, StringComparison.OrdinalIgnoreCase));
-			if (entry == null)
-			{
-				throw new InvalidOperationException(Loc.F("В архиве нет файла {0}.", pair.Key));
-			}
-			string tmp = pair.Value + ".new";
-			entry.ExtractToFile(tmp, overwrite: true);
-			File.Move(tmp, pair.Value, overwrite: true);
-		}
+		return GuardRulesUpdater.InstallOrUpdateAsync(settings, progress, token);
 	}
 
 	// ---------- YARA: проверка
@@ -265,6 +168,16 @@ Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -Err
 			Path.GetTempPath(),
 			Environment.GetFolderPath(Environment.SpecialFolder.Startup)
 		};
+		foreach (string root in new string[] { Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) })
+		{
+			try
+			{
+				targets.AddRange(Directory.EnumerateFiles(root).Where(ScanFilter.IsExecutable));
+			}
+			catch (Exception)
+			{
+			}
+		}
 		targets.AddRange(autostartFiles);
 		return targets;
 	}
@@ -274,45 +187,51 @@ Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -Err
 		return new List<string> { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) };
 	}
 
-	// ---------- карантин
+	// ---------- карантин и «Не угроза»
 
 	public static void Quarantine(GuardSettings settings, string path, string rule)
 	{
-		Directory.CreateDirectory(QuarantineDir);
-		FileInfo info = new FileInfo(path);
-		string id = Guid.NewGuid().ToString("N");
-		string stored = id + ".mmq";
-		long size = info.Length;
-		File.Move(info.FullName, Path.Combine(QuarantineDir, stored));
-		settings.Quarantine.Add(new QuarantineEntry { Id = id, OriginalPath = info.FullName, StoredName = stored, Rule = rule, SizeBytes = size, DateUtc = DateTime.UtcNow.ToString("o") });
+		GuardQuarantine.Add(settings, path, rule);
+		GuardJournal.Append("quarantine", Loc.F("В карантин: {0} ({1})", path, rule));
 	}
 
 	public static string Restore(GuardSettings settings, QuarantineEntry entry)
 	{
-		string source = Path.Combine(QuarantineDir, Path.GetFileName(entry.StoredName));
-		string target = entry.OriginalPath;
-		if (File.Exists(target))
-		{
-			target = Path.Combine(Path.GetDirectoryName(target) ?? "", Path.GetFileNameWithoutExtension(target) + " (восстановлено)" + Path.GetExtension(target));
-		}
-		string? parent = Path.GetDirectoryName(target);
-		if (!string.IsNullOrEmpty(parent))
-		{
-			Directory.CreateDirectory(parent);
-		}
-		File.Move(source, target);
-		settings.Quarantine.RemoveAll(q => q.Id == entry.Id);
+		string target = GuardQuarantine.Restore(settings, entry);
+		GuardJournal.Append("restore", Loc.F("Восстановлен из карантина: {0}", target));
 		return target;
 	}
 
 	public static void DeleteForever(GuardSettings settings, QuarantineEntry entry)
 	{
-		string source = Path.Combine(QuarantineDir, Path.GetFileName(entry.StoredName));
-		if (File.Exists(source))
+		GuardQuarantine.Delete(settings, entry);
+		GuardJournal.Append("delete", Loc.F("Удалён из карантина навсегда: {0}", entry.OriginalPath));
+	}
+
+	// «Не угроза» запоминается по SHA-256: если файл изменится, его проверят заново.
+	public static void Trust(GuardSettings settings, GuardDetection detection)
+	{
+		string? sha = GuardScanner.Sha256OfFile(detection.Path);
+		if (sha == null)
 		{
-			File.Delete(source);
+			settings.Ignored.Add(GuardIgnore.Key(detection.Rule, detection.Path));
 		}
-		settings.Quarantine.RemoveAll(q => q.Id == entry.Id);
+		else if (!settings.TrustedHashes.Contains(sha, StringComparer.OrdinalIgnoreCase))
+		{
+			settings.TrustedHashes.Add(sha);
+		}
+		GuardJournal.Append("trust", Loc.F("Отмечен как «Не угроза»: {0} ({1})", detection.Path, detection.Rule));
+	}
+
+	public static string RestoreQuestion(QuarantineEntry entry)
+	{
+		string name = Path.GetFileName(entry.OriginalPath);
+		string[] startup = { Environment.GetFolderPath(Environment.SpecialFolder.Startup), Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup) };
+		if (QuarantinePolicy.NeedsFirmConfirmation(entry.OriginalPath, startup))
+		{
+			return Loc.F("«{0}» — файл из «Автозагрузки» или с названием, как у кряков и читов. Именно в таких архивах пишут «антивирус ругается ложно, добавьте в исключения». Точно вернуть его на место?", name);
+		}
+		return Loc.F("Вернуть «{0}» на место? Делайте это, только если уверены, что файл безопасен.", name);
 	}
 
 	// ---------- проверка системы

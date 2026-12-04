@@ -95,6 +95,18 @@ public static class Installer
 
 	public static void Uninstall(bool removeUserData, string userDataDir)
 	{
+		// Пункт «Проверить в Metamorph» в меню Проводника (вкладка «Защита»).
+		foreach (string key in new string[] { "Software\\Classes\\*\\shell\\MetamorphGuardScan", "Software\\Classes\\Directory\\shell\\MetamorphGuardScan" })
+		{
+			try
+			{
+				Registry.CurrentUser.DeleteSubKeyTree(key, throwOnMissingSubKey: false);
+			}
+			catch (Exception ex)
+			{
+				Log.Warn("Удаление пункта меню Проводника: " + ex.Message);
+			}
+		}
 		AutostartService.SetEnabled(enabled: false, "");
 		TryDelete(StartMenuShortcut);
 		foreach (ExtensionShortcut shortcut in AppExtensions.Shortcuts)

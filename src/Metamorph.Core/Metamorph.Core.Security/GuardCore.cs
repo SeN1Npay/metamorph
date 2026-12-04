@@ -48,6 +48,11 @@ public sealed class GuardSettings
 
 	public int PreviousRuleCount { get; set; }
 
+	// Проверка новых загрузок: null — по умолчанию (включена, если Defender не работает).
+	public bool? WatchDownloads { get; set; }
+
+	public string? LastWatchUtc { get; set; }
+
 	// Старый формат «Не угроза» (правило + путь) — читается для совместимости.
 	public List<string> Ignored { get; set; } = new List<string>();
 }

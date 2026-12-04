@@ -35,6 +35,9 @@ public sealed class CommandLineOptions
 
 	public bool KeepFiles { get; private set; }
 
+	// «Проверить в Metamorph» из меню Проводника.
+	public string? GuardScan { get; private set; }
+
 	public static CommandLineOptions Parse(string[] args)
 	{
 		CommandLineOptions commandLineOptions = new CommandLineOptions();
@@ -102,6 +105,13 @@ public sealed class CommandLineOptions
 			case "--purge":
 				commandLineOptions.Purge = true;
 				continue;
+			case "--guard-scan":
+				if (i + 1 < args.Length)
+				{
+					commandLineOptions.GuardScan = Path.GetFullPath(args[++i]);
+					continue;
+				}
+				break;
 			case "--keep-files":
 				commandLineOptions.KeepFiles = true;
 				continue;
@@ -116,6 +126,10 @@ public sealed class CommandLineOptions
 
 	public string ToIpcCommand()
 	{
+		if (GuardScan != null)
+		{
+			return "guard-scan:" + GuardScan;
+		}
 		if (Exit)
 		{
 			return "exit";

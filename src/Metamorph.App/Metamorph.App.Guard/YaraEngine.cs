@@ -33,11 +33,51 @@ internal static class YaraEngine
 
 	public static string YaracExe => Path.Combine(Root, "yara", "yarac64.exe");
 
-	public static string CompiledRules => Path.Combine(Root, "rules.yarc");
+	public static string RulesRoot => Path.Combine(Root, "rules");
+
+	public static string CurrentDir => Path.Combine(RulesRoot, "current");
+
+	public static string PreviousDir => Path.Combine(RulesRoot, "previous");
+
+	public static string CompiledRules => Path.Combine(CurrentDir, "rules.yarc");
 
 	private static string TmpDir => Path.Combine(Root, "tmp");
 
-	public static bool Installed => File.Exists(YaraExe) && File.Exists(CompiledRules);
+	public static bool Installed
+	{
+		get
+		{
+			EnsureLayout();
+			return File.Exists(YaraExe) && File.Exists(CompiledRules);
+		}
+	}
+
+	// Перенос правил из раскладки 1.7.2-черновика (guard\rules.yarc) в guard\rules\current.
+	public static void EnsureLayout()
+	{
+		try
+		{
+			string legacy = Path.Combine(Root, "rules.yarc");
+			if (File.Exists(CompiledRules) || !File.Exists(legacy))
+			{
+				return;
+			}
+			Directory.CreateDirectory(CurrentDir);
+			File.Move(legacy, CompiledRules);
+			foreach (string name in new string[] { "core.yar", "metamorph.yar" })
+			{
+				string source = Path.Combine(RulesRoot, name);
+				if (File.Exists(source))
+				{
+					File.Move(source, Path.Combine(CurrentDir, name), overwrite: true);
+				}
+			}
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Защита: перенос правил — " + ex.Message);
+		}
+	}
 
 	public static int Threads()
 	{

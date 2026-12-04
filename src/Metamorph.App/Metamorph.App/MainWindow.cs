@@ -128,6 +128,19 @@ public class MainWindow : Window, IComponentConnector
 	// сразу после загрузки остальных вкладок, поэтому не участвует в IComponentConnector.Connect.
 	internal TabItem? CleanerTab;
 
+	internal TabItem? GuardTab;
+
+	internal Metamorph.App.Guard.GuardView? Guard;
+
+	internal void ShowGuard(string path)
+	{
+		if (GuardTab != null)
+		{
+			Tabs.SelectedItem = GuardTab;
+		}
+		Guard?.ScanPath(path);
+	}
+
 	/// <summary>Открыть раздел по id (палитра лаунчера, главный экран). Возвращает false, если раздела нет.</summary>
 	internal bool SelectSection(string id)
 	{
@@ -145,6 +158,7 @@ public class MainWindow : Window, IComponentConnector
 			"gallery" => GalleryTab,
 			"settings" => SettingsTab,
 			"cleaner" => CleanerTab,
+			"guard" => GuardTab,
 			_ => null
 		};
 		if (tab == null)
@@ -238,6 +252,9 @@ public class MainWindow : Window, IComponentConnector
 		CleanerTab = new TabItem { Header = Loc.T("🧹 MetaCleaner") };
 		CleanerTab.Content = _cleaner;
 		Tabs.Items.Add(CleanerTab);
+		Guard = new Metamorph.App.Guard.GuardView(app, SetStatus, _cleaner.Settings, _cleaner.RefreshStartup);
+		GuardTab = new TabItem { Header = Loc.T("Защита"), Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new Border { Padding = new Thickness(18.0, 14.0, 18.0, 14.0), Child = Guard } } };
+		Tabs.Items.Add(GuardTab);
 		// F1 — все горячие клавиши (лаунчер с поиском по командам и разделам — Alt+Space).
 		PreviewKeyDown += delegate(object _, System.Windows.Input.KeyEventArgs e)
 		{

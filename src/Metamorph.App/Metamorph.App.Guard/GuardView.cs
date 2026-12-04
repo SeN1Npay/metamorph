@@ -47,6 +47,14 @@ internal sealed class GuardView : UserControl
 	private readonly Button _stop;
 	private readonly Button _update;
 	private readonly Button _winsec;
+	private readonly Button _rollback;
+	private readonly Button _import;
+	private readonly TextBlock _state = new TextBlock { FontSize = 13.0, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, 4.0, 0.0, 0.0) };
+	private readonly StackPanel _journal = new StackPanel();
+	private readonly StackPanel _exclusions = new StackPanel();
+	private CheckBox? _watch;
+	private List<GuardDetection> _lastDetections = new List<GuardDetection>();
+	private static readonly System.Text.RegularExpressions.Regex StealerRule = new System.Text.RegularExpressions.Regex("stealer|lumma|redline|vidar|raccoon|stealc|rhadamanthys|amadey|azorult|formbook|agenttesla|meduza|risepro", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 	private readonly StackPanel _results = new StackPanel();
 	private readonly Border _resultsCard;
 	private readonly StackPanel _quarantine = new StackPanel();
@@ -100,7 +108,7 @@ internal sealed class GuardView : UserControl
 		_paths = app.Services.Paths;
 		_cleaner = cleaner;
 		_startupChanged = startupChanged;
-		_settings = GuardSettingsStore.Load();
+		_settings = GuardSettingsStore.Shared;
 		_title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 		foreach (TextBlock t in new TextBlock[] { _details, _engine, _lastScan, _progressText })
 		{
@@ -132,6 +140,11 @@ internal sealed class GuardView : UserControl
 			CleanupService.Launch("windowsdefender:", null);
 		});
 		_winsec.Visibility = Visibility.Collapsed;
+		_rollback = Ui.Button("Откатить правила", OnRollback);
+		_import = Ui.Button("Импорт правил…", delegate
+		{
+			_ = ImportRulesAsync();
+		});
 
 		StackPanel root = new StackPanel();
 		StackPanel statusBox = new StackPanel();
@@ -140,13 +153,14 @@ internal sealed class GuardView : UserControl
 		head.Children.Add(_shield);
 		StackPanel texts = new StackPanel();
 		texts.Children.Add(_title);
+		texts.Children.Add(_state);
 		texts.Children.Add(_details);
 		texts.Children.Add(_engine);
 		texts.Children.Add(_lastScan);
 		head.Children.Add(texts);
 		statusBox.Children.Add(head);
 		WrapPanel buttons = new WrapPanel { Margin = new Thickness(0.0, 12.0, 0.0, 0.0) };
-		foreach (Button b in new Button[] { _quick, _folder, _full, _stop, _update, _winsec })
+		foreach (Button b in new Button[] { _quick, _folder, _full, _stop, _update, _rollback, _import, _winsec })
 		{
 			buttons.Children.Add(b);
 		}
@@ -185,10 +199,18 @@ internal sealed class GuardView : UserControl
 		checksCard.Margin = new Thickness(0.0, 10.0, 0.0, 0.0);
 		root.Children.Add(checksCard);
 
+		BuildExtraCards(root);
 		Content = root;
 		_tick.Tick += delegate
 		{
 			_progressText.Text = _label + " · " + (DateTime.Now - _started).ToString("m\\:ss", CultureInfo.InvariantCulture);
+		};
+		GuardWatcher.Found += delegate(List<GuardDetection> found)
+		{
+			Dispatcher.BeginInvoke(new Action(delegate
+			{
+				ShowDetections(found.Concat(_lastDetections.Where(o => !found.Any(f => f.Path == o.Path && f.Rule == o.Rule))).ToList());
+			}));
 		};
 		RenderStatus();
 		RenderQuarantine();
@@ -257,12 +279,13 @@ internal sealed class GuardView : UserControl
 		_update.Content = Loc.T(yara ? "Обновить правила" : "Скачать YARA");
 		_update.Visibility = defenderOn ? Visibility.Collapsed : Visibility.Visible;
 		_winsec.Visibility = defenderOn ? Visibility.Visible : Visibility.Collapsed;
+		RenderState();
 		SetButtons();
 	}
 
 	private void SetButtons()
 	{
-		foreach (Button b in new Button[] { _quick, _folder, _full, _update })
+		foreach (Button b in new Button[] { _quick, _folder, _full, _update, _rollback, _import })
 		{
 			b.IsEnabled = !_busy;
 		}
@@ -289,18 +312,23 @@ internal sealed class GuardView : UserControl
 		_cts?.Dispose();
 		_cts = null;
 		RenderStatus();
+		RenderJournal();
 	}
 
 	// ---------- проверка
 
-	private async Task ScanAsync(GuardScanKind kind)
+	private async Task ScanAsync(GuardScanKind kind, string? presetFolder = null)
 	{
 		if (_busy)
 		{
 			return;
 		}
 		string? folder = null;
-		if (kind == GuardScanKind.Folder)
+		if (kind == GuardScanKind.Folder && presetFolder != null)
+		{
+			folder = presetFolder;
+		}
+		else if (kind == GuardScanKind.Folder)
 		{
 			OpenFolderDialog dialog = new OpenFolderDialog { Title = Loc.T("Какую папку проверить?") };
 			Window? owner = Window.GetWindow(this);
@@ -416,6 +444,7 @@ internal sealed class GuardView : UserControl
 	{
 		_settings.LastScanUtc = DateTime.UtcNow.ToString("o");
 		_settings.LastScanSummary = summary;
+		GuardJournal.Append("scan", Loc.F("Проверка: {0}", summary));
 		GuardSettingsStore.Save(_settings);
 	}
 
@@ -441,6 +470,7 @@ internal sealed class GuardView : UserControl
 
 	private void ShowDetections(List<GuardDetection> detections)
 	{
+		_lastDetections = detections;
 		_results.Children.Clear();
 		_resultsCard.Visibility = Visibility.Visible;
 		if (detections.Count == 0)
@@ -453,6 +483,11 @@ internal sealed class GuardView : UserControl
 		{
 			_results.Children.Add(DetectionRow(d));
 		}
+		if (detections.Any(d => d.Severity >= GuardSeverity.Warning && StealerRule.IsMatch(d.Rule)))
+		{
+			_results.Children.Add(InfoRow(GuardSeverity.Danger, Loc.T("Похоже на программу-вора паролей (стилер). Если файл уже запускали:"), Loc.T("1) Смените пароли от почты, банков, Steam, Discord и Telegram с другого устройства. 2) Завершите все сеансы в Telegram, Discord, Steam и браузерах. 3) Переведите криптовалюту на новый кошелёк. Карантин убирает файл, но не возвращает то, что уже могли украсть.")));
+		}
+		RenderState();
 	}
 
 	private UIElement DetectionRow(GuardDetection d)
@@ -488,7 +523,7 @@ internal sealed class GuardView : UserControl
 			}),
 			("Не угроза", delegate
 			{
-				_settings.Ignored.Add(GuardIgnore.Key(d.Rule, d.Path));
+				GuardService.Trust(_settings, d);
 				GuardSettingsStore.Save(_settings);
 				_results.Children.Remove(row);
 			})
@@ -515,7 +550,7 @@ internal sealed class GuardView : UserControl
 			{
 				("Восстановить", delegate
 				{
-					if (!Ui.Confirm(this, Loc.F("Вернуть «{0}» на место? Делайте это, только если уверены, что файл безопасен.", name)))
+					if (!Ui.Confirm(this, GuardService.RestoreQuestion(e)))
 					{
 						return;
 					}
@@ -692,6 +727,254 @@ internal sealed class GuardView : UserControl
 		TextBlock t = new TextBlock { Text = Loc.T(text), FontSize = 15.0, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0.0, 0.0, 0.0, 6.0), VerticalAlignment = VerticalAlignment.Center };
 		t.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 		return t;
+	}
+
+	public void ScanPath(string path)
+	{
+		if (_busy)
+		{
+			_status(Loc.T("Сейчас уже идёт проверка — дождитесь её окончания."), true);
+			return;
+		}
+		_ = ScanAsync(GuardScanKind.Folder, path);
+	}
+
+	private void RenderState()
+	{
+		bool defenderOn = _defender?.Usable == true;
+		bool installed = GuardService.YaraInstalled;
+		int danger = _lastDetections.Count(d => d.Severity == GuardSeverity.Danger);
+		int warn = _lastDetections.Count(d => d.Severity == GuardSeverity.Warning);
+		int age = DateTime.TryParse(_settings.RulesUpdatedUtc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime updated) ? (int)(DateTime.UtcNow - updated.ToUniversalTime()).TotalDays : 999;
+		Color gray = Color.FromRgb(140, 140, 140);
+		string text;
+		Color color;
+		if (danger > 0)
+		{
+			text = Loc.T("Найден опасный файл — посмотрите результаты ниже.");
+			color = DangerColor;
+		}
+		else if (warn > 0)
+		{
+			text = Loc.F("Есть что посмотреть: {0}", warn);
+			color = WarningColor;
+		}
+		else if (!defenderOn && !installed)
+		{
+			text = Loc.T("Движок проверки ещё не установлен.");
+			color = gray;
+		}
+		else if (!defenderOn && age > 14)
+		{
+			text = Loc.F("Правила устарели: {0} дн. Нажмите «Обновить правила».", age);
+			color = gray;
+		}
+		else
+		{
+			text = Loc.T("Всё спокойно");
+			color = OkColor;
+		}
+		if (!defenderOn)
+		{
+			text = text + " " + Loc.T("Metamorph проверяет файлы, но не блокирует запуск программ.");
+		}
+		_state.Text = text;
+		_state.Foreground = new SolidColorBrush(color);
+		if (danger > 0 || warn > 0 || color == gray)
+		{
+			_shield.Foreground = new SolidColorBrush(color);
+		}
+		_rollback.Visibility = (defenderOn || !GuardRulesUpdater.CanRollback) ? Visibility.Collapsed : Visibility.Visible;
+		_import.Visibility = defenderOn ? Visibility.Collapsed : Visibility.Visible;
+	}
+
+	private void OnRollback()
+	{
+		if (_busy)
+		{
+			return;
+		}
+		try
+		{
+			string msg = GuardRulesUpdater.Rollback(_settings);
+			GuardSettingsStore.Save(_settings);
+			_status(msg, false);
+		}
+		catch (Exception ex)
+		{
+			_status(ex.Message, true);
+		}
+		RenderStatus();
+		RenderJournal();
+	}
+
+	private async Task ImportRulesAsync()
+	{
+		if (_busy)
+		{
+			return;
+		}
+		OpenFileDialog dialog = new OpenFileDialog { Title = Loc.T("Файл правил YARA"), Filter = "YARA (*.zip;*.yar)|*.zip;*.yar" };
+		Window? owner = Window.GetWindow(this);
+		bool? ok = owner != null ? dialog.ShowDialog(owner) : dialog.ShowDialog();
+		if (ok != true)
+		{
+			return;
+		}
+		_cts = new CancellationTokenSource();
+		CancellationToken token = _cts.Token;
+		Begin(Loc.T("Импорт правил…"));
+		try
+		{
+			if (!GuardService.YaraInstalled)
+			{
+				await GuardService.InstallOrUpdateYaraAsync(_settings, new Progress<string>(t => _label = t), token);
+			}
+			string msg = await GuardRulesUpdater.ImportAsync(_settings, dialog.FileName, new Progress<string>(t => _label = t), token);
+			GuardSettingsStore.Save(_settings);
+			_status(msg, false);
+		}
+		catch (OperationCanceledException)
+		{
+			_status(Loc.T("Проверка остановлена"), false);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Защита: импорт правил", ex);
+			_status(ex.Message, true);
+		}
+		finally
+		{
+			End();
+		}
+	}
+
+	private void BuildExtraCards(StackPanel root)
+	{
+		StackPanel options = new StackPanel();
+		options.Children.Add(CardTitle("Настройки защиты"));
+		_watch = new CheckBox { Content = Loc.T("Проверять новые файлы в «Загрузках»"), IsChecked = GuardWatcher.Enabled(_settings), Margin = new Thickness(0.0, 2.0, 0.0, 4.0) };
+		_watch.SetResourceReference(ForegroundProperty, "TextBrush");
+		_watch.Checked += delegate
+		{
+			SetWatch(true);
+		};
+		_watch.Unchecked += delegate
+		{
+			SetWatch(false);
+		};
+		options.Children.Add(_watch);
+		options.Children.Add(Sub(Loc.T("Проверка загрузок работает, пока запущен Metamorph. Если файл запустить раньше, чем закончится проверка, Metamorph его не остановит.")));
+		options.Children.Add(Sub(Loc.T("По правой кнопке мыши в Проводнике есть пункт «Проверить в Metamorph». В Windows 11 он находится в «Показать дополнительные параметры».")));
+		root.Children.Add(Spaced(Ui.Card(options)));
+
+		StackPanel exclusions = new StackPanel();
+		DockPanel exHead = new DockPanel { LastChildFill = true };
+		Button add = Ui.Button("Добавить папку…", AddExclusion);
+		DockPanel.SetDock(add, System.Windows.Controls.Dock.Right);
+		exHead.Children.Add(add);
+		exHead.Children.Add(CardTitle("Исключения"));
+		exclusions.Children.Add(exHead);
+		exclusions.Children.Add(_exclusions);
+		root.Children.Add(Spaced(Ui.Card(exclusions)));
+		RenderExclusions();
+
+		StackPanel journal = new StackPanel();
+		journal.Children.Add(CardTitle("Журнал"));
+		journal.Children.Add(_journal);
+		root.Children.Add(Spaced(Ui.Card(journal)));
+		RenderJournal();
+
+		StackPanel sources = new StackPanel();
+		sources.Children.Add(CardTitle("Источники правил"));
+		sources.Children.Add(Sub(Loc.T("Движок YARA (VirusTotal, лицензия BSD-3-Clause). Правила — набор YARA Forge core (YARAHQ): собран из открытых наборов разных авторов, у каждого правила своя лицензия, автор указан в правиле. Свои правила Metamorph: тестовый файл EICAR и контрольный маркер для проверки обновлений.")));
+		sources.Children.Add(Sub(Loc.T("Ничего не отправляется в интернет: файлы проверяются на этом компьютере. С GitHub скачиваются только движок и правила, с проверкой контрольной суммы.")));
+		root.Children.Add(Spaced(Ui.Card(sources)));
+	}
+
+	private static Border Spaced(Border card)
+	{
+		card.Margin = new Thickness(0.0, 10.0, 0.0, 0.0);
+		return card;
+	}
+
+	private void SetWatch(bool on)
+	{
+		if (GuardWatcher.Enabled(_settings) == on && _settings.WatchDownloads.HasValue)
+		{
+			return;
+		}
+		_settings.WatchDownloads = on;
+		GuardSettingsStore.Save(_settings);
+		GuardWatcher.Apply();
+		GuardJournal.Append("settings", on ? Loc.T("Проверка новых загрузок включена") : Loc.T("Проверка новых загрузок выключена"));
+		RenderJournal();
+	}
+
+	private void AddExclusion()
+	{
+		OpenFolderDialog dialog = new OpenFolderDialog { Title = Loc.T("Какую папку не проверять?") };
+		Window? owner = Window.GetWindow(this);
+		bool? ok = owner != null ? dialog.ShowDialog(owner) : dialog.ShowDialog();
+		if (ok != true)
+		{
+			return;
+		}
+		string folder = dialog.FolderName;
+		string? problem = GuardExclusions.Validate(folder, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+		if (problem != null)
+		{
+			_status(Loc.T(problem), true);
+			return;
+		}
+		if (!_settings.Exclusions.Contains(folder, StringComparer.OrdinalIgnoreCase))
+		{
+			_settings.Exclusions.Add(folder);
+			GuardSettingsStore.Save(_settings);
+			GuardJournal.Append("exclusion", Loc.F("Добавлено исключение: {0}", folder));
+		}
+		RenderExclusions();
+		RenderJournal();
+	}
+
+	private void RenderExclusions()
+	{
+		_exclusions.Children.Clear();
+		if (_settings.Exclusions.Count == 0)
+		{
+			_exclusions.Children.Add(Sub(Loc.T("Исключений нет. Весь диск и весь профиль исключить нельзя.")));
+			return;
+		}
+		foreach (string folder in _settings.Exclusions.ToList())
+		{
+			string f = folder;
+			_exclusions.Children.Add(Row(GuardSeverity.Info, f, "", new (string, Action)[]
+			{
+				("Убрать", delegate
+				{
+					_settings.Exclusions.RemoveAll(x => string.Equals(x, f, StringComparison.OrdinalIgnoreCase));
+					GuardSettingsStore.Save(_settings);
+					GuardJournal.Append("exclusion", Loc.F("Убрано исключение: {0}", f));
+					RenderExclusions();
+					RenderJournal();
+				})
+			}));
+		}
+	}
+
+	private void RenderJournal()
+	{
+		_journal.Children.Clear();
+		List<(DateTime Utc, string Kind, string Text)> entries = GuardJournal.Recent(30);
+		if (entries.Count == 0)
+		{
+			_journal.Children.Add(Sub(Loc.T("Записей пока нет.")));
+			return;
+		}
+		foreach ((DateTime utc, string _, string text) in entries)
+		{
+			_journal.Children.Add(Sub(utc.ToLocalTime().ToString("g", Loc.Culture) + " — " + text));
+		}
 	}
 
 	private static TextBlock Sub(string text)

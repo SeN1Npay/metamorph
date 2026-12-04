@@ -22,6 +22,17 @@ internal static class GuardSelfTest
 			List<string> targets = args.SkipWhile(a => a != "--guard-selftest").Skip(1).Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
 			GuardSettings settings = GuardSettingsStore.Load();
 			sb.AppendLine("installed=" + YaraEngine.Installed + " binaries=" + YaraEngine.BinariesOk() + " threads=" + YaraEngine.Threads());
+			if (args.Contains("--update"))
+			{
+				string m = Task.Run(() => GuardRulesUpdater.InstallOrUpdateAsync(settings, new Progress<string>(), CancellationToken.None)).GetAwaiter().GetResult();
+				GuardSettingsStore.Save(settings);
+				sb.AppendLine("update: " + m + " rules=" + settings.RulesVersion + " canRollback=" + GuardRulesUpdater.CanRollback);
+			}
+			if (args.Contains("--rollback"))
+			{
+				sb.AppendLine("rollback: " + GuardRulesUpdater.Rollback(settings));
+				GuardSettingsStore.Save(settings);
+			}
 			for (int pass = 1; pass <= 2; pass++)
 			{
 				GuardScanResult r = Task.Run(() => GuardScanner.ScanAsync(targets, settings, new Progress<string>(), CancellationToken.None)).GetAwaiter().GetResult();
