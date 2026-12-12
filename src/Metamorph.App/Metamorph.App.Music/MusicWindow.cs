@@ -111,6 +111,11 @@ internal sealed partial class MusicWindow : Window
 		{
 			DarkTitleBar();
 		};
+		// Одна строка в журнал при первой отрисовке: если окно снова останется пустым, по журналу будет видно, дошло ли до неё.
+		ContentRendered += delegate
+		{
+			Log.Info("Музыка: окно отрисовано");
+		};
 		Loaded += delegate
 		{
 			OnLoaded();
@@ -238,15 +243,12 @@ internal sealed partial class MusicWindow : Window
 			Clip = CoverShapes.Get(CoverShape.Squircle, size),
 			Child = content
 		};
-		// Мягкое свечение цветом акцента. Логотип статичный, поэтому он рисуется один раз в растровый кэш:
-		// эффект тени не пересчитывается, когда за полосой анимируется фон (аврора, обложка).
-		// При «меньше анимаций» свечения нет совсем.
+		// Без свечения и без растрового кэша (CacheMode = BitmapCache): с ними в 1.7.7 окно «Музыка» могло
+		// целиком оставаться чёрным. Плашка с градиентом и бликом — обычные векторные элементы, дешевле некуда.
 		return new Grid
 		{
 			Width = size,
 			Height = size,
-			Effect = Motion.Reduced ? null : new System.Windows.Media.Effects.DropShadowEffect { Color = accent, BlurRadius = 16.0, ShadowDepth = 0.0, Opacity = 0.45 },
-			CacheMode = new BitmapCache { SnapsToDevicePixels = true },
 			Children = { plate }
 		};
 	}
