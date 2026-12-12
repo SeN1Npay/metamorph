@@ -32,6 +32,7 @@ using System.Windows.Resources;
 [assembly: AssemblyInformationalVersion("1.7.6")]
 [assembly: AssemblyProduct("Metamorph")]
 [assembly: AssemblyTitle("Metamorph")]
+[assembly: InternalsVisibleTo("Metamorph.UiTests")]
 [assembly: TargetPlatform("Windows10.0.19041.0")]
 [assembly: SupportedOSPlatform("Windows10.0.17763.0")]
 [assembly: AssemblyVersion("1.7.6.0")]

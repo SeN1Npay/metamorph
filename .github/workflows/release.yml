@@ -49,8 +49,15 @@ jobs:
           "VERSION=$ver" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
           "Version: $ver"
 
+      - name: Versions are consistent
+        shell: pwsh
+        run: ./tools/check-versions.ps1
+
       - name: Tests
         run: dotnet test tests/Metamorph.Tests/Metamorph.Tests.csproj -c Release
+
+      - name: UI smoke tests
+        run: dotnet test tests/Metamorph.UiTests/Metamorph.UiTests.csproj -c Release
 
       - name: Install Inno Setup
         shell: pwsh

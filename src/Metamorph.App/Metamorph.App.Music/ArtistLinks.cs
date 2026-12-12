@@ -22,7 +22,16 @@ internal static class ArtistLinks
 	private static bool _registered;
 
 	// Что сейчас показано в TextBlock — чтобы не пересобирать ссылки на каждом тике/смене паузы.
-	private static readonly DependencyProperty SignatureProperty = DependencyProperty.RegisterAttached("ArtistLinksSignature", typeof(string), typeof(ArtistLinks), new PropertyMetadata(null));
+	// Что сейчас показано в TextBlock. Сравнение по ссылке на трек (MusicTrack неизменяемый) и по строкам —
+	// без выделений памяти: мини-плеер зовёт Fill 4 раза в секунду, карточка и модуль панели — раз в секунду.
+	private sealed class Shown
+	{
+		public MusicTrack? Track;
+		public string Fallback = "", Prefix = "", Suffix = "";
+		public Brush? Hover;
+	}
+
+	private static readonly DependencyProperty ShownProperty = DependencyProperty.RegisterAttached("ArtistLinksShown", typeof(Shown), typeof(ArtistLinks), new PropertyMetadata(null));
 
 	private static void Ensure()
 	{
@@ -79,7 +88,7 @@ internal static class ArtistLinks
 	// чтобы следующий Fill точно пересобрал ссылки.
 	public static void SetText(TextBlock block, string text)
 	{
-		block.SetValue(SignatureProperty, null);
+		block.ClearValue(ShownProperty);
 		block.Text = text;
 	}
 
@@ -88,16 +97,17 @@ internal static class ArtistLinks
 	// before — действие перед переходом (полноэкранный режим перед этим закрывается).
 	public static void Fill(TextBlock block, MusicTrack? track, string fallback, Brush hover, string prefix = "", string suffix = "", Action? before = null)
 	{
-		Ensure();
-		IReadOnlyList<ArtistRef> artists = Of(track);
-		string signature = artists.Count == 0
-			? "\u0001" + fallback
-			: track!.Key + "\u0001" + prefix + "\u0001" + suffix + "\u0001" + string.Join("\u0002", artists.Select(a => a.Name + "\u0003" + a.Id));
-		if ((string?)block.GetValue(SignatureProperty) == signature)
+		Shown? shown = (Shown?)block.GetValue(ShownProperty);
+		if (shown != null && ReferenceEquals(shown.Track, track) && ReferenceEquals(shown.Hover, hover)
+			&& string.Equals(shown.Prefix, prefix, StringComparison.Ordinal) && string.Equals(shown.Suffix, suffix, StringComparison.Ordinal)
+			&& (track != null || string.Equals(shown.Fallback, fallback, StringComparison.Ordinal)))
 		{
+			// Тот же трек и тот же текст вокруг — ничего не пересобираем.
 			return;
 		}
-		block.SetValue(SignatureProperty, signature);
+		Ensure();
+		IReadOnlyList<ArtistRef> artists = Of(track);
+		block.SetValue(ShownProperty, new Shown { Track = track, Fallback = fallback, Prefix = prefix, Suffix = suffix, Hover = hover });
 		if (artists.Count == 0)
 		{
 			block.Text = fallback;
@@ -162,6 +172,46 @@ internal static class ArtistLinks
 			return Loc.F("Показать треки «{0}» на компьютере", artist.Name);
 		}
 		return artist.Id.Length > 0 ? Loc.F("Перейти к исполнителю «{0}»", artist.Name) : Loc.F("Найти «{0}» в Яндекс Музыке", artist.Name);
+	}
+}
+
+// Заглушка аватарки исполнителя без фото: круг в цвете акцента с инициалами (вместо эмодзи-микрофона).
+// Фото, когда оно загрузится, кладётся поверх и полностью её закрывает.
+internal static class ArtistAvatar
+{
+	public static UIElement Placeholder(string name, double size)
+	{
+		Color accent = MusicTheme.Accent.Color;
+		Color deep = Color.FromRgb((byte)(accent.R * 0.55), (byte)(accent.G * 0.55), (byte)(accent.B * 0.55));
+		LinearGradientBrush fill = new LinearGradientBrush(accent, deep, 45.0);
+		fill.Freeze();
+		Grid g = new Grid
+		{
+			Background = fill
+		};
+		g.Children.Add(new TextBlock
+		{
+			Text = ArtistNames.Initials(name),
+			FontSize = Math.Max(10.0, size * 0.36),
+			FontWeight = FontWeights.SemiBold,
+			Foreground = MusicTheme.OnAccent,
+			HorizontalAlignment = HorizontalAlignment.Center,
+			VerticalAlignment = VerticalAlignment.Center
+		});
+		return g;
+	}
+
+	// Фото исполнителя поверх заглушки; без адреса — только заглушка.
+	public static UIElement WithPhoto(string name, string? coverUrl, double size)
+	{
+		Grid g = new Grid();
+		g.Children.Add(Placeholder(name, size));
+		ImageSource? image = CoverCache.Get(coverUrl, (int)Math.Round(size * 2.0));
+		if (image != null)
+		{
+			g.Children.Add(new Image { Source = image, Stretch = Stretch.UniformToFill });
+		}
+		return g;
 	}
 }
 

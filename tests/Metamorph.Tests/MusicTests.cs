@@ -194,4 +194,25 @@ public class YandexMusicClientTests
 		Assert.Empty(ArtistNames.Split(""));
 		Assert.Empty(ArtistNames.Split(null));
 	}
+
+	[Theory]
+	[InlineData("seen twice", "ST")]
+	[InlineData("Кино", "К")]
+	[InlineData("$uicideboy$", "U")]
+	[InlineData("Simon & Garfunkel", "SG")]
+	[InlineData("The Prodigy Band", "TP")]
+	[InlineData("", "♪")]
+	[InlineData("!!!", "♪")]
+	public void ArtistInitials(string name, string expected)
+	{
+		Assert.Equal(expected, ArtistNames.Initials(name));
+	}
+
+	[Fact]
+	public void ParsesArtistCoverWithOgImageFallback()
+	{
+		using JsonDocument d = JsonDocument.Parse("{\"id\":5,\"name\":\"A\",\"ogImage\":\"avatars.yandex.net/get-music-content/9/%%\"}");
+		MusicCollection a = YandexMusicClient.ParseArtist(d.RootElement);
+		Assert.Equal("https://avatars.yandex.net/get-music-content/9/200x200", a.Cover(200));
+	}
 }

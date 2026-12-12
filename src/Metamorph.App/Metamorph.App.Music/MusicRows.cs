@@ -139,7 +139,8 @@ internal sealed class RowVm : INotifyPropertyChanged
 		string glyph = c.Kind switch
 		{
 			CollectionKind.Album => "💿",
-			CollectionKind.Artist => "🎤",
+			// Исполнитель без фото — инициалы, а не микрофон.
+			CollectionKind.Artist => ArtistNames.Initials(c.Title),
 			_ => "📃"
 		};
 		return new RowVm(c, c.Title, sub, c.Cover(100), "›", false, "", glyph);

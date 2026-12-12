@@ -201,6 +201,20 @@ public sealed partial class YandexMusicClient : IDisposable
 		return Arr(r, "tracks").Select(ParseTrack).Where(t => t.Id.Length > 0).ToList();
 	}
 
+	// Карточка исполнителя (имя, жанры, фото) — для шапки страницы, когда её открыли по клику на имя в треке:
+	// у трека есть только имя и id исполнителя, без фото.
+	public async Task<MusicCollection?> GetArtistAsync(string artistId, CancellationToken ct = default)
+	{
+		JsonElement r = await GetAsync("/artists/" + Uri.EscapeDataString(artistId) + "/brief-info", ct).ConfigureAwait(false);
+		JsonElement a = Obj(r, "artist");
+		if (a.ValueKind != JsonValueKind.Object)
+		{
+			return null;
+		}
+		MusicCollection c = ParseArtist(a);
+		return c.Id.Length > 0 ? c : null;
+	}
+
 	public async Task<MusicSearchResult> SearchAsync(string text, CancellationToken ct = default)
 	{
 		JsonElement r = await GetAsync("/search?type=all&page=0&nocorrect=false&text=" + Uri.EscapeDataString(text.Trim()), ct).ConfigureAwait(false);
@@ -384,7 +398,8 @@ public sealed partial class YandexMusicClient : IDisposable
 			Id = Str(a, "id"),
 			Title = Str(a, "name"),
 			Subtitle = string.Join(", ", Arr(a, "genres").Where(g => g.ValueKind == JsonValueKind.String).Select(g => g.GetString() ?? "")),
-			CoverUri = NullIfEmpty(Str(Obj(a, "cover"), "uri")),
+			// Фото исполнителя; если его нет — картинка для соцсетей (ogImage), она есть почти у всех.
+			CoverUri = NullIfEmpty(Str(Obj(a, "cover"), "uri")) ?? NullIfEmpty(Str(a, "ogImage")),
 			TrackCount = Int(Obj(a, "counts"), "tracks")
 		};
 	}
@@ -454,8 +469,16 @@ public sealed partial class YandexMusicClient : IDisposable
 		{
 			return default;
 		}
-		using JsonDocument doc = JsonDocument.Parse(body);
-		return doc.RootElement.TryGetPropertySafe("result", out JsonElement result) ? result.Clone() : doc.RootElement.Clone();
+		// Вместо JSON может прийти страница капчи или заглушка прокси — понятная ошибка вместо «'<' is an invalid start of a value».
+		try
+		{
+			using JsonDocument doc = JsonDocument.Parse(body);
+			return doc.RootElement.TryGetPropertySafe("result", out JsonElement result) ? result.Clone() : doc.RootElement.Clone();
+		}
+		catch (JsonException)
+		{
+			throw new HttpRequestException("Яндекс Музыка вернула ответ в неожиданном формате — попробуйте позже.");
+		}
 	}
 
 	private static IEnumerable<JsonElement> Items(JsonElement e)

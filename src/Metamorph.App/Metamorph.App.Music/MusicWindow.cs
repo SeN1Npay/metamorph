@@ -157,23 +157,9 @@ internal sealed partial class MusicWindow : Window
 	private UIElement BuildRail()
 	{
 		DockPanel dock = new DockPanel { LastChildFill = false };
-		Border logo = new Border
-		{
-			Width = 44.0,
-			Height = 44.0,
-			CornerRadius = new CornerRadius(22.0),
-			Background = MusicTheme.Accent,
-			Margin = new Thickness(0.0, 0.0, 0.0, 18.0),
-			ToolTip = Loc.T("Metamorph Музыка"),
-			Child = new TextBlock
-			{
-				Text = "♪",
-				FontSize = 22.0,
-				Foreground = MusicTheme.OnAccent,
-				HorizontalAlignment = HorizontalAlignment.Center,
-				VerticalAlignment = VerticalAlignment.Center
-			}
-		};
+		FrameworkElement logo = BuildLogo();
+		logo.Margin = new Thickness(0.0, 0.0, 0.0, 18.0);
+		logo.ToolTip = Loc.T("Metamorph Музыка");
 		DockPanel.SetDock(logo, System.Windows.Controls.Dock.Top);
 		dock.Children.Add(logo);
 		foreach ((Section section, string glyph, string tip) in new (Section, string, string)[]
@@ -202,6 +188,66 @@ internal sealed partial class MusicWindow : Window
 			Background = MusicTheme.Alpha(MusicTheme.Rail, PanelAlpha),
 			Padding = new Thickness(12.0, 16.0, 12.0, 12.0),
 			Child = dock
+		};
+	}
+
+	// Логотип «Музыки»: скруглённый квадрат с градиентом цвета темы и векторной двойной нотой
+	// (раньше был символ «♪» из шрифта — в разных шрифтах он съезжал и выглядел криво).
+	private FrameworkElement BuildLogo()
+	{
+		const double size = 44.0;
+		Color accent = MusicTheme.Accent.Color;
+		Color deep = Color.FromRgb((byte)(accent.R * 0.6), (byte)(accent.G * 0.6), (byte)(accent.B * 0.6));
+		Color light = Color.FromRgb((byte)Math.Min(255, accent.R + (255 - accent.R) * 0.25), (byte)Math.Min(255, accent.G + (255 - accent.G) * 0.25), (byte)Math.Min(255, accent.B + (255 - accent.B) * 0.25));
+		// Двойная нота в квадрате 24×24: перекладина, два штиля и две наклонные головки.
+		GeometryGroup note = new GeometryGroup { FillRule = FillRule.Nonzero };
+		note.Children.Add(Geometry.Parse("M9,4.2 L20,2 L20,5.2 L9,7.4 Z"));
+		note.Children.Add(new RectangleGeometry(new Rect(9.0, 5.0, 1.7, 12.4)));
+		note.Children.Add(new RectangleGeometry(new Rect(18.3, 3.0, 1.7, 12.2)));
+		note.Children.Add(new EllipseGeometry(new Point(7.1, 17.4), 3.0, 2.3) { Transform = new RotateTransform(-22.0, 7.1, 17.4) });
+		note.Children.Add(new EllipseGeometry(new Point(16.4, 15.2), 3.0, 2.3) { Transform = new RotateTransform(-22.0, 16.4, 15.2) });
+		note.Freeze();
+		Grid content = new Grid();
+		// Блик сверху — чтобы плашка не была плоской.
+		LinearGradientBrush shine = new LinearGradientBrush(Color.FromArgb(70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90.0);
+		shine.Freeze();
+		content.Children.Add(new Border
+		{
+			Background = shine,
+			Height = size * 0.5,
+			VerticalAlignment = VerticalAlignment.Top
+		});
+		content.Children.Add(new System.Windows.Shapes.Path
+		{
+			Data = note,
+			Fill = MusicTheme.OnAccent,
+			Stretch = Stretch.Uniform,
+			Width = 21.0,
+			Height = 21.0,
+			Margin = new Thickness(0.0, 1.0, 1.0, 0.0),
+			HorizontalAlignment = HorizontalAlignment.Center,
+			VerticalAlignment = VerticalAlignment.Center
+		});
+		LinearGradientBrush fill = new LinearGradientBrush(light, deep, 45.0);
+		fill.Freeze();
+		Border plate = new Border
+		{
+			Width = size,
+			Height = size,
+			Background = fill,
+			Clip = CoverShapes.Get(CoverShape.Squircle, size),
+			Child = content
+		};
+		// Мягкое свечение цветом акцента. Логотип статичный, поэтому он рисуется один раз в растровый кэш:
+		// эффект тени не пересчитывается, когда за полосой анимируется фон (аврора, обложка).
+		// При «меньше анимаций» свечения нет совсем.
+		return new Grid
+		{
+			Width = size,
+			Height = size,
+			Effect = Motion.Reduced ? null : new System.Windows.Media.Effects.DropShadowEffect { Color = accent, BlurRadius = 16.0, ShadowDepth = 0.0, Opacity = 0.45 },
+			CacheMode = new BitmapCache { SnapsToDevicePixels = true },
+			Children = { plate }
 		};
 	}
 
@@ -687,19 +733,49 @@ internal sealed partial class MusicWindow : Window
 			CollectionKind.Artist => Loc.T("Исполнитель"),
 			_ => Loc.T("Плейлист")
 		};
-		int token = BeginList(c.Title, GlyphOf(c), c.Cover(224), kind);
+		bool artist = c.Kind == CollectionKind.Artist;
+		int token = BeginList(c.Title, GlyphOf(c), c.Cover(224), kind, avatar: artist);
+		// Страницу исполнителя открыли по имени в треке — фото и жанров нет, догружаем их параллельно с треками.
+		Task<MusicCollection?>? info = artist && (string.IsNullOrEmpty(c.CoverUri) || c.Subtitle.Length == 0) ? TryGetArtistAsync(y, c.Id) : null;
 		IReadOnlyList<MusicTrack> tracks = await LoadCollectionTracksAsync(y, c);
 		if (token != _viewToken)
 		{
 			return;
 		}
 		SetTracks(tracks, c.Title);
-		string sub = kind + (c.Subtitle.Length > 0 ? " · " + c.Subtitle : "");
+		string subtitle = c.Subtitle;
+		if (info != null && await info is MusicCollection full)
+		{
+			if (token != _viewToken)
+			{
+				return;
+			}
+			if (string.IsNullOrEmpty(c.CoverUri) && !string.IsNullOrEmpty(full.CoverUri))
+			{
+				SetHeaderCover(c.Title, GlyphOf(c), full.Cover(224), avatar: true);
+			}
+			subtitle = subtitle.Length > 0 ? subtitle : full.Subtitle;
+		}
+		string sub = kind + (subtitle.Length > 0 ? " · " + subtitle : "");
 		if (tracks.Count > 0)
 		{
 			sub = sub + " · " + MusicFormat.Tracks(tracks.Count) + " · " + MusicFormat.Total(tracks);
 		}
 		_headerSub.Text = sub;
+	}
+
+	// Шапка без фото — не ошибка страницы: сбой загрузки карточки исполнителя только пишем в лог.
+	private static async Task<MusicCollection?> TryGetArtistAsync(YandexMusicClient y, string id)
+	{
+		try
+		{
+			return await y.GetArtistAsync(id);
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Музыка: карточка исполнителя — " + ex.Message);
+			return null;
+		}
 	}
 
 	// ---------- переход к исполнителю (клик по имени) ----------
@@ -753,7 +829,7 @@ internal sealed partial class MusicWindow : Window
 	private Task ShowLocalArtist(string name)
 	{
 		List<MusicTrack> tracks = LocalMusic.Tracks.Where(t => ArtistLinks.Of(t).Any(a => string.Equals(a.Name, name, StringComparison.CurrentCultureIgnoreCase))).ToList();
-		BeginList(name, "🎤", null);
+		BeginList(name, "🎤", null, avatar: true);
 		SetTracks(tracks, name, refresh: false);
 		string sub = Loc.T("Исполнитель · на компьютере");
 		if (tracks.Count > 0)
@@ -772,7 +848,7 @@ internal sealed partial class MusicWindow : Window
 		{
 			return;
 		}
-		int token = BeginList(name, "🎤", null, Loc.T("Исполнитель"));
+		int token = BeginList(name, "🎤", null, Loc.T("Исполнитель"), avatar: true);
 		MusicSearchResult r = await y.SearchAsync(name);
 		if (token != _viewToken)
 		{
@@ -806,7 +882,8 @@ internal sealed partial class MusicWindow : Window
 
 	// ---------- списки ----------
 
-	private int BeginList(string title, string glyph, string? coverUrl, string sub = "")
+	// avatar — страница исполнителя: вместо значка-глифа круглая аватарка (фото или инициалы).
+	private int BeginList(string title, string glyph, string? coverUrl, string sub = "", bool avatar = false)
 	{
 		int token = ++_viewToken;
 		_header.Visibility = Visibility.Visible;
@@ -819,7 +896,7 @@ internal sealed partial class MusicWindow : Window
 		_filter.Text = "";
 		_viewTracks = Array.Empty<MusicTrack>();
 		_viewTitle = title;
-		SetHeader(title, sub, glyph, coverUrl);
+		SetHeader(title, sub, glyph, coverUrl, avatar);
 		_headerButtons.Children.Clear();
 		ShowStatus(Loc.T("Загрузка…"));
 		return token;
@@ -841,10 +918,21 @@ internal sealed partial class MusicWindow : Window
 		_page.Visibility = Visibility.Visible;
 	}
 
-	private void SetHeader(string title, string sub, string glyph, string? coverUrl)
+	private void SetHeader(string title, string sub, string glyph, string? coverUrl, bool avatar = false)
 	{
 		_headerTitle.Text = title;
 		_headerSub.Text = sub;
+		SetHeaderCover(title, glyph, coverUrl, avatar);
+	}
+
+	private void SetHeaderCover(string title, string glyph, string? coverUrl, bool avatar)
+	{
+		if (avatar)
+		{
+			_headerCover.Clip = CoverShapes.Get(CoverShapes.ForCollection(CollectionKind.Artist), 112.0);
+			_headerCover.Child = ArtistAvatar.WithPhoto(title, coverUrl, 112.0);
+			return;
+		}
 		_headerCover.Clip = CoverShapes.Get(glyph == "🎤" ? CoverShapes.ForCollection(CollectionKind.Artist) : (glyph == "📃" || glyph == "⭐" ? CoverShapes.ForCollection(CollectionKind.Playlist) : CoverShapes.ForTrack()), 112.0);
 		Grid g = new Grid();
 		g.Children.Add(new TextBlock

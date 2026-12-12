@@ -65,6 +65,29 @@ public static class ArtistNames
 		}
 		return result;
 	}
+
+	// Инициалы для заглушки аватарки, когда у исполнителя нет фото: «seen twice» → «ST», «Кино» → «К», «$uicideboy$» → «U».
+	// Без букв и цифр — нота.
+	public static string Initials(string? name)
+	{
+		List<char> letters = new List<char>();
+		foreach (string word in (name ?? "").Split(new[] { ' ', '-', '_', '.', '/', '&', ',' }, StringSplitOptions.RemoveEmptyEntries))
+		{
+			foreach (char ch in word)
+			{
+				if (char.IsLetterOrDigit(ch))
+				{
+					letters.Add(char.ToUpper(ch, System.Globalization.CultureInfo.CurrentCulture));
+					break;
+				}
+			}
+			if (letters.Count == 2)
+			{
+				break;
+			}
+		}
+		return letters.Count == 0 ? "♪" : new string(letters.ToArray());
+	}
 }
 
 public enum CollectionKind

@@ -398,7 +398,8 @@ internal sealed partial class MusicWindow
 			CollectionKind.Artist => Loc.T("Исполнитель"),
 			_ => Loc.T("Плейлист")
 		};
-		return Card(c.Cover(400), c.Title, c.Subtitle.Length > 0 ? c.Subtitle : kind, GlyphOf(c), () => OpenCollection(c), () => PlayCollectionAsync(c), CoverShapes.ForCollection(c.Kind), c.Kind == CollectionKind.Playlist);
+		string glyph = c.Kind == CollectionKind.Artist ? ArtistNames.Initials(c.Title) : GlyphOf(c);
+		return Card(c.Cover(400), c.Title, c.Subtitle.Length > 0 ? c.Subtitle : kind, glyph, () => OpenCollection(c), () => PlayCollectionAsync(c), CoverShapes.ForCollection(c.Kind), c.Kind == CollectionKind.Playlist);
 	}
 
 	private UIElement TrackCard(MusicTrack t, IReadOnlyList<MusicTrack> list, string source)
