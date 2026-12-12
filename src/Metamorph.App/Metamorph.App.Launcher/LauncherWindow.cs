@@ -257,7 +257,7 @@ internal sealed class LauncherWindow : Window
 	{
 		return delegate
 		{
-			if (MessageBox.Show(Loc.T(question), Loc.T(title), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+			if (MetaDialog.Show(Loc.T(question), Loc.T(title), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
 			{
 				action();
 			}
@@ -597,7 +597,7 @@ internal sealed class LauncherWindow : Window
 		catch (Exception ex)
 		{
 			Log.Error("Лаунчер: " + item.Title, ex);
-			MessageBox.Show(ex.Message, "Metamorph", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			MetaDialog.Show(ex.Message, "Metamorph", MessageBoxButton.OK, MessageBoxImage.Exclamation);
 		}
 	}
 

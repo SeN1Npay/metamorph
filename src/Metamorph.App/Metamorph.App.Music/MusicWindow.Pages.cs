@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
@@ -103,7 +104,7 @@ internal sealed partial class MusicWindow
 		catch (Exception ex)
 		{
 			Log.Warn("Музыка: не открыть браузер — " + ex.Message);
-			MessageBox.Show(this, YandexMusicClient.OAuthUrl, Loc.T("Откройте адрес в браузере"));
+			MetaDialog.Show(this, YandexMusicClient.OAuthUrl, Loc.T("Откройте адрес в браузере"));
 		}
 	}
 
@@ -118,7 +119,7 @@ internal sealed partial class MusicWindow
 		sp.Children.Add(Para(y == null ? Loc.T("Вход не выполнен.") : (account == null ? Loc.T("Вход выполнен.") : account.DisplayName + " (" + account.Login + ")" + (account.HasPlus ? " · " + Loc.T("Яндекс Плюс") : " · " + Loc.T("без Плюса"))), fg: true));
 		Button accountButton = y == null ? Btn(Loc.T("Войти"), () => Navigate(Section.Login), accent: true) : Danger(Btn(Loc.T("Выйти из аккаунта"), delegate
 		{
-			if (MessageBox.Show(this, Loc.T("Выйти из Яндекс Музыки? Токен будет удалён с этого компьютера."), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+			if (MetaDialog.Show(this, Loc.T("Выйти из Яндекс Музыки? Токен будет удалён с этого компьютера."), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_player.Logout();
 			}
@@ -493,7 +494,7 @@ internal sealed partial class MusicWindow
 		}
 		Button reset = Danger(Btn("🗑  " + Loc.T("Сбросить статистику"), delegate
 		{
-			if (MessageBox.Show(this, Loc.T("Сбросить статистику прослушиваний? История треков останется."), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+			if (MetaDialog.Show(this, Loc.T("Сбросить статистику прослушиваний? История треков останется."), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_player.ResetStats();
 				Refresh();

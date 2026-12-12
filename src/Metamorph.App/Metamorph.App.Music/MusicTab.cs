@@ -159,7 +159,7 @@ internal sealed class MusicTab : Border
 	{
 		MusicTrack? t = _player?.Current;
 		_title.Text = t?.FullTitle ?? Loc.T("Ничего не играет");
-		_artist.Text = t?.ArtistText ?? (_player?.Yandex == null ? Loc.T("Откройте плеер и войдите в Яндекс Музыку") : Loc.T("Запустите «Мою волну» или выберите трек"));
+		ArtistLinks.Fill(_artist, t, t?.ArtistText ?? (_player?.Yandex == null ? Loc.T("Откройте плеер и войдите в Яндекс Музыку") : Loc.T("Запустите «Мою волну» или выберите трек")), ReminderTheme.Accent);
 		_cover.Source = CoverCache.Get(t?.Cover(200), 248);
 		_play.Content = _player != null && _player.IsPlaying ? "⏸" : "▶";
 		string next = "";
@@ -206,7 +206,10 @@ internal sealed class MusicTab : Border
 			row.Children.Add(c);
 			StackPanel text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 			text.Children.Add(new TextBlock { Text = t.FullTitle, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-			text.Children.Add(new TextBlock { Text = t.ArtistText, Foreground = ReminderTheme.Muted, FontSize = 12.0, TextTrimming = TextTrimming.CharacterEllipsis });
+			// Клик по имени ведёт к исполнителю и гасит событие, поэтому строка не включает трек.
+			TextBlock artist = new TextBlock { Foreground = ReminderTheme.Muted, FontSize = 12.0, TextTrimming = TextTrimming.CharacterEllipsis };
+			ArtistLinks.Fill(artist, t, t.ArtistText, ReminderTheme.Accent);
+			text.Children.Add(artist);
 			row.Children.Add(text);
 			row.MouseLeftButtonUp += delegate
 			{

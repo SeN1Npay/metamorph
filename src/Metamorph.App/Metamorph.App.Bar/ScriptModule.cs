@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Models;
 using Metamorph.Core.Services;
@@ -124,7 +125,7 @@ public static class ScriptApprovals
 		string text = Loc.T("Тема хочет выполнять на этом компьютере команду PowerShell") + " («" + s.Name + "»):\n\n" + s.Command
 			+ (string.IsNullOrWhiteSpace(s.OnClick) ? "" : "\n\n" + Loc.T("По клику:") + "\n" + s.OnClick)
 			+ "\n\n" + Loc.T("Разрешайте, только если доверяете автору темы. Разрешить?");
-		if (MessageBox.Show(text, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+		if (MetaDialog.Show(text, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
 		{
 			return false;
 		}

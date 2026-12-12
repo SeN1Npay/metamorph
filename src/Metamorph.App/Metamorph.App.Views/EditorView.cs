@@ -870,7 +870,7 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 			// Перезапись существующей пользовательской темы: Да — перезаписать, Нет — сохранить копией, Отмена — ничего.
 			System.Windows.Window? owner = System.Windows.Window.GetWindow(this);
 			string message = Loc.F("Тема «{0}» уже сохранена. Перезаписать её?", _profile.Name) + "\n\n" + Loc.T("Да — перезаписать, Нет — сохранить копией, Отмена — ничего не делать.");
-			MessageBoxResult answer = ((owner != null) ? System.Windows.MessageBox.Show(owner, message, "Metamorph", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) : System.Windows.MessageBox.Show(message, "Metamorph", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel));
+			MessageBoxResult answer = ((owner != null) ? MetaDialog.Show(owner, message, "Metamorph", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) : MetaDialog.Show(message, "Metamorph", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel));
 			if (answer == MessageBoxResult.Cancel || answer == MessageBoxResult.None)
 			{
 				return;

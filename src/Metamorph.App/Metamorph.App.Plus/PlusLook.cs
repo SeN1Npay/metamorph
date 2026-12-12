@@ -14,6 +14,7 @@ using System.Windows.Media.Imaging;
 using Metamorph.App.Infrastructure;
 using Metamorph.App.Music;
 using Metamorph.App.Reminders;
+using Metamorph.Core.Localization;
 using Metamorph.Core.Services;
 
 namespace Metamorph.App.Plus;
@@ -295,13 +296,14 @@ internal static class SelfUpdater
 
 	public static void Rebuild()
 	{
+		PlusDialogStrings.Ensure();
 		string? root = FindSourceRoot();
 		if (root == null)
 		{
-			MessageBox.Show("Не нашла исходники Metamorph рядом с программой. Кнопка работает, когда Metamorph запущен из папки artifacts внутри проекта.", "Metamorph");
+			MetaDialog.Show(Loc.T("Не нашла исходники Metamorph рядом с программой. Кнопка работает, когда Metamorph запущен из папки artifacts внутри проекта."), "Metamorph", MessageBoxButton.OK, MessageBoxImage.Information);
 			return;
 		}
-		if (MessageBox.Show("Metamorph закроется, соберётся из исходников в:\n" + root + "\nи запустится снова (обычно 30–90 секунд). Продолжить?", "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		if (MetaDialog.Show(Loc.F("Metamorph закроется, соберётся из исходников в:\n{0}\nи запустится снова (обычно 30–90 секунд). Продолжить?", root), "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 		{
 			return;
 		}
@@ -327,7 +329,7 @@ internal static class SelfUpdater
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show("Не удалось запустить обновление: " + ex.Message, "Metamorph");
+			MetaDialog.Show(Loc.T("Не удалось запустить обновление: ") + ex.Message, "Metamorph", MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 	}
 }

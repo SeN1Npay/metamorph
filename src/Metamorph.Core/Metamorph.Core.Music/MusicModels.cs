@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Metamorph.Core.Music;
 
@@ -10,6 +12,9 @@ public sealed class MusicTrack
 	public string Title { get; init; } = "";
 	public string Version { get; init; } = "";
 	public IReadOnlyList<string> Artists { get; init; } = Array.Empty<string>();
+	// id исполнителей Яндекса в том же порядке, что и Artists. У локальных треков и старых сохранённых записей — пусто,
+	// поэтому длина может не совпадать с Artists: id берётся только если он есть для этого индекса.
+	public IReadOnlyList<string> ArtistIds { get; init; } = Array.Empty<string>();
 	public string AlbumTitle { get; init; } = "";
 	public TimeSpan Duration { get; init; }
 	public string? CoverUri { get; init; }
@@ -21,12 +26,45 @@ public sealed class MusicTrack
 
 	public string ArtistText => string.Join(", ", Artists);
 
+	// id исполнителя с номером index или "" — если id неизвестен.
+	public string ArtistIdAt(int index) => index >= 0 && index < ArtistIds.Count ? (ArtistIds[index] ?? "") : "";
+
 	public string FullTitle => string.IsNullOrWhiteSpace(Version) ? Title : (Title + " (" + Version + ")");
 
 	// «id:albumId» — формат, который ждут rotor, лайки и download-info.
 	public string Key => string.IsNullOrEmpty(AlbumId) ? Id : (Id + ":" + AlbumId);
 
 	public string? Cover(int size) => YandexCovers.Url(CoverUri, size);
+}
+
+// Разбиение строки исполнителей из тегов файла («A, B», «A feat. B», «A ft. B», «A (feat. B)», «A; B», «A / B», «A vs. B»)
+// на отдельные имена. Яндекс отдаёт исполнителей списком, поэтому для его треков разбиение не нужно.
+// «&» и «и» не считаются разделителями: это часть названий групп («Simon & Garfunkel»).
+public static class ArtistNames
+{
+	private static readonly Regex Separators = new Regex(@"\s*[,;]\s*|\s+/\s+|\s*[\(\[]?\s*\b(?:feat|ft|featuring|vs)\b\.?\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+	public static IReadOnlyList<string> Split(string? text)
+	{
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return Array.Empty<string>();
+		}
+		List<string> result = new List<string>();
+		foreach (string raw in Separators.Split(text))
+		{
+			string name = raw.Trim().Trim('(', ')', '[', ']').Trim();
+			if (name.Length > 0 && !result.Contains(name, StringComparer.CurrentCultureIgnoreCase))
+			{
+				result.Add(name);
+			}
+		}
+		if (result.Count == 0)
+		{
+			result.Add(text.Trim());
+		}
+		return result;
+	}
 }
 
 public enum CollectionKind

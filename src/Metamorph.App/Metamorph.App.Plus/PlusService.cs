@@ -396,6 +396,7 @@ internal static class PlusService
 
 	public static void ExportBackup()
 	{
+		PlusDialogStrings.Ensure();
 		Microsoft.Win32.SaveFileDialog dialog = new Microsoft.Win32.SaveFileDialog
 		{
 			Title = "Сохранить резервную копию Metamorph",
@@ -436,16 +437,17 @@ internal static class PlusService
 				}
 			}
 			UiSounds.Success();
-			MessageBox.Show("Резервная копия сохранена (файлов: " + count + ").\nВнутри настройки, темы, док, напоминания и настройки музыки. Токен Яндекса зашифрован для этого ПК — на другом придётся войти заново.", "Metamorph");
+			MetaDialog.Show(Loc.F("Резервная копия сохранена (файлов: {0}).\nВнутри настройки, темы, док, напоминания и настройки музыки. Токен Яндекса зашифрован для этого ПК — на другом придётся войти заново.", count), "Metamorph", MessageBoxButton.OK, MessageBoxImage.Information);
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show("Не удалось сохранить: " + ex.Message, "Metamorph");
+			MetaDialog.Show(Loc.T("Не удалось сохранить: ") + ex.Message, "Metamorph", MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 	}
 
 	public static void ImportBackup()
 	{
+		PlusDialogStrings.Ensure();
 		Microsoft.Win32.OpenFileDialog dialog = new Microsoft.Win32.OpenFileDialog
 		{
 			Title = "Восстановить из резервной копии",
@@ -455,7 +457,7 @@ internal static class PlusService
 		{
 			return;
 		}
-		if (MessageBox.Show("Текущие настройки будут заменены файлами из архива. Продолжить?", "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		if (MetaDialog.Show(Loc.T("Текущие настройки будут заменены файлами из архива. Продолжить?"), "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
 		{
 			return;
 		}
@@ -478,11 +480,11 @@ internal static class PlusService
 				Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 				entry.ExtractToFile(target, overwrite: true);
 			}
-			MessageBox.Show("Готово. Перезапустите Metamorph, чтобы применить восстановленные настройки.", "Metamorph");
+			MetaDialog.Show(Loc.T("Готово. Перезапустите Metamorph, чтобы применить восстановленные настройки."), "Metamorph", MessageBoxButton.OK, MessageBoxImage.Information);
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show("Не удалось восстановить: " + ex.Message, "Metamorph");
+			MetaDialog.Show(Loc.T("Не удалось восстановить: ") + ex.Message, "Metamorph", MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 	}
 }

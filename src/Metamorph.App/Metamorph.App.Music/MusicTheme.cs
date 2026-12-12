@@ -74,7 +74,7 @@ internal static class MusicTheme
 """;
 
 	private const string RowXaml = """
-<DataTemplate {NS}>
+<DataTemplate {NS} xmlns:m="clr-namespace:Metamorph.App.Music;assembly=Metamorph">
   <Grid Height="{ROWH}" Background="Transparent">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="40"/>
@@ -102,7 +102,8 @@ internal static class MusicTheme
         </Border>
         <TextBlock Text="{Binding Title}" Foreground="{Binding TitleBrush}" FontSize="14" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
-      <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource MusicMuted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+      <!-- Исполнители — ссылками (ArtistRowText собирает тот же текст, что Subtitle, но имена кликабельны). -->
+      <TextBlock m:ArtistRowText.Row="{Binding}" Foreground="{DynamicResource MusicMuted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
     </StackPanel>
     <TextBlock Grid.Column="3" Text="{Binding Right}" Foreground="{DynamicResource MusicMuted}" VerticalAlignment="Center" Margin="0,0,16,0"/>
   </Grid>

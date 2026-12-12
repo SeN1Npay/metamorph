@@ -272,7 +272,8 @@ internal sealed class DesktopCard : Window
 	{
 		MusicTrack? track = MusicHub.IsStarted ? MusicHub.Player.Current : null;
 		_title.Text = track?.FullTitle ?? Loc.T("Ничего не играет");
-		_artist.Text = track?.ArtistText ?? Loc.T("Нажмите на обложку, чтобы открыть плеер");
+		// Имена — ссылки; их нажатие гасится, поэтому карточка не начинает перетаскиваться.
+		ArtistLinks.Fill(_artist, track, track?.ArtistText ?? Loc.T("Нажмите на обложку, чтобы открыть плеер"), ReminderTheme.Accent);
 		if ((track?.Key ?? "") != _key)
 		{
 			_key = track?.Key ?? "";

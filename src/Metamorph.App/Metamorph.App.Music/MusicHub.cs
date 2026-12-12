@@ -1,6 +1,8 @@
 using System;
 using System.Windows;
 using System.Windows.Threading;
+using Metamorph.App.Infrastructure;
+using Metamorph.Core.Music;
 using Metamorph.Core.Services;
 
 namespace Metamorph.App.Music;
@@ -63,7 +65,22 @@ internal static class MusicHub
 		catch (Exception ex)
 		{
 			Log.Error("Окно «Музыка»", ex);
-			MessageBox.Show(ex.Message, "Metamorph — Музыка", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			MetaDialog.Show(ex.Message, "Metamorph — Музыка", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+		}
+	}
+
+	// Клик по имени исполнителя (плеер, мини-плеер, очередь, полный экран, вкладка «Музыка»):
+	// открыть окно «Музыка» и перейти к исполнителю. Воспроизведение не трогается.
+	public static void ShowArtist(MusicTrack track, ArtistRef artist)
+	{
+		try
+		{
+			Show();
+			_window?.OpenArtist(track, artist);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Окно «Музыка» — переход к исполнителю", ex);
 		}
 	}
 

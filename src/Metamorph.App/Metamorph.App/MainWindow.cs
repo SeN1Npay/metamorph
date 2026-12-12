@@ -830,7 +830,7 @@ public class MainWindow : Window, IComponentConnector
 
 	private async void Restore_Click(object sender, RoutedEventArgs e)
 	{
-		if (MessageBox.Show(this, Loc.T("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?"), Loc.T("Вернуть исходный вид"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+		if (MetaDialog.Show(this, Loc.T("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?"), Loc.T("Вернуть исходный вид"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 		{
 			await RunBusy(Loc.T("Возвращаю исходный вид…"), async delegate
 			{

@@ -152,7 +152,9 @@ internal sealed class MusicBarModule : BarModule
 				_image.Source = CoverCache.Get(track.Cover(50), 36);
 			}
 			string text = track.FullTitle + (track.ArtistText.Length > 0 ? " — " + track.ArtistText : "");
-			_text.Text = (p.IsPlaying ? "" : "❚❚  ") + text;
+			string pause = p.IsPlaying ? "" : "❚❚  ";
+			// «Название — Исполнители»: имена — ссылки; их клик гасится, поэтому пауза по ЛКМ не срабатывает.
+			ArtistLinks.Fill(_text, track, pause + text, _ctx.Accent, prefix: pause + track.FullTitle + " — ");
 			_text.Foreground = p.IsPlaying ? _ctx.Foreground : _ctx.Muted;
 			double k = p.Duration.TotalSeconds > 0.0 ? Math.Clamp(p.Position.TotalSeconds / p.Duration.TotalSeconds, 0.0, 1.0) : 0.0;
 			_fill.Width = Math.Max(0.0, _track.ActualWidth * k);
@@ -180,7 +182,8 @@ internal sealed class MusicBarModule : BarModule
 			_root.Visibility = now != null ? Visibility.Visible : Visibility.Collapsed;
 			if (now != null)
 			{
-				_text.Text = (now.Playing ? "♪  " : "❚❚  ") + MediaInfo.Format(now);
+				// Трек другого плеера (браузер, Spotify): перейти к исполнителю нельзя — обычный текст.
+				ArtistLinks.SetText(_text, (now.Playing ? "♪  " : "❚❚  ") + MediaInfo.Format(now));
 				_text.Foreground = now.Playing ? _ctx.Foreground : _ctx.Muted;
 			}
 		}

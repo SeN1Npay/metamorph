@@ -370,6 +370,7 @@ public class DockWindow : Window, IComponentConnector
 			if (list.Count == 0 || PresentationSource.FromVisual(item.Image) == null)
 			{
 				_previewItem = null;
+				_previewSince = Now;
 				return;
 			}
 			System.Windows.Point point = item.Image.PointToScreen(new System.Windows.Point(0.0, 0.0));
@@ -395,6 +396,8 @@ public class DockWindow : Window, IComponentConnector
 				_preview = null;
 			}
 			_previewItem = null;
+			// Повтор не раньше чем через полсекунды: иначе TrackPreview пробует заново на каждом кадре.
+			_previewSince = Now;
 			try
 			{
 				window?.Close();
@@ -405,7 +408,7 @@ public class DockWindow : Window, IComponentConnector
 			if (DateTime.UtcNow - _lastPreviewFailureLog > TimeSpan.FromMinutes(10.0))
 			{
 				_lastPreviewFailureLog = DateTime.UtcNow;
-				Log.Warn("Док: превью окон не открылось — " + ex.GetType().Name + ": " + ex.Message);
+				Log.Warn("Док: превью окон не открылось — " + ex);
 			}
 		}
 	}

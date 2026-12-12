@@ -222,7 +222,7 @@ internal sealed class TrayIcon : IDisposable
 		});		contextMenuStrip.Items.Add(Loc.T("Вернуть исходный вид Windows…"), null, async delegate
 		{
 			// Как и кнопка в главном окне — сначала спрашиваем.
-			if (MessageBox.Show(Loc.T("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?"), Loc.T("Вернуть исходный вид"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+			if (MetaDialog.Show(Loc.T("Вернуть цвета, обои и панель задач к состоянию до первого применения темы Metamorph?"), Loc.T("Вернуть исходный вид"), System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes)
 			{
 				try
 				{
@@ -232,7 +232,7 @@ internal sealed class TrayIcon : IDisposable
 				{
 					// async-обработчик меню: необработанное исключение здесь роняет весь Metamorph.
 					Log.Error("Трей: возврат исходного вида", ex);
-					MessageBox.Show(Loc.T("Не удалось вернуть исходный вид: ") + ex.Message, "Metamorph", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+					MetaDialog.Show(Loc.T("Не удалось вернуть исходный вид: ") + ex.Message, "Metamorph", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
 				}
 			}
 		});

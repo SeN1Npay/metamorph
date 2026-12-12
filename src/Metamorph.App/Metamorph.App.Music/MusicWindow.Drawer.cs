@@ -61,6 +61,11 @@ internal sealed partial class MusicWindow
 		SetupList(_queueList);
 		_queueList.MouseDoubleClick += (_, e) =>
 		{
+			// Двойной клик по имени исполнителя не переключает трек.
+			if (ArtistLinks.IsLink(e.OriginalSource))
+			{
+				return;
+			}
 			RowVm? row = RowAt(_queueList, e);
 			if (row != null && row.QueueIndex >= 0)
 			{
@@ -270,13 +275,15 @@ internal sealed partial class MusicWindow
 			FontWeight = FontWeights.Bold,
 			TextWrapping = TextWrapping.Wrap
 		});
-		_lyricsPanel.Children.Add(new TextBlock
+		TextBlock artists = new TextBlock
 		{
-			Text = track.ArtistText + (lyrics.Synced ? "" : Loc.T("  ·  без синхронизации")),
 			Foreground = MusicTheme.Muted,
 			TextWrapping = TextWrapping.Wrap,
 			Margin = new Thickness(0.0, 2.0, 0.0, 18.0)
-		});
+		};
+		string unsynced = lyrics.Synced ? "" : Loc.T("  ·  без синхронизации");
+		ArtistLinks.Fill(artists, track, track.ArtistText + unsynced, MusicTheme.Accent, suffix: unsynced);
+		_lyricsPanel.Children.Add(artists);
 		foreach (LyricLine line in lyrics.Lines)
 		{
 			TextBlock block = new TextBlock

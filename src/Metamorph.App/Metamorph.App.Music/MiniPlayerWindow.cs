@@ -228,7 +228,8 @@ internal sealed class MiniPlayerWindow : Window
 	{
 		MusicTrack? t = _player.Current;
 		_title.Text = t?.FullTitle ?? Loc.T("Ничего не играет");
-		_artist.Text = t?.ArtistText ?? Loc.T("Откройте «Музыку» и выберите трек");
+		// Имена — ссылки; их нажатие помечается обработанным, поэтому окно не начинает перетаскиваться.
+		ArtistLinks.Fill(_artist, t, t?.ArtistText ?? Loc.T("Откройте «Музыку» и выберите трек"), MusicTheme.Accent);
 		string key = t?.CoverUri ?? "";
 		if (key != _coverKey)
 		{

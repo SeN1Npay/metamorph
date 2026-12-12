@@ -340,6 +340,8 @@ public sealed partial class YandexMusicClient : IDisposable
 	{
 		List<JsonElement> albums = Arr(t, "albums").ToList();
 		JsonElement album = albums.Count > 0 ? albums[0] : default;
+		// Имена и id исполнителей берутся из одних и тех же узлов, чтобы порядок совпадал.
+		List<JsonElement> artists = Arr(t, "artists").Where(a => Str(a, "name").Length > 0).ToList();
 		long ms = long.TryParse(Str(t, "durationMs"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long v) ? v : 0;
 		return new MusicTrack
 		{
@@ -347,7 +349,8 @@ public sealed partial class YandexMusicClient : IDisposable
 			AlbumId = Str(album, "id"),
 			Title = Str(t, "title"),
 			Version = Str(t, "version"),
-			Artists = Arr(t, "artists").Select(a => Str(a, "name")).Where(n => n.Length > 0).ToArray(),
+			Artists = artists.Select(a => Str(a, "name")).ToArray(),
+			ArtistIds = artists.Select(a => Str(a, "id")).ToArray(),
 			AlbumTitle = Str(album, "title"),
 			Duration = TimeSpan.FromMilliseconds(ms),
 			CoverUri = NullIfEmpty(Str(t, "coverUri")) ?? NullIfEmpty(Str(album, "coverUri")),

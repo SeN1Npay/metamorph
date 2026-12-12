@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
@@ -41,7 +42,7 @@ internal sealed partial class MusicWindow
 			_headerButtons.Children.Add(Btn(Loc.T("⟳  Обновить"), RescanLocal, transparent: true, tip: Loc.T("Заново просканировать папки")));
 			_headerButtons.Children.Add(Danger(Btn(Loc.T("🗑  Убрать папки"), delegate
 			{
-				if (MessageBox.Show(this, Loc.T("Убрать все папки из раздела? Файлы на диске не удаляются."), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+				if (MetaDialog.Show(this, Loc.T("Убрать все папки из раздела? Файлы на диске не удаляются."), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 				{
 					LocalMusic.ClearFolders();
 					ShowLocal();

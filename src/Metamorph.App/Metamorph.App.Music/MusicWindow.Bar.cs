@@ -889,7 +889,7 @@ internal sealed partial class MusicWindow
 		{
 			_shownTrackKey = key;
 			_barTitle.Text = title;
-			_barArtist.Text = artist;
+			SetBarArtist(track, artist);
 			_barImage.Source = cover;
 			return;
 		}
@@ -903,7 +903,7 @@ internal sealed partial class MusicWindow
 				return;
 			}
 			_barTitle.Text = title;
-			_barArtist.Text = artist;
+			SetBarArtist(track, artist);
 			_barImage.Source = cover;
 			foreach (UIElement part in parts)
 			{
@@ -913,6 +913,12 @@ internal sealed partial class MusicWindow
 		_barTitle.BeginAnimation(UIElement.OpacityProperty, fadeOut);
 		_barArtist.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, FadeOutTime));
 		_barImage.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, FadeOutTime));
+	}
+
+	// Исполнители в нижней панели — отдельные ссылки (без трека — подсказка обычным текстом).
+	private void SetBarArtist(MusicTrack? track, string fallback)
+	{
+		ArtistLinks.Fill(_barArtist, track, fallback, _cfg.DynamicColor ? _live : MusicTheme.Accent);
 	}
 
 	private void Pulse()

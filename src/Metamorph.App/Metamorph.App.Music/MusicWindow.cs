@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 using Metamorph.Core.Services;
@@ -413,6 +414,13 @@ internal sealed partial class MusicWindow : Window
 		{
 			Run(_player.RefreshLikesAsync);
 		}
+		// Окно открыли кликом по исполнителю (из мини-плеера и т. п.) — переходим к нему после начального раздела.
+		if (_pendingArtist.HasValue)
+		{
+			(MusicTrack Track, ArtistRef Artist) pending = _pendingArtist.Value;
+			_pendingArtist = null;
+			OpenArtist(pending.Track, pending.Artist);
+		}
 	}
 
 	private void OnClosed()
@@ -663,33 +671,121 @@ internal sealed partial class MusicWindow : Window
 
 	private void OpenCollection(MusicCollection c)
 	{
-		ShowView(async () =>
+		ShowView(() => LoadCollectionViewAsync(c), push: true);
+	}
+
+	private async Task LoadCollectionViewAsync(MusicCollection c)
+	{
+		YandexMusicClient? y = _player.Yandex;
+		if (y == null)
 		{
-			YandexMusicClient? y = _player.Yandex;
-			if (y == null)
-			{
-				return;
-			}
-			string kind = c.Kind switch
-			{
-				CollectionKind.Album => Loc.T("Альбом"),
-				CollectionKind.Artist => Loc.T("Исполнитель"),
-				_ => Loc.T("Плейлист")
-			};
-			int token = BeginList(c.Title, GlyphOf(c), c.Cover(224), kind);
-			IReadOnlyList<MusicTrack> tracks = await LoadCollectionTracksAsync(y, c);
-			if (token != _viewToken)
-			{
-				return;
-			}
-			SetTracks(tracks, c.Title);
-			string sub = kind + (c.Subtitle.Length > 0 ? " · " + c.Subtitle : "");
-			if (tracks.Count > 0)
-			{
-				sub = sub + " · " + MusicFormat.Tracks(tracks.Count) + " · " + MusicFormat.Total(tracks);
-			}
-			_headerSub.Text = sub;
-		}, push: true);
+			return;
+		}
+		string kind = c.Kind switch
+		{
+			CollectionKind.Album => Loc.T("Альбом"),
+			CollectionKind.Artist => Loc.T("Исполнитель"),
+			_ => Loc.T("Плейлист")
+		};
+		int token = BeginList(c.Title, GlyphOf(c), c.Cover(224), kind);
+		IReadOnlyList<MusicTrack> tracks = await LoadCollectionTracksAsync(y, c);
+		if (token != _viewToken)
+		{
+			return;
+		}
+		SetTracks(tracks, c.Title);
+		string sub = kind + (c.Subtitle.Length > 0 ? " · " + c.Subtitle : "");
+		if (tracks.Count > 0)
+		{
+			sub = sub + " · " + MusicFormat.Tracks(tracks.Count) + " · " + MusicFormat.Total(tracks);
+		}
+		_headerSub.Text = sub;
+	}
+
+	// ---------- переход к исполнителю (клик по имени) ----------
+
+	private (MusicTrack Track, ArtistRef Artist)? _pendingArtist;
+	private Func<Task>? _artistView;
+	private string _artistViewKey = "";
+
+	// Яндекс с id — страница исполнителя; Яндекс без id (старая запись) — поиск по имени;
+	// локальный файл — треки этого исполнителя из «На компьютере». Переход кладётся в стек «← Назад».
+	internal void OpenArtist(MusicTrack track, ArtistRef artist)
+	{
+		if (!IsLoaded)
+		{
+			_pendingArtist = (track, artist);
+			return;
+		}
+		bool local = LocalMusic.IsLocal(track);
+		string key = (local ? "local|" : "yandex|") + (artist.Id.Length > 0 ? artist.Id : artist.Name);
+		// Повторный клик по тому же исполнителю не плодит одинаковые шаги в «Назад».
+		if (_artistView != null && ReferenceEquals(_currentView, _artistView) && key == _artistViewKey)
+		{
+			return;
+		}
+		Func<Task> view;
+		if (local)
+		{
+			string name = artist.Name;
+			view = () => ShowLocalArtist(name);
+		}
+		else if (_player.Yandex == null)
+		{
+			Navigate(Section.Login);
+			return;
+		}
+		else if (artist.Id.Length > 0)
+		{
+			MusicCollection c = new MusicCollection { Kind = CollectionKind.Artist, Id = artist.Id, Title = artist.Name };
+			view = () => LoadCollectionViewAsync(c);
+		}
+		else
+		{
+			string name = artist.Name;
+			view = () => LoadArtistByNameAsync(name);
+		}
+		_artistView = view;
+		_artistViewKey = key;
+		ShowView(view, push: true);
+	}
+
+	private Task ShowLocalArtist(string name)
+	{
+		List<MusicTrack> tracks = LocalMusic.Tracks.Where(t => ArtistLinks.Of(t).Any(a => string.Equals(a.Name, name, StringComparison.CurrentCultureIgnoreCase))).ToList();
+		BeginList(name, "🎤", null);
+		SetTracks(tracks, name, refresh: false);
+		string sub = Loc.T("Исполнитель · на компьютере");
+		if (tracks.Count > 0)
+		{
+			sub = sub + " · " + MusicFormat.Tracks(tracks.Count) + " · " + MusicFormat.Total(tracks);
+		}
+		_headerSub.Text = sub;
+		return Task.CompletedTask;
+	}
+
+	// Id исполнителя неизвестен: ищем по имени; точное совпадение — сразу его страница, иначе — обычный поиск.
+	private async Task LoadArtistByNameAsync(string name)
+	{
+		YandexMusicClient? y = _player.Yandex;
+		if (y == null)
+		{
+			return;
+		}
+		int token = BeginList(name, "🎤", null, Loc.T("Исполнитель"));
+		MusicSearchResult r = await y.SearchAsync(name);
+		if (token != _viewToken)
+		{
+			return;
+		}
+		MusicCollection? match = r.Artists.FirstOrDefault(c => string.Equals(c.Title.Trim(), name, StringComparison.CurrentCultureIgnoreCase));
+		if (match != null)
+		{
+			await LoadCollectionViewAsync(match);
+			return;
+		}
+		_lastQuery = name;
+		ShowSearch();
 	}
 
 	private async Task PlayCollectionAsync(MusicCollection c)
@@ -839,7 +935,7 @@ internal sealed partial class MusicWindow : Window
 		}
 		_headerButtons.Children.Add(Spaced(Danger(Btn(Loc.T("🗑  Очистить"), delegate
 		{
-			if (MessageBox.Show(this, Loc.T("Очистить историю прослушиваний?"), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+			if (MetaDialog.Show(this, Loc.T("Очистить историю прослушиваний?"), Loc.T("Музыка"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_player.ClearHistory();
 				Refresh();
@@ -952,6 +1048,11 @@ internal sealed partial class MusicWindow : Window
 
 	private void OnListDoubleClick(object sender, MouseButtonEventArgs e)
 	{
+		// Двойной клик по имени исполнителя — это переход к нему, а не запуск трека.
+		if (ArtistLinks.IsLink(e.OriginalSource))
+		{
+			return;
+		}
 		RowVm? row = RowAt(_list, e);
 		if (row?.Track is MusicTrack track)
 		{

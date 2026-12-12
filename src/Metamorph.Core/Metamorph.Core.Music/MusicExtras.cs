@@ -121,6 +121,9 @@ public sealed class MusicTrackRecord
 
 	public List<string> Artists { get; set; } = new List<string>();
 
+	// В старых файлах поля нет — тогда список пустой, и клик по исполнителю ищет его по имени.
+	public List<string> ArtistIds { get; set; } = new List<string>();
+
 	public string AlbumTitle { get; set; } = "";
 
 	public long DurationMs { get; set; }
@@ -138,6 +141,7 @@ public sealed class MusicTrackRecord
 			Title = t.Title,
 			Version = t.Version,
 			Artists = t.Artists.ToList(),
+			ArtistIds = t.ArtistIds.ToList(),
 			AlbumTitle = t.AlbumTitle,
 			DurationMs = (long)t.Duration.TotalMilliseconds,
 			CoverUri = t.CoverUri,
@@ -154,6 +158,7 @@ public sealed class MusicTrackRecord
 			Title = Title,
 			Version = Version,
 			Artists = (Artists ?? new List<string>()).ToArray(),
+			ArtistIds = (ArtistIds ?? new List<string>()).ToArray(),
 			AlbumTitle = AlbumTitle,
 			Duration = TimeSpan.FromMilliseconds(DurationMs),
 			CoverUri = CoverUri,

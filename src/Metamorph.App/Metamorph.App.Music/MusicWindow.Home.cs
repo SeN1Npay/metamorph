@@ -151,14 +151,27 @@ internal sealed partial class MusicWindow
 			FontSize = 40.0,
 			FontWeight = FontWeights.Bold
 		});
-		info.Children.Add(new TextBlock
+		TextBlock nowText = new TextBlock
 		{
-			Text = now != null ? Loc.F("Сейчас: {0}", now.ArtistText + " — " + now.FullTitle) : Loc.T("Бесконечный поток музыки под ваше настроение"),
 			Foreground = MusicTheme.Fg,
 			Opacity = 0.75,
 			TextTrimming = TextTrimming.CharacterEllipsis,
 			Margin = new Thickness(0.0, 2.0, 0.0, 14.0)
-		});
+		};
+		if (now != null)
+		{
+			// «Сейчас: Исполнители — Название»: перевод строки сохраняется, имена внутри неё — ссылки.
+			string format = Loc.F("Сейчас: {0}", "\u0000");
+			int at = format.IndexOf('\u0000');
+			string head = at >= 0 ? format.Substring(0, at) : "";
+			string tail = at >= 0 ? format.Substring(at + 1) : "";
+			ArtistLinks.Fill(nowText, now, Loc.F("Сейчас: {0}", now.ArtistText + " — " + now.FullTitle), _cfg.DynamicColor ? _live : MusicTheme.Accent, head, " — " + now.FullTitle + tail);
+		}
+		else
+		{
+			nowText.Text = Loc.T("Бесконечный поток музыки под ваше настроение");
+		}
+		info.Children.Add(nowText);
 		WrapPanel moods = new WrapPanel();
 		foreach ((string key, string label) in WaveOptions.Moods)
 		{
@@ -390,10 +403,10 @@ internal sealed partial class MusicWindow
 
 	private UIElement TrackCard(MusicTrack t, IReadOnlyList<MusicTrack> list, string source)
 	{
-		return Card(t.Cover(400), t.FullTitle, t.ArtistText, "♪", () => PlayFrom(list, t, source), null, CoverShapes.ForTrack(), false);
+		return Card(t.Cover(400), t.FullTitle, t.ArtistText, "♪", () => PlayFrom(list, t, source), null, CoverShapes.ForTrack(), false, t);
 	}
 
-	private UIElement Card(string? coverUrl, string title, string subtitle, string glyph, Action open, Func<Task>? play, CoverShape shape, bool stacked)
+	private UIElement Card(string? coverUrl, string title, string subtitle, string glyph, Action open, Func<Task>? play, CoverShape shape, bool stacked, MusicTrack? track = null)
 	{
 		double radius = Math.Min(CardSize / 2.0, MusicTheme.CoverRadius * 1.6);
 		Grid art = new Grid
@@ -479,14 +492,23 @@ internal sealed partial class MusicWindow
 		});
 		if (subtitle.Length > 0)
 		{
-			card.Children.Add(new TextBlock
+			TextBlock sub = new TextBlock
 			{
-				Text = subtitle,
 				Foreground = MusicTheme.Muted,
 				FontSize = 12.0,
 				Margin = new Thickness(2.0, 2.0, 2.0, 0.0),
 				TextTrimming = TextTrimming.CharacterEllipsis
-			});
+			};
+			if (track != null)
+			{
+				// Карточка трека: имена — ссылки; их клик гасится, поэтому карточка не включает трек.
+				ArtistLinks.Fill(sub, track, subtitle, _cfg.DynamicColor ? _live : MusicTheme.Accent);
+			}
+			else
+			{
+				sub.Text = subtitle;
+			}
+			card.Children.Add(sub);
 		}
 		card.MouseEnter += delegate
 		{

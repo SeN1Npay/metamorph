@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Input;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Models;
@@ -503,7 +504,7 @@ internal sealed class SettingsView : UserControl
 	private async void InstallUpdate()
 	{
 		ReleaseInfo availableUpdate = _app.AvailableUpdate;
-		if ((object)availableUpdate == null || MessageBox.Show(Loc.F("Скачать и установить {0}? Metamorph перезапустится.", availableUpdate.Tag), "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+		if ((object)availableUpdate == null || MetaDialog.Show(Loc.F("Скачать и установить {0}? Metamorph перезапустится.", availableUpdate.Tag), "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
 		{
 			return;
 		}
@@ -529,7 +530,7 @@ internal sealed class SettingsView : UserControl
 		try
 		{
 			string fileName = Installer.Install(App.VersionText);
-			if (MessageBox.Show(Loc.F("Metamorph установлен в {0}. Перезапустить из установленной копии?", Installer.InstallDir), "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+			if (MetaDialog.Show(Loc.F("Metamorph установлен в {0}. Перезапустить из установленной копии?", Installer.InstallDir), "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
 			{
 				_app.ExitApp();
 				Process.Start(new ProcessStartInfo(fileName)

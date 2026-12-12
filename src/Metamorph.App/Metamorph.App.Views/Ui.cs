@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 
 namespace Metamorph.App.Views;
@@ -151,7 +152,7 @@ internal static class Ui
 	public static bool Confirm(DependencyObject? owner, string message)
 	{
 		Window? window = ((owner != null) ? Window.GetWindow(owner) : null);
-		MessageBoxResult result = ((window != null) ? System.Windows.MessageBox.Show(window, message, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) : System.Windows.MessageBox.Show(message, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No));
+		MessageBoxResult result = ((window != null) ? MetaDialog.Show(window, message, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) : MetaDialog.Show(message, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No));
 		return result == MessageBoxResult.Yes;
 	}
 

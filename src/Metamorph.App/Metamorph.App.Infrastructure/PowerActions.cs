@@ -45,7 +45,7 @@ internal static class PowerActions
 
 	private static bool Confirm(string question)
 	{
-		return MessageBox.Show(question, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+		return MetaDialog.Show(question, "Metamorph", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 	}
 
 	private static void Run(string args)

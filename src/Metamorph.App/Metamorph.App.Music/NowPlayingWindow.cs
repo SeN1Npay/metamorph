@@ -451,7 +451,15 @@ internal sealed class NowPlayingWindow : Window
 	private void OnTrack(MusicTrack? track)
 	{
 		_title.Text = track?.FullTitle ?? Loc.T("Ничего не играет");
-		_artist.Text = track?.ArtistText ?? "";
+		if (_idle)
+		{
+			// В режиме заставки любой клик закрывает окно — ссылки там не нужны.
+			_artist.Text = track?.ArtistText ?? "";
+		}
+		else
+		{
+			ArtistLinks.Fill(_artist, track, track?.ArtistText ?? "", _live, before: Dismiss);
+		}
 		_album.Text = track?.AlbumTitle ?? "";
 		_cover.Source = CoverCache.Get(track?.Cover(1000), 800);
 		_bg.Source = CoverCache.Get(track?.Cover(50), 24);

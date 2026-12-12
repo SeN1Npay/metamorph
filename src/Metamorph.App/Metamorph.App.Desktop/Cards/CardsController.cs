@@ -362,7 +362,7 @@ internal sealed class CardsController : IDisposable
 				menu.Items.Add(new Separator { Style = separatorStyle });
 				menu.Items.Add(Item(Loc.T("Сбросить раскладку…"), delegate
 				{
-					if (System.Windows.MessageBox.Show(Loc.T("Сбросить раскладку карточек? Все карточки вернутся к набору и положению по умолчанию."), Loc.T("Сбросить раскладку"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+					if (MetaDialog.Show(Loc.T("Сбросить раскладку карточек? Все карточки вернутся к набору и положению по умолчанию."), Loc.T("Сбросить раскладку"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
 					{
 						ResetLayout();
 					}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Metamorph.Core.Music;
@@ -145,5 +146,52 @@ public class YandexMusicClientTests
 		Assert.Equal("5", t.Key);
 		Assert.False(t.Available);
 		Assert.Null(t.Cover(100));
+	}
+
+	[Fact]
+	public void ParsesArtistIdsInSameOrderAsNames()
+	{
+		using JsonDocument d = JsonDocument.Parse("{\"id\":1,\"title\":\"S\",\"artists\":[{\"id\":41,\"name\":\"A\"},{\"id\":\"42\",\"name\":\"B\"},{\"id\":43,\"name\":\"\"},{\"name\":\"C\"}]}");
+		MusicTrack t = YandexMusicClient.ParseTrack(d.RootElement);
+		Assert.Equal(new[] { "A", "B", "C" }, t.Artists);
+		Assert.Equal(new[] { "41", "42", "" }, t.ArtistIds);
+		Assert.Equal("41", t.ArtistIdAt(0));
+		Assert.Equal("", t.ArtistIdAt(2));
+		Assert.Equal("", t.ArtistIdAt(5));
+	}
+
+	[Fact]
+	public void ArtistIdsSurviveRecordRoundTrip()
+	{
+		MusicTrack t = new MusicTrack { Id = "1", Artists = new[] { "A", "B" }, ArtistIds = new[] { "10", "20" } };
+		MusicTrack back = MusicTrackRecord.From(t).ToTrack();
+		Assert.Equal(new[] { "10", "20" }, back.ArtistIds);
+		// Запись из старого файла без поля ArtistIds.
+		MusicTrack old = new MusicTrackRecord { Id = "2", Artists = new List<string> { "A" }, ArtistIds = null! }.ToTrack();
+		Assert.Empty(old.ArtistIds);
+		Assert.Equal("", old.ArtistIdAt(0));
+	}
+
+	[Theory]
+	[InlineData("A, B", new[] { "A", "B" })]
+	[InlineData("A feat. B", new[] { "A", "B" })]
+	[InlineData("A ft. B & C", new[] { "A", "B & C" })]
+	[InlineData("A (feat. B)", new[] { "A", "B" })]
+	[InlineData("A; B / C", new[] { "A", "B", "C" })]
+	[InlineData("A Featuring B, A", new[] { "A", "B" })]
+	[InlineData("AC/DC", new[] { "AC/DC" })]
+	[InlineData("Simon & Garfunkel", new[] { "Simon & Garfunkel" })]
+	[InlineData("Daft Punk", new[] { "Daft Punk" })]
+	[InlineData("Кино", new[] { "Кино" })]
+	public void SplitsLocalArtistNames(string text, string[] expected)
+	{
+		Assert.Equal(expected, ArtistNames.Split(text));
+	}
+
+	[Fact]
+	public void SplitsEmptyArtistText()
+	{
+		Assert.Empty(ArtistNames.Split(""));
+		Assert.Empty(ArtistNames.Split(null));
 	}
 }
