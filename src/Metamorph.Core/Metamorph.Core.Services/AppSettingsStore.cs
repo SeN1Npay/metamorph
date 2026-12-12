@@ -89,6 +89,15 @@ public sealed class AppSettingsStore
 		{
 			TelegramSettings telegramSettings2 = (assistantSettings2.Telegram = new TelegramSettings());
 		}
+		if (appSettings.Live == null)
+		{
+			appSettings.Live = new LiveSettings();
+		}
+		if (appSettings.Live.MonitorWallpapers == null)
+		{
+			appSettings.Live.MonitorWallpapers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		}
+		appSettings.Live.PowerSaver = PowerSaverPolicy.Normalize(appSettings.Live.PowerSaver);
 		_cached = appSettings;
 		return appSettings;
 	}

@@ -246,20 +246,42 @@ public sealed partial class YandexMusicClient : IDisposable
 	}
 
 	// «Моя волна»: следующая порция треков. lastTrackKey — последний сыгранный трек («id:albumId»).
-	public async Task<IReadOnlyList<MusicTrack>> GetWaveTracksAsync(string? lastTrackKey, CancellationToken ct = default)
+	public Task<IReadOnlyList<MusicTrack>> GetWaveTracksAsync(string? lastTrackKey, CancellationToken ct = default)
 	{
-		string path = "/rotor/station/" + WaveStation + "/tracks?settings2=true" + (lastTrackKey != null ? "&queue=" + Uri.EscapeDataString(lastTrackKey) : "");
+		return GetStationTracksAsync(WaveStation, lastTrackKey, ct);
+	}
+
+	// Станция волны по треку: «track:<id>». Только для треков Яндекса с числовым id; иначе null.
+	public static string? TrackStation(MusicTrack? track)
+	{
+		string id = track?.Id ?? "";
+		return id.Length > 0 && id.All(char.IsAsciiDigit) ? "track:" + id : null;
+	}
+
+	// Порция треков любой станции rotor («user:onyourwave», «track:123»). batchId запоминается вместе со станцией,
+	// чтобы отзывы одной волны не уходили с batch-id другой.
+	public async Task<IReadOnlyList<MusicTrack>> GetStationTracksAsync(string station, string? lastTrackKey, CancellationToken ct = default)
+	{
+		string path = "/rotor/station/" + station + "/tracks?settings2=true" + (lastTrackKey != null ? "&queue=" + Uri.EscapeDataString(lastTrackKey) : "");
 		JsonElement r = await GetAsync(path, ct).ConfigureAwait(false);
 		string batch = Str(r, "batchId");
 		if (batch.Length > 0)
 		{
 			_waveBatchId = batch;
+			_waveBatchStation = station;
 		}
 		return Arr(r, "sequence").Select(x => ParseTrack(Obj(x, "track"))).Where(t => t.Id.Length > 0).ToList();
 	}
 
+	private string? _waveBatchStation;
+
 	// type: radioStarted | trackStarted | trackFinished | skip. Без отзывов волна не подстраивается под вкус.
-	public async Task WaveFeedbackAsync(string type, MusicTrack? track, double playedSeconds, CancellationToken ct = default)
+	public Task WaveFeedbackAsync(string type, MusicTrack? track, double playedSeconds, CancellationToken ct = default)
+	{
+		return StationFeedbackAsync(WaveStation, type, track, playedSeconds, ct);
+	}
+
+	public async Task StationFeedbackAsync(string station, string type, MusicTrack? track, double playedSeconds, CancellationToken ct = default)
 	{
 		Dictionary<string, object> body = new Dictionary<string, object>
 		{
@@ -272,7 +294,8 @@ public sealed partial class YandexMusicClient : IDisposable
 			body["trackId"] = track.Key;
 			body["totalPlayedSeconds"] = Math.Round(Math.Max(0.0, playedSeconds), 1);
 		}
-		string path = "/rotor/station/" + WaveStation + "/feedback" + (string.IsNullOrEmpty(_waveBatchId) ? "" : "?batch-id=" + Uri.EscapeDataString(_waveBatchId));
+		string? batch = station == _waveBatchStation ? _waveBatchId : null;
+		string path = "/rotor/station/" + station + "/feedback" + (string.IsNullOrEmpty(batch) ? "" : "?batch-id=" + Uri.EscapeDataString(batch));
 		await PostJsonAsync(path, JsonSerializer.Serialize(body), ct).ConfigureAwait(false);
 	}
 
@@ -386,7 +409,9 @@ public sealed partial class YandexMusicClient : IDisposable
 			Title = Str(a, "title"),
 			Subtitle = year.Length == 0 ? artists : (artists.Length == 0 ? year : artists + " · " + year),
 			CoverUri = NullIfEmpty(Str(a, "coverUri")),
-			TrackCount = Int(a, "trackCount")
+			TrackCount = Int(a, "trackCount"),
+			AlbumType = Str(a, "type"),
+			Year = year
 		};
 	}
 

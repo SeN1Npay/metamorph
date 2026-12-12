@@ -34,6 +34,80 @@ public sealed class PlayQueue
 	public MusicTrack? Current => CurrentIndex >= 0 ? _items[CurrentIndex] : null;
 	public int Remaining => _pos < 0 ? _order.Count : (_order.Count - _pos - 1);
 
+	// Позиция текущего трека в порядке проигрывания (-1 — очередь пуста).
+	public int CurrentPosition => _pos;
+
+	// Позиция трека с индексом itemIndex (в Items) в порядке проигрывания; -1 — нет такого.
+	public int PositionOf(int itemIndex) => _order.IndexOf(itemIndex);
+
+	// Индекс в Items для позиции в порядке проигрывания; -1 — позиция вне очереди.
+	public int ItemAt(int position) => position >= 0 && position < _order.Count ? _order[position] : -1;
+
+	// Перетаскивание в очереди: трек с позиции from (в порядке проигрывания) встаёт на позицию to.
+	// Текущий трек остаётся текущим — меняется только его позиция. false — позиции вне очереди или совпадают.
+	public bool Move(int from, int to)
+	{
+		if (from < 0 || from >= _order.Count || to < 0 || to >= _order.Count || from == to)
+		{
+			return false;
+		}
+		int item = _order[from];
+		_order.RemoveAt(from);
+		_order.Insert(to, item);
+		if (_pos == from)
+		{
+			_pos = to;
+		}
+		else if (from < _pos && to >= _pos)
+		{
+			_pos--;
+		}
+		else if (from > _pos && to <= _pos)
+		{
+			_pos++;
+		}
+		Changed?.Invoke();
+		return true;
+	}
+
+	// «Убрать из очереди»: трек на позиции position удаляется и из порядка, и из Items (индексы в Items сдвигаются).
+	// true — убран текущий трек: текущим становится следующий (или предыдущий, если убран последний), плеер должен его загрузить.
+	public bool RemoveAt(int position)
+	{
+		if (position < 0 || position >= _order.Count)
+		{
+			return false;
+		}
+		int item = _order[position];
+		bool wasCurrent = position == _pos;
+		_order.RemoveAt(position);
+		_items.RemoveAt(item);
+		for (int i = 0; i < _order.Count; i++)
+		{
+			if (_order[i] > item)
+			{
+				_order[i]--;
+			}
+		}
+		if (_order.Count == 0)
+		{
+			_pos = -1;
+		}
+		else if (position < _pos)
+		{
+			_pos--;
+		}
+		else if (wasCurrent && _pos >= _order.Count)
+		{
+			_pos = _order.Count - 1;
+		}
+		Changed?.Invoke();
+		return wasCurrent;
+	}
+
+	// Треки в порядке проигрывания — для «Сохранить очередь как плейлист».
+	public IReadOnlyList<MusicTrack> InPlayOrder() => _order.Select(i => _items[i]).ToList();
+
 	public void Set(IEnumerable<MusicTrack> tracks, int start = 0, bool shuffle = false)
 	{
 		_items.Clear();

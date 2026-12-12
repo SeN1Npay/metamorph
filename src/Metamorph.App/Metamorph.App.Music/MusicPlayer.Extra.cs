@@ -286,7 +286,8 @@ internal sealed partial class MusicPlayer
 		Settings.WaveDiversity = diversity;
 		SaveSettings();
 		await RequireYandex().SetWaveSettingsAsync(mood, diversity);
-		if (IsWave)
+		// Настроение относится только к «Моей волне»: волну по треку не перезапускаем.
+		if (IsMyWave)
 		{
 			await StartWaveAsync();
 		}

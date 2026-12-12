@@ -53,10 +53,16 @@ internal sealed class AudioSpectrum
 
 	private float[] _mono = Array.Empty<float>();
 
+	// Режим экономии (PowerSaver): захват звука и БПФ стоят, визуализаторы получают тишину. Аренды (Acquire) считаются как обычно,
+	// поэтому после выхода из режима захват возобновляется сам, если визуализатор всё ещё открыт.
+	private volatile bool _suspended;
+
+	public bool Suspended => _suspended;
+
 	public static AudioSpectrum Shared { get; } = new AudioSpectrum();
 
 
-	public bool IsActive => Environment.TickCount64 - Interlocked.Read(ref _lastDataTicks) < 150;
+	public bool IsActive => !_suspended && Environment.TickCount64 - Interlocked.Read(ref _lastDataTicks) < 150;
 
 	private AudioSpectrum()
 	{
@@ -69,12 +75,32 @@ internal sealed class AudioSpectrum
 	public IDisposable Acquire()
 	{
 		_leases++;
-		if (_leases == 1)
+		if (_leases == 1 && !_suspended)
 		{
 			Start();
 			_watch.Start();
 		}
 		return new Lease(this);
+	}
+
+	// Вызывается с UI-потока (DispatcherTimer _watch живёт на нём).
+	public void SetSuspended(bool value)
+	{
+		if (_suspended == value)
+		{
+			return;
+		}
+		_suspended = value;
+		if (value)
+		{
+			_watch.Stop();
+			Stop();
+		}
+		else if (_leases > 0)
+		{
+			Start();
+			_watch.Start();
+		}
 	}
 
 	private void Release()
@@ -180,7 +206,7 @@ internal sealed class AudioSpectrum
 	{
 		try
 		{
-			if (_leases == 0)
+			if (_leases == 0 || _suspended)
 			{
 				return;
 			}

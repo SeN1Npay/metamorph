@@ -82,6 +82,11 @@ internal sealed class IslandWindow : Window
 
 	private readonly Stopwatch _clock = Stopwatch.StartNew();
 
+	// Строка караоке (1.9) и подписи, собранные при смене строки (не на каждом тике).
+	private readonly IslandKaraoke _karaoke = new IslandKaraoke();
+
+	private string? _karaokeCompact;
+
 	private readonly System.Windows.Media.FontFamily _font;
 
 	private readonly System.Windows.Media.Brush _fg;
@@ -305,7 +310,8 @@ internal sealed class IslandWindow : Window
 		Palette palette = profile.Palette;
 		_fg = BrushFactory.Solid(palette.Foreground);
 		_muted = BrushFactory.Solid(palette.Muted);
-		_accent = BrushFactory.Solid(palette.Accent);
+		// Тема из обложки (1.9): общая живая кисть вместо замороженной, если галочка включена.
+		_accent = Metamorph.App.Music.CoverAccent.AccentFor(palette);
 		_accent2 = BrushFactory.Solid(palette.Accent2);
 		_surface = BrushFactory.Solid(palette.Surface);
 		_alert = BrushFactory.Solid(palette.Red);
@@ -450,10 +456,38 @@ internal sealed class IslandWindow : Window
 		{
 			Safe(OnLoaded);
 		};
+		PowerSaver.Changed += OnPowerSaverChanged;
 		base.Closed += delegate
 		{
+			PowerSaver.Changed -= OnPowerSaverChanged;
 			Shutdown();
 		};
+	}
+
+	// Смена строки караоке: меняются только две подписи; обычные подписи возвращает UpdateMediaViews.
+	private void ApplyKaraoke()
+	{
+		string? line = _karaoke.Line;
+		_karaokeCompact = line == null ? null : "♪  " + line;
+		if ((object)_media == null)
+		{
+			return;
+		}
+		if (line != null)
+		{
+			_compactTitle.Text = _karaokeCompact;
+			_source.Text = line;
+			return;
+		}
+		UpdateMediaViews();
+	}
+
+	private void OnPowerSaverChanged()
+	{
+		if (!_closed)
+		{
+			Safe(Resolve);
+		}
 	}
 
 	private void OnLoaded()
@@ -1165,6 +1199,10 @@ internal sealed class IslandWindow : Window
 			Reposition();
 		}
 		UpdateProgress();
+		if (_karaoke.Update())
+		{
+			ApplyKaraoke();
+		}
 		Resolve();
 	}
 
@@ -1721,6 +1759,13 @@ internal sealed class IslandWindow : Window
 		_title.Text = media.Title;
 		_artist.Text = ((media.Album.Length > 0 && media.Artist.Length > 0) ? (media.Artist + " — " + media.Album) : ((media.Artist.Length > 0) ? media.Artist : media.Album));
 		_source.Text = AppName(media.App);
+		// Караоке: в компактном виде — текущая строка вместо «Название · Исполнитель», в развёрнутом — вместо имени приложения.
+		string? karaoke = _karaoke.Line;
+		if (karaoke != null && _karaokeCompact != null)
+		{
+			_compactTitle.Text = _karaokeCompact;
+			_source.Text = karaoke;
+		}
 		if (_playButton != null)
 		{
 			_playButton.Text = (media.Playing ? "\ue769" : "\ue768");
@@ -1849,7 +1894,8 @@ internal sealed class IslandWindow : Window
 
 	private void UpdateAudio()
 	{
-		bool flag = _s.Visualizer && (_media?.Playing ?? false);
+		// Режим экономии (1.9): визуализатор острова не рисуется.
+		bool flag = _s.Visualizer && !PowerSaver.Active && (_media?.Playing ?? false);
 		if (flag)
 		{
 			Mode mode = _mode;

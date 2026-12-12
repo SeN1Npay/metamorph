@@ -660,9 +660,28 @@ public class App : Application
 			Shutdown();
 			return;
 		}
+		// Отложенный импорт сетапа (1.9): применяется до того, как службы прочитают свои файлы.
+		SetupPackage.Result? pendingSetup = null;
+		Exception? pendingSetupError = null;
+		try
+		{
+			pendingSetup = SetupPackage.ApplyPending(new AppPaths().Root);
+		}
+		catch (Exception ex)
+		{
+			pendingSetupError = ex;
+		}
 		Services = new MetamorphServices();
 		Log.Init(Services.Paths.LogFile);
 		Log.Info("Запуск Metamorph " + VersionText + " (" + EditionName + "), args: " + string.Join(' ', e.Args));
+		if (pendingSetup != null)
+		{
+			Log.Info($"Сетап импортирован: файлов {pendingSetup.Files}, пропущено {pendingSetup.Skipped.Count}, копия прежних файлов: {pendingSetup.BackupDir ?? "-"}");
+		}
+		if (pendingSetupError != null)
+		{
+			Log.Error("Импорт сетапа", pendingSetupError);
+		}
 		CleanupReplacedFiles();
 		Loc.SetLanguage(Services.Settings.Current.Language);
 		base.DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -670,8 +689,11 @@ public class App : Application
 		AppDomain.CurrentDomain.UnhandledException += delegate(object _, UnhandledExceptionEventArgs args)
 		{
 			Log.Error("Необработанное исключение", args.ExceptionObject as Exception);
+			// «Сообщить о сбое» (2.0): сводка для окна отчёта при следующем запуске (уже замаскированная).
+			BugReport.MarkCrash(Services.Paths.Root, args.ExceptionObject as Exception);
 			TaskbarController.SafeShow();
 		};
+		string? lastCrash = BugReport.TakeCrash(Services.Paths.Root);
 		if (commandLineOptions.Install && RunInstall(commandLineOptions))
 		{
 			return;
@@ -684,8 +706,17 @@ public class App : Application
 			Log.Warn(crashed ? $"Безопасный режим: {_crashGuard.FailedStarts} запуска подряд завершились сбоем" : "Безопасный режим (--safe)");
 			TaskbarController.SafeShow();
 		}
+		if (lastCrash != null || crashed)
+		{
+			Loc.AddEnglish(("Прошлые запуски Metamorph завершились сбоем.", "Previous Metamorph launches crashed."));
+			string crashText = lastCrash ?? Loc.T("Прошлые запуски Metamorph завершились сбоем.");
+			base.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => Metamorph.App.Views.CrashReportWindow.ShowReport(crashText)));
+		}
 		Session = new SessionController(Services, ShowMainWindow);
 		Session.DesktopAction = RunDesktopAction;
+		// Режим экономии (1.9): до запуска темы, чтобы эффекты и обои сразу стартовали в нужном состоянии.
+		Metamorph.App.Infrastructure.PowerSaver.Init(Services.Settings);
+		Metamorph.App.Infrastructure.PowerSaver.Changed += Metamorph.App.Music.MusicHub.OnPowerSaverChanged;
 		_tray = new TrayIcon(this);
 		Metamorph.App.Guard.GuardShell.Register();
 		Metamorph.App.Guard.GuardWatcher.Start(this);
@@ -1003,13 +1034,14 @@ public class App : Application
 		string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
 		string text = Path.Combine(string.IsNullOrEmpty(folderPath) ? Services.Paths.Root : folderPath, $"Metamorph-report-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
 		IEnumerable<string> extra = (from d in Display.All()
-			select $"Display: {d.Name} {d.Bounds.Width}x{d.Bounds.Height} scale {Display.Scale:0.##}{(d.Primary ? " primary" : "")}").Concat(new string[4]
+			select $"Display: {d.Name} {d.Bounds.Width}x{d.Bounds.Height} scale {Display.Scale:0.##}{(d.Primary ? " primary" : "")}").Concat(new string[5]
 		{
 			"Active theme: " + (Session?.Active?.Id ?? "(none)"),
 			"Themes: " + string.Join(", ", from t in Services.Profiles.LoadAll()
 				select t.Id),
 			$"Safe mode: {SafeMode}, standalone: {IsStandalone}, installed: {Installer.IsInstalled}",
-			$"Mascot visible: {IsMascotVisible}, wallpaper override: {WallpaperChoices.Describe(WallpaperOverride)}"
+			$"Mascot visible: {IsMascotVisible}, wallpaper override: {WallpaperChoices.Describe(WallpaperOverride)}",
+			"Power saver: " + Metamorph.App.Infrastructure.PowerSaver.DescribeInvariant()
 		});
 		string settingsJson = null;
 		try

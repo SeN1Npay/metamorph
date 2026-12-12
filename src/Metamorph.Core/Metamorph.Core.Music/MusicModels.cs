@@ -107,8 +107,44 @@ public sealed class MusicCollection
 	public string Subtitle { get; init; } = "";
 	public string? CoverUri { get; init; }
 	public int TrackCount { get; init; }
+	// Только для альбомов: тип релиза Яндекса ("" — обычный альбом, "single", "compilation", "podcast"…) и год.
+	public string AlbumType { get; init; } = "";
+	public string Year { get; init; } = "";
+
+	public bool IsSingle => Kind == CollectionKind.Album && string.Equals(AlbumType, "single", StringComparison.OrdinalIgnoreCase);
 
 	public string? Cover(int size) => YandexCovers.Url(CoverUri, size);
+}
+
+// Страница исполнителя: шапка, популярные треки, альбомы, синглы, сборники с его участием и похожие исполнители.
+// Пустые списки — нормальное состояние (Яндекс не прислал раздел): страница просто его не показывает.
+public sealed class MusicArtistPage
+{
+	public MusicCollection? Artist { get; init; }
+	public IReadOnlyList<MusicTrack> PopularTracks { get; init; } = Array.Empty<MusicTrack>();
+	public IReadOnlyList<MusicCollection> Albums { get; init; } = Array.Empty<MusicCollection>();
+	public IReadOnlyList<MusicCollection> Singles { get; init; } = Array.Empty<MusicCollection>();
+	public IReadOnlyList<MusicCollection> AlsoAlbums { get; init; } = Array.Empty<MusicCollection>();
+	public IReadOnlyList<MusicCollection> Similar { get; init; } = Array.Empty<MusicCollection>();
+
+	public bool IsEmpty => Artist == null && PopularTracks.Count == 0 && Albums.Count == 0 && Singles.Count == 0 && AlsoAlbums.Count == 0 && Similar.Count == 0;
+
+	// Делит релизы на альбомы и синглы, сохраняя исходный порядок (Яндекс уже сортирует по году).
+	public static (List<MusicCollection> Albums, List<MusicCollection> Singles) Split(IEnumerable<MusicCollection> releases)
+	{
+		List<MusicCollection> albums = new List<MusicCollection>();
+		List<MusicCollection> singles = new List<MusicCollection>();
+		HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+		foreach (MusicCollection c in releases)
+		{
+			if (c.Id.Length == 0 || !seen.Add(c.Id))
+			{
+				continue;
+			}
+			(c.IsSingle ? singles : albums).Add(c);
+		}
+		return (albums, singles);
+	}
 }
 
 public sealed class MusicAccount

@@ -31,7 +31,8 @@ public sealed record BarContext(Brush Foreground, Brush Accent, Brush Muted, Bru
 	public static BarContext For(ThemeProfile profile, MetamorphServices? services, Action openMainWindow, bool primary)
 	{
 		Palette palette = profile.Palette;
-		return new BarContext(BrushFactory.Solid(palette.Foreground), BrushFactory.Solid(palette.Accent), BrushFactory.Solid(palette.Muted), BrushFactory.Solid(palette.Red), profile.Bar.ClockFormat, openMainWindow)
+		// Тема из обложки (1.9): при включённой галочке акцент — общая живая кисть, она перетекает в цвет обложки трека.
+		return new BarContext(BrushFactory.Solid(palette.Foreground), Metamorph.App.Music.CoverAccent.AccentFor(palette), BrushFactory.Solid(palette.Muted), BrushFactory.Solid(palette.Red), profile.Bar.ClockFormat, openMainWindow)
 		{
 			Profile = profile,
 			Services = services,

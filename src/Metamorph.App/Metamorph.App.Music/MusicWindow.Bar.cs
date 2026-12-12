@@ -41,6 +41,7 @@ internal sealed partial class MusicWindow
 	private Grid _barGrid = new Grid();
 	private Button _like = new Button();
 	private Button _dislike = new Button();
+	private Button _trackWave = new Button();
 	private Button _play = new Button();
 	private Button _shuffle = new Button();
 	private Button _repeat = new Button();
@@ -156,7 +157,7 @@ internal sealed partial class MusicWindow
 		_like.VerticalAlignment = VerticalAlignment.Center;
 		DockPanel.SetDock(_like, System.Windows.Controls.Dock.Right);
 		left.Children.Add(_like);
-		if (_cfg.Visualizer)
+		if (_cfg.Visualizer && !PowerSaver.Active)
 		{
 			MiniViz viz = new MiniViz
 			{
@@ -201,7 +202,8 @@ internal sealed partial class MusicWindow
 		_shuffle = Btn("🔀", () => _player.SetShuffle(!_player.Shuffle), transparent: true, tip: Loc.T("Перемешивание"));
 		ToolTipService.SetShowOnDisabled(_shuffle, true);
 		_dislike = Btn("👎", () => Run(_player.DislikeCurrentAsync), transparent: true, tip: Loc.T("Не нравится — больше не предлагать в волне"));
-		foreach (Button b in new[] { _repeat, prev, next, _shuffle, _dislike })
+		_trackWave = Btn("🌊", StartTrackWaveFromBar, transparent: true, tip: Loc.T("Волна по текущему треку — похожая музыка без конца"));
+		foreach (Button b in new[] { _repeat, prev, next, _shuffle, _dislike, _trackWave })
 		{
 			b.FontSize = 16.0;
 			b.Padding = new Thickness(10.0, 4.0, 10.0, 4.0);
@@ -227,6 +229,7 @@ internal sealed partial class MusicWindow
 		buttons.Children.Add(next);
 		buttons.Children.Add(_shuffle);
 		buttons.Children.Add(_dislike);
+		buttons.Children.Add(_trackWave);
 		Grid progress = new Grid { Margin = new Thickness(0.0, 6.0, 0.0, 0.0) };
 		progress.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		progress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
@@ -647,11 +650,29 @@ internal sealed partial class MusicWindow
 		UpdateBackdropCover(t);
 		Title = t == null ? Loc.T("Metamorph — Музыка") : t.ArtistText + " — " + t.FullTitle + " · Metamorph";
 		_dislike.Visibility = _player.IsWave ? Visibility.Visible : Visibility.Collapsed;
+		UpdateTrackWaveButton();
 		UpdateLikeButton();
 		MarkCurrent();
 		RefreshQueue();
 		OnLyricsTrackChanged();
 		UpdateProgress();
+	}
+
+	// Кнопка 🌊 видна для трека Яндекса; подсвечена, когда уже играет волна именно по нему.
+	private void UpdateTrackWaveButton()
+	{
+		MusicTrack? t = _player.Current;
+		string? station = t == null || LocalMusic.IsLocal(t) || _player.Yandex == null ? null : YandexMusicClient.TrackStation(t);
+		_trackWave.Visibility = station != null ? Visibility.Visible : Visibility.Collapsed;
+		_trackWave.Foreground = station != null && _player.IsWave && _player.Station == station ? MusicTheme.Accent : MusicTheme.Fg;
+	}
+
+	private void StartTrackWaveFromBar()
+	{
+		if (_player.Current is MusicTrack t)
+		{
+			StartTrackWave(t);
+		}
 	}
 
 	private void OnStateChanged()
@@ -663,6 +684,7 @@ internal sealed partial class MusicWindow
 		_repeat.Content = _player.Queue.Repeat == RepeatMode.One ? "🔂" : "🔁";
 		_repeat.Foreground = _player.Queue.Repeat == RepeatMode.Off ? MusicTheme.Muted : MusicTheme.Accent;
 		_dislike.Visibility = _player.IsWave ? Visibility.Visible : Visibility.Collapsed;
+		UpdateTrackWaveButton();
 		UpdateHeroPlayGlyph();
 	}
 
@@ -915,10 +937,11 @@ internal sealed partial class MusicWindow
 		_barImage.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, FadeOutTime));
 	}
 
-	// Исполнители в нижней панели — отдельные ссылки (без трека — подсказка обычным текстом).
+	// Исполнители в нижней панели — отдельные ссылки, за ними « · Альбом» ссылкой на страницу альбома
+	// (без трека — подсказка обычным текстом). Зовётся только при смене трека, не на тиках.
 	private void SetBarArtist(MusicTrack? track, string fallback)
 	{
-		ArtistLinks.Fill(_barArtist, track, fallback, _cfg.DynamicColor ? _live : MusicTheme.Accent);
+		ArtistLinks.Fill(_barArtist, track, fallback, _cfg.DynamicColor ? _live : MusicTheme.Accent, album: true);
 	}
 
 	private void Pulse()

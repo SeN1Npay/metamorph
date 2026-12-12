@@ -184,6 +184,25 @@ public sealed class SessionController
 		}
 	}
 
+	// Пересоздать панели и острова с текущей темой, не трогая обои и рабочий стол:
+	// после переключения «Темы из обложки» или «Панели на всех мониторах» (1.9–2.0).
+	public void RebuildBarsAndIslands()
+	{
+		ThemeProfile? profile = Active;
+		if (profile == null || _shutDown)
+		{
+			return;
+		}
+		if (!_barHidden)
+		{
+			ShowBars(profile);
+		}
+		if (!_islandHidden)
+		{
+			ShowIslands(profile, null);
+		}
+	}
+
 	public void Shutdown()
 	{
 		if (!_shutDown)
@@ -223,7 +242,9 @@ public sealed class SessionController
 			return;
 		}
 		EventTrace.Mark("session.bars.show", profile.Id);
-		foreach (Display item in Display.For(profile.Bar.Screens))
+		// «Панель на всех мониторах» (2.0) перекрывает bar.screens = primary из темы.
+		ScreenMode barScreens = _services.Settings.Current.Live?.BarAllMonitors == true ? ScreenMode.All : profile.Bar.Screens;
+		foreach (Display item in Display.For(barScreens))
 		{
 			try
 			{
@@ -514,6 +535,42 @@ public sealed class SessionController
 			if (IsWallpaperPaused)
 			{
 				_wallpaper.ManualPause = true;
+			}
+		}
+		ApplyMonitorWallpapers(themeProfile2);
+	}
+
+	// «Свои обои на каждом мониторе» (2.0): поверх статичных обоев темы. Для видео/GIF обоев не нужно — их слой сверху.
+	private void ApplyMonitorWallpapers(ThemeProfile effective)
+	{
+		LiveSettings? live = _services.Settings.Current.Live;
+		if (live == null || !live.WallpaperPerMonitor || effective.Wallpaper.EffectiveKind == WallpaperKind.Video)
+		{
+			return;
+		}
+		Try("Обои по мониторам", delegate
+		{
+			MonitorWallpapers.Apply(live);
+		});
+	}
+
+	// Вызывает «Настройки» после смены картинки монитора или галочки.
+	public void ReapplyMonitorWallpapers()
+	{
+		ThemeProfile? theme = Active ?? _wallpaperBase;
+		if (theme != null)
+		{
+			ApplyMonitorWallpapers(EffectiveWallpaper(theme));
+		}
+		else
+		{
+			LiveSettings? live = _services.Settings.Current.Live;
+			if (live != null)
+			{
+				Try("Обои по мониторам", delegate
+				{
+					MonitorWallpapers.Apply(live);
+				});
 			}
 		}
 	}

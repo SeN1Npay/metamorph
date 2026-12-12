@@ -58,7 +58,11 @@ internal sealed partial class MusicWindow
 		_queueSource.Margin = new Thickness(8.0, 0.0, 8.0, 8.0);
 		DockPanel.SetDock(_queueSource, System.Windows.Controls.Dock.Top);
 		queue.Children.Add(_queueSource);
+		UIElement queueTools = BuildQueueTools();
+		DockPanel.SetDock(queueTools, System.Windows.Controls.Dock.Top);
+		queue.Children.Add(queueTools);
 		SetupList(_queueList);
+		SetupQueueEditing();
 		_queueList.MouseDoubleClick += (_, e) =>
 		{
 			// Двойной клик по имени исполнителя не переключает трек.

@@ -22,6 +22,9 @@ public class YandexApiContractTests
 
 		public List<Uri> Requests { get; } = new List<Uri>();
 
+		// Тела запросов (для POST-форм) по пути — проверяем, что клиент отправляет нужные поля.
+		public List<(string Method, string Path, string Body)> Calls { get; } = new List<(string, string, string)>();
+
 		public FakeApi On(string path, string body, HttpStatusCode code = HttpStatusCode.OK)
 		{
 			_routes[path] = (code, body);
@@ -32,6 +35,8 @@ public class YandexApiContractTests
 		{
 			Requests.Add(request.RequestUri!);
 			string path = request.RequestUri!.AbsolutePath;
+			string body = request.Content == null ? "" : request.Content.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
+			Calls.Add((request.Method.Method, path, WebUtility.UrlDecode(body)));
 			HttpResponseMessage response = _routes.TryGetValue(path, out var r)
 				? new HttpResponseMessage(r.Code) { Content = new StringContent(r.Body, Encoding.UTF8, "application/json") }
 				: new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{\"error\":\"not found\"}") };
@@ -77,7 +82,141 @@ public class YandexApiContractTests
 	{"result":[{"id":10,"name":"seen twice"},{"artist":{"id":30,"name":"Кино"}},{"name":"без id"}]}
 	""";
 
+	private const string ArtistPage = """
+	{"result":{"artist":{"id":10,"name":"seen twice","genres":["rap"],"cover":{"uri":"avatars.yandex.net/get-music-content/3/d/%%"}},
+	  "popularTracks":[{"id":101,"title":"silver tears","artists":[{"id":10,"name":"seen twice"}],"albums":[{"id":555,"title":"silver tears"}]},{"title":"без id"}],
+	  "albums":[{"id":555,"title":"silver tears","year":2024}],
+	  "alsoAlbums":[{"id":555,"title":"дубль своего альбома"},{"id":900,"title":"Сборник","type":"compilation","artists":[{"name":"Разные"}]}],
+	  "similarArtists":[{"id":20,"name":"Money Flip"},{"id":10,"name":"сам себе не похож"},{"name":"без id"}]}}
+	""";
+
+	private const string DirectAlbums = """
+	{"result":{"pager":{"page":0,"perPage":50,"total":3},"albums":[
+	  {"id":777,"title":"новый сингл","type":"single","year":2025,"artists":[{"name":"seen twice"}]},
+	  {"id":555,"title":"silver tears","year":2024,"artists":[{"name":"seen twice"}]},
+	  {"id":555,"title":"повтор"},
+	  {"id":444,"title":"старый альбом","year":2020}
+	]}}
+	""";
+
+	private const string CreatedPlaylist = """
+	{"result":{"kind":1042,"title":"Очередь","revision":3,"owner":{"uid":777,"name":"Сергей"},"trackCount":0}}
+	""";
+
 	private static YandexMusicClient Client(FakeApi api) => new YandexMusicClient("test-token-0000000000000000", api);
+
+	[Fact]
+	public async Task ArtistPageParsesSectionsAndSplitsSingles()
+	{
+		FakeApi api = new FakeApi().On("/artists/10/brief-info", ArtistPage).On("/artists/10/direct-albums", DirectAlbums);
+		using YandexMusicClient y = Client(api);
+		MusicArtistPage page = await y.GetArtistPageAsync("10");
+		Assert.Equal("seen twice", page.Artist!.Title);
+		Assert.Equal("https://avatars.yandex.net/get-music-content/3/d/100x100", page.Artist.Cover(100));
+		Assert.Equal(new[] { "101" }, page.PopularTracks.Select(t => t.Id));
+		// Дискография из direct-albums: повтор id отброшен, сингл отделён от альбомов, порядок Яндекса сохранён.
+		Assert.Equal(new[] { "555", "444" }, page.Albums.Select(a => a.Id));
+		Assert.Equal(new[] { "777" }, page.Singles.Select(a => a.Id));
+		Assert.Equal("2025", page.Singles[0].Year);
+		// Свой альбом в «с участием» не дублируется, сам исполнитель и записи без id — не «похожие».
+		Assert.Equal(new[] { "900" }, page.AlsoAlbums.Select(a => a.Id));
+		Assert.Equal(new[] { "20" }, page.Similar.Select(a => a.Id));
+		Assert.Contains(api.Requests, u => u.AbsolutePath == "/artists/10/direct-albums" && u.Query.Contains("page-size=50") && u.Query.Contains("sort-by=year"));
+	}
+
+	[Fact]
+	public async Task ArtistPageFallsBackToBriefAlbumsWithoutDiscography()
+	{
+		// direct-albums не ответил (404 у FakeApi) — страница строится из альбомов brief-info.
+		using YandexMusicClient y = Client(new FakeApi().On("/artists/10/brief-info", ArtistPage));
+		MusicArtistPage page = await y.GetArtistPageAsync("10");
+		Assert.Equal(new[] { "555" }, page.Albums.Select(a => a.Id));
+		Assert.Empty(page.Singles);
+		Assert.False(page.IsEmpty);
+	}
+
+	[Fact]
+	public async Task ArtistPageWithChangedFormatIsEmptyNotCrash()
+	{
+		using YandexMusicClient y = Client(new FakeApi().On("/artists/10/brief-info", """{"result":{"artist":"x","popularTracks":{},"similarArtists":null}}"""));
+		MusicArtistPage page = await y.GetArtistPageAsync("10");
+		Assert.True(page.IsEmpty);
+	}
+
+	[Fact]
+	public async Task ArtistLikeAddPostsArtistId()
+	{
+		FakeApi api = new FakeApi().On("/account/status", Account).On("/users/777/likes/artists/add", """{"result":"ok"}""");
+		using YandexMusicClient y = Client(api);
+		await y.SetArtistLikeAsync("10", like: true);
+		(string Method, string Path, string Body) call = api.Calls.Last();
+		Assert.Equal("POST", call.Method);
+		Assert.Equal("/users/777/likes/artists/add", call.Path);
+		Assert.Equal("artist-id=10", call.Body);
+	}
+
+	[Fact]
+	public async Task ArtistLikeFallsBackToAddMultiple()
+	{
+		FakeApi api = new FakeApi().On("/account/status", Account).On("/users/777/likes/artists/add-multiple", """{"result":{"revision":5}}""");
+		using YandexMusicClient y = Client(api);
+		await y.SetArtistLikeAsync("10", like: true);
+		Assert.Equal("/users/777/likes/artists/add-multiple", api.Calls.Last().Path);
+		Assert.Equal("artist-ids=10", api.Calls.Last().Body);
+	}
+
+	[Fact]
+	public async Task ArtistLikeRemove()
+	{
+		FakeApi api = new FakeApi().On("/account/status", Account).On("/users/777/likes/artists/remove", """{"result":"ok"}""");
+		using YandexMusicClient y = Client(api);
+		await y.SetArtistLikeAsync("10", like: false);
+		Assert.Equal("/users/777/likes/artists/remove", api.Calls.Last().Path);
+		Assert.Contains("artist-id=10", api.Calls.Last().Body);
+	}
+
+	[Fact]
+	public async Task CreatePlaylistCreatesPrivateThenInsertsTracks()
+	{
+		FakeApi api = new FakeApi().On("/account/status", Account)
+			.On("/users/777/playlists/create", CreatedPlaylist)
+			.On("/users/777/playlists/1042/change-relative", """{"result":{"kind":1042,"revision":4}}""");
+		using YandexMusicClient y = Client(api);
+		MusicTrack[] tracks =
+		{
+			new MusicTrack { Id = "101", AlbumId = "555" },
+			new MusicTrack { Id = "local:C:/music/a.mp3" },
+			new MusicTrack { Id = "102", AlbumId = "556" }
+		};
+		MusicCollection p = await y.CreatePlaylistAsync("Очередь", tracks);
+		Assert.Equal("1042", p.Id);
+		Assert.Equal("777", p.OwnerUid);
+		Assert.Equal(2, p.TrackCount);
+		(string Method, string Path, string Body) create = api.Calls.Single(c => c.Path.EndsWith("/create", StringComparison.Ordinal));
+		Assert.Contains("title=Очередь", create.Body);
+		Assert.Contains("visibility=private", create.Body);
+		(string Method, string Path, string Body) change = api.Calls.Single(c => c.Path.EndsWith("/change-relative", StringComparison.Ordinal));
+		Assert.Contains("revision=3", change.Body);
+		Assert.Contains("\"op\":\"insert\"", change.Body);
+		Assert.Contains("{\"id\":\"101\",\"albumId\":\"555\"},{\"id\":\"102\",\"albumId\":\"556\"}", change.Body);
+		Assert.DoesNotContain("local:", change.Body);
+	}
+
+	[Fact]
+	public async Task CreatePlaylistWithoutKindIsError()
+	{
+		FakeApi api = new FakeApi().On("/account/status", Account).On("/users/777/playlists/create", """{"result":{}}""");
+		using YandexMusicClient y = Client(api);
+		await Assert.ThrowsAsync<HttpRequestException>(() => y.CreatePlaylistAsync("x", new[] { new MusicTrack { Id = "1", AlbumId = "2" } }));
+		Assert.DoesNotContain(api.Calls, c => c.Path.EndsWith("/change-relative", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void PlaylistDiffKeepsOrder()
+	{
+		string diff = YandexMusicClient.PlaylistInsertDiff(new[] { new MusicTrack { Id = "1", AlbumId = "9" }, new MusicTrack { Id = "2", AlbumId = "8" } }, 0);
+		Assert.Equal("[{\"op\":\"insert\",\"at\":0,\"tracks\":[{\"id\":\"1\",\"albumId\":\"9\"},{\"id\":\"2\",\"albumId\":\"8\"}]}]", diff);
+	}
 
 	[Fact]
 	public async Task ParsesAccount()
@@ -206,5 +345,41 @@ public class YandexApiContractTests
 		using YandexMusicClient y = Client(api);
 		await Assert.ThrowsAsync<HttpRequestException>(() => y.GetArtistTracksAsync("a/b"));
 		Assert.Contains("/artists/a%2Fb/tracks", api.Requests.Single().AbsoluteUri);
+	}
+
+	[Fact]
+	public void TrackStationOnlyForYandexIds()
+	{
+		Assert.Equal("track:101", YandexMusicClient.TrackStation(new MusicTrack { Id = "101" }));
+		Assert.Null(YandexMusicClient.TrackStation(new MusicTrack { Id = @"local:C:\Music\a.mp3" }));
+		Assert.Null(YandexMusicClient.TrackStation(new MusicTrack { Id = "" }));
+		Assert.Null(YandexMusicClient.TrackStation(null));
+	}
+
+	[Fact]
+	public async Task TrackWaveUsesOwnStationAndBatch()
+	{
+		FakeApi api = new FakeApi()
+			.On("/rotor/station/track:101/tracks", """{"result":{"batchId":"b1","sequence":[{"track":{"id":201,"title":"x","artists":[{"id":1,"name":"A"}],"albums":[{"id":9}]}},{"type":"ad"}]}}""")
+			.On("/rotor/station/track:101/feedback", """{"result":"ok"}""")
+			.On("/rotor/station/user:onyourwave/feedback", """{"result":"ok"}""");
+		using YandexMusicClient y = Client(api);
+		IReadOnlyList<MusicTrack> tracks = await y.GetStationTracksAsync("track:101", "101:555");
+		Assert.Equal(new[] { "201" }, tracks.Select(t => t.Id));
+		Assert.Contains("queue=101%3A555", api.Requests[0].Query);
+		await y.StationFeedbackAsync("track:101", "radioStarted", null, 0.0);
+		Assert.Contains("batch-id=b1", api.Requests[1].Query);
+		// batch-id волны по треку не уходит в отзывы «Моей волны».
+		await y.WaveFeedbackAsync("radioStarted", null, 0.0);
+		Assert.DoesNotContain("batch-id", api.Requests[2].Query);
+	}
+
+	[Fact]
+	public async Task MyWaveStillUsesUserStation()
+	{
+		FakeApi api = new FakeApi().On("/rotor/station/user:onyourwave/tracks", """{"result":{"sequence":[]}}""");
+		using YandexMusicClient y = Client(api);
+		Assert.Empty(await y.GetWaveTracksAsync(null));
+		Assert.Equal("/rotor/station/user:onyourwave/tracks", api.Requests.Single().AbsolutePath);
 	}
 }

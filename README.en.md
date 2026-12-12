@@ -15,15 +15,16 @@ it back. No administrator rights are needed (HKCU and Win32/DWM APIs only).
 
 The interface is in Russian and English ("Settings" → "Interface language").
 
-## What's new in 1.7.7
+## What's new in 1.8
 
-* **Artist avatar.** The artist page shows the artist's photo from Yandex Music, or initials in the theme colour
-  when there is no photo. Initials are also used in "My artists", search and on the home page.
-* **New Music logo**: a vector note on a theme-coloured tile, sharp at any scale.
-* **Clear error message** when Yandex Music returns an unexpected response (captcha, outage).
-* **Lower load**: artist links are not rebuilt on every tick of the mini player, desktop card and bar module.
-
-In 1.7.6: artist names are clickable across the player and open the artist page.
+* **Track radio**: “🌊 Track radio” in the track and queue menus and a 🌊 button in the player bar, endless similar music.
+* **Artist page**: popular tracks, albums, singles, similar artists, “♥ Artist”; the album name under a track opens the album.
+* **Queue**: drag and drop, “Remove”, “Save as playlist”.
+* **Island and theme**: a karaoke line and the accent from the track cover (opt-in).
+* **Power saver**: turns on by itself on battery and pauses effects, live wallpapers and visualizers.
+* **Move your setup** in one `.mmsetup` file without tokens, your own wallpaper on each monitor, search in Settings,
+  crash reports with personal data hidden, theme previews in the gallery.
+* Fixed the black Music window from 1.7.7.
 
 Full history: [CHANGELOG.md](CHANGELOG.md) (in Russian) and [releases](https://github.com/SeN1Npay/metamorph/releases).
 

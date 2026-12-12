@@ -14,6 +14,9 @@ namespace Metamorph.App.Music;
 // Исполнитель трека для ссылки: имя и id Яндекса ("" — id неизвестен: локальный файл или старая запись истории).
 internal readonly record struct ArtistRef(string Name, string Id);
 
+// Альбом трека для ссылки «· Альбом» в подписи строки и в нижней панели: id и название альбома Яндекса.
+internal readonly record struct AlbumRef(string Id, string Title);
+
 // Кликабельные имена исполнителей: каждое имя — отдельный Run внутри того же TextBlock,
 // поэтому обрезка многоточием (TextTrimming) и вёрстка остаются прежними.
 // Клик ведёт на страницу исполнителя (MusicHub.ShowArtist), не трогая воспроизведение.
@@ -29,6 +32,7 @@ internal static class ArtistLinks
 		public MusicTrack? Track;
 		public string Fallback = "", Prefix = "", Suffix = "";
 		public Brush? Hover;
+		public bool Album;
 	}
 
 	private static readonly DependencyProperty ShownProperty = DependencyProperty.RegisterAttached("ArtistLinksShown", typeof(Shown), typeof(ArtistLinks), new PropertyMetadata(null));
@@ -44,7 +48,8 @@ internal static class ArtistLinks
 			("Перейти к исполнителю «{0}»", "Go to artist “{0}”"),
 			("Показать треки «{0}» на компьютере", "Show tracks by “{0}” on this computer"),
 			("Найти «{0}» в Яндекс Музыке", "Find “{0}” on Yandex Music"),
-			("Исполнитель · на компьютере", "Artist · on this computer"));
+			("Исполнитель · на компьютере", "Artist · on this computer"),
+			("Открыть альбом «{0}»", "Open album “{0}”"));
 	}
 
 	public static IReadOnlyList<ArtistRef> Of(MusicTrack? track)
@@ -80,8 +85,11 @@ internal static class ArtistLinks
 		return result;
 	}
 
-	// Источник события мыши — ссылка на исполнителя (для двойного клика по строке, который не должен включать трек).
-	public static bool IsLink(object? source) => source is Run { Tag: ArtistRef };
+	// Источник события мыши — ссылка на исполнителя или альбом (для двойного клика по строке, который не должен включать трек).
+	public static bool IsLink(object? source) => source is Run { Tag: ArtistRef } || source is Run { Tag: AlbumRef };
+
+	// У трека есть страница альбома в Яндексе: id и название известны, это не локальный файл.
+	public static bool HasAlbumLink(MusicTrack? track) => track != null && track.AlbumId.Length > 0 && track.AlbumTitle.Length > 0 && !LocalMusic.IsLocal(track);
 
 	// Обычный текст без ссылок в поле, которое в другие моменты заполняется через Fill
 	// (например, модуль панели показывает трек из другого плеера). Сбрасывает запомненное содержимое,
@@ -95,10 +103,11 @@ internal static class ArtistLinks
 	// Заполняет TextBlock: имена — ссылки через «, », prefix/suffix — обычный текст до и после
 	// (например «недоступен · » и « · Альбом»). Нет трека или исполнителей — показывается fallback, как раньше.
 	// before — действие перед переходом (полноэкранный режим перед этим закрывается).
-	public static void Fill(TextBlock block, MusicTrack? track, string fallback, Brush hover, string prefix = "", string suffix = "", Action? before = null)
+	// album — после имён добавить « · Альбом» ссылкой на страницу альбома (если у трека он есть), затем suffix.
+	public static void Fill(TextBlock block, MusicTrack? track, string fallback, Brush hover, string prefix = "", string suffix = "", Action? before = null, bool album = false)
 	{
 		Shown? shown = (Shown?)block.GetValue(ShownProperty);
-		if (shown != null && ReferenceEquals(shown.Track, track) && ReferenceEquals(shown.Hover, hover)
+		if (shown != null && ReferenceEquals(shown.Track, track) && ReferenceEquals(shown.Hover, hover) && shown.Album == album
 			&& string.Equals(shown.Prefix, prefix, StringComparison.Ordinal) && string.Equals(shown.Suffix, suffix, StringComparison.Ordinal)
 			&& (track != null || string.Equals(shown.Fallback, fallback, StringComparison.Ordinal)))
 		{
@@ -107,7 +116,7 @@ internal static class ArtistLinks
 		}
 		Ensure();
 		IReadOnlyList<ArtistRef> artists = Of(track);
-		block.SetValue(ShownProperty, new Shown { Track = track, Fallback = fallback, Prefix = prefix, Suffix = suffix, Hover = hover });
+		block.SetValue(ShownProperty, new Shown { Track = track, Fallback = fallback, Prefix = prefix, Suffix = suffix, Hover = hover, Album = album });
 		if (artists.Count == 0)
 		{
 			block.Text = fallback;
@@ -125,6 +134,11 @@ internal static class ArtistLinks
 				block.Inlines.Add(new Run(", "));
 			}
 			block.Inlines.Add(Link(track!, artists[i], hover, before));
+		}
+		if (album && HasAlbumLink(track))
+		{
+			block.Inlines.Add(new Run(" · "));
+			block.Inlines.Add(AlbumLink(track!, hover, before));
 		}
 		if (suffix.Length > 0)
 		{
@@ -161,6 +175,39 @@ internal static class ArtistLinks
 			e.Handled = true;
 			before?.Invoke();
 			MusicHub.ShowArtist(track, artist);
+		};
+		return run;
+	}
+
+	// Ссылка на альбом — по образцу ссылки на исполнителя: нажатие гасится, переход — на отпускании.
+	private static Run AlbumLink(MusicTrack track, Brush hover, Action? before)
+	{
+		AlbumRef album = new AlbumRef(track.AlbumId, track.AlbumTitle);
+		Run run = new Run(track.AlbumTitle)
+		{
+			Tag = album,
+			Cursor = Cursors.Hand,
+			ToolTip = Loc.F("Открыть альбом «{0}»", track.AlbumTitle)
+		};
+		run.MouseEnter += delegate
+		{
+			run.Foreground = hover;
+			run.TextDecorations = TextDecorations.Underline;
+		};
+		run.MouseLeave += delegate
+		{
+			run.ClearValue(TextElement.ForegroundProperty);
+			run.TextDecorations = null;
+		};
+		run.MouseLeftButtonDown += (_, e) =>
+		{
+			e.Handled = true;
+		};
+		run.MouseLeftButtonUp += (_, e) =>
+		{
+			e.Handled = true;
+			before?.Invoke();
+			MusicHub.ShowAlbum(track);
 		};
 		return run;
 	}
@@ -243,7 +290,13 @@ public static class ArtistRowText
 			return;
 		}
 		// Тот же текст, что собирает RowVm.FromTrack: «[недоступен · ]Исполнители[ · Альбом]».
+		// Альбом Яндекса — ссылка на его страницу; у локальных файлов и записей без id альбома — обычный текст.
 		string prefix = t.Available ? "" : Loc.T("недоступен") + " · ";
+		if (ArtistLinks.HasAlbumLink(t))
+		{
+			ArtistLinks.Fill(block, t, row.Subtitle, MusicTheme.Accent, prefix, album: true);
+			return;
+		}
 		string suffix = t.AlbumTitle.Length > 0 ? " · " + t.AlbumTitle : "";
 		ArtistLinks.Fill(block, t, row.Subtitle, MusicTheme.Accent, prefix, suffix);
 	}

@@ -207,7 +207,7 @@ internal static class MusicTheme
 			ShowNumbers = settings.ShowNumbers;
 			CoverShapes.Current = Enum.TryParse(settings.CoverShape, out CoverShape shape) ? shape : CoverShape.Auto;
 			CoverShapes.Radius = CoverRadius;
-			Viz.Enabled = settings.Visualizer;
+			Viz.Enabled = settings.Visualizer && !PowerSaver.Active;
 		}
 		_row = null;
 		Color bgColor = BrushFactory.ToColor(bg);

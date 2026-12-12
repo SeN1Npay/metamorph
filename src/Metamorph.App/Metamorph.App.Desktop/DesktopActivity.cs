@@ -17,6 +17,8 @@ internal static class DesktopActivity
 
 	private static bool _energySaver;
 
+	private static bool _powerSaver;
+
 	// Экран заблокирован / сеанс отключён.
 	public static bool Locked
 	{
@@ -47,7 +49,16 @@ internal static class DesktopActivity
 		}
 	}
 
-	public static bool CanAnimate => !Locked && !Remote && !EnergySaver;
+	// Режим экономии Metamorph (PowerSaver, 1.9): авто от батареи или вручную.
+	public static bool PowerSaver => _powerSaver;
+
+	public static bool CanAnimate => !Locked && !Remote && !EnergySaver && !_powerSaver;
+
+	// Вызывает PowerSaver; подписчики Changed пересчитывают паузы так же, как при блокировке экрана.
+	public static void SetPowerSaver(bool value)
+	{
+		Set(ref _powerSaver, value, "powersaver");
+	}
 
 	// Срабатывает на UI-потоке подписчика не гарантированно — подписчики сами маршалят через Dispatcher.
 	public static event Action? Changed;

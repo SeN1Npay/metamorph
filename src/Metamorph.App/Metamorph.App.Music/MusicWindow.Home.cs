@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using Metamorph.App.Music.Components;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Music;
 
@@ -16,7 +17,7 @@ namespace Metamorph.App.Music;
 // Главная: приветствие, большая карточка «Моя волна» с настроением, «Недавно играло» и подборки Яндекса.
 internal sealed partial class MusicWindow
 {
-	private const double CardSize = 164.0;
+	private const double CardSize = MusicCard.Size;
 
 	private IReadOnlyList<MusicHomeBlock>? _homeBlocks;
 
@@ -116,7 +117,7 @@ internal sealed partial class MusicWindow
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		double radius = Math.Min(40.0, Math.Max(10.0, MusicTheme.CoverRadius * 2.0));
-		MusicTrack? now = _player.IsWave ? _player.Current : null;
+		MusicTrack? now = _player.IsMyWave ? _player.Current : null;
 		Grid coverGrid = new Grid();
 		coverGrid.Children.Add(new TextBlock
 		{
@@ -189,7 +190,7 @@ internal sealed partial class MusicWindow
 		}
 		info.Children.Add(diversity);
 		Add(grid, info, 1);
-		if (_player.IsWave)
+		if (_player.IsMyWave)
 		{
 			StackPanel upcoming = new StackPanel
 			{
@@ -248,7 +249,7 @@ internal sealed partial class MusicWindow
 		};
 		play.MouseLeftButtonUp += delegate
 		{
-			if (_player.IsWave)
+			if (_player.IsMyWave)
 			{
 				_player.TogglePlay();
 				return;
@@ -262,7 +263,7 @@ internal sealed partial class MusicWindow
 				}
 			});
 		};
-		Add(grid, _cfg.Visualizer ? HeroPlay(play) : play, 3);
+		Add(grid, _cfg.Visualizer && !Metamorph.App.Infrastructure.PowerSaver.Active ? HeroPlay(play) : play, 3);
 		return new Border
 		{
 			CornerRadius = new CornerRadius(26.0),
@@ -293,7 +294,7 @@ internal sealed partial class MusicWindow
 		{
 			return;
 		}
-		bool playing = _player.IsWave && _player.IsPlaying;
+		bool playing = _player.IsMyWave && _player.IsPlaying;
 		_heroPlayGlyph.Text = playing ? "⏸" : "▶";
 		_heroPlayGlyph.Margin = playing ? new Thickness(0.0) : new Thickness(5.0, 0.0, 0.0, 2.0);
 	}
@@ -324,70 +325,10 @@ internal sealed partial class MusicWindow
 
 	// ---------- карусели ----------
 
+	// Полка и карточка — компоненты (Components/MusicCard.cs, 2.0). Методы остались, чтобы главная не менялась.
 	private UIElement Shelf(string title, IReadOnlyList<UIElement> cards)
 	{
-		StackPanel row = new StackPanel { Orientation = Orientation.Horizontal };
-		foreach (UIElement card in cards)
-		{
-			row.Children.Add(card);
-		}
-		ScrollViewer viewer = new ScrollViewer
-		{
-			HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
-			VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-			Content = row,
-			Padding = new Thickness(0.0, 6.0, 0.0, 2.0)
-		};
-		viewer.PreviewMouseWheel += (_, e) =>
-		{
-			e.Handled = true;
-			if (Keyboard.Modifiers == ModifierKeys.Shift)
-			{
-				AnimateScroll(viewer, viewer.HorizontalOffset - e.Delta * 1.5, horizontal: true, 220.0);
-			}
-			else
-			{
-				_page.ScrollToVerticalOffset(_page.VerticalOffset - e.Delta);
-			}
-		};
-		DockPanel head = new DockPanel
-		{
-			Margin = new Thickness(2.0, 0.0, 0.0, 8.0),
-			LastChildFill = true
-		};
-		Button next = ArrowButton("›", () => AnimateScroll(viewer, viewer.HorizontalOffset + viewer.ViewportWidth * 0.8, horizontal: true));
-		Button prev = ArrowButton("‹", () => AnimateScroll(viewer, viewer.HorizontalOffset - viewer.ViewportWidth * 0.8, horizontal: true));
-		DockPanel.SetDock(next, System.Windows.Controls.Dock.Right);
-		DockPanel.SetDock(prev, System.Windows.Controls.Dock.Right);
-		head.Children.Add(next);
-		head.Children.Add(prev);
-		StackPanel titleBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-		titleBox.Children.Add(new TextBlock
-		{
-			Text = title,
-			FontSize = 21.0,
-			FontWeight = FontWeights.SemiBold,
-			TextTrimming = TextTrimming.CharacterEllipsis
-		});
-		System.Windows.Shapes.Path squiggle = CoverShapes.Squiggle(46.0, _cfg.DynamicColor ? _live : MusicTheme.Accent);
-		squiggle.Margin = new Thickness(1.0, 2.0, 0.0, 0.0);
-		titleBox.Children.Add(squiggle);
-		head.Children.Add(titleBox);
-		StackPanel shelf = new StackPanel { Margin = new Thickness(0.0, 0.0, 0.0, 22.0) };
-		shelf.Children.Add(head);
-		shelf.Children.Add(viewer);
-		return shelf;
-	}
-
-	private static Button ArrowButton(string text, Action click)
-	{
-		Button b = Btn(text, click, transparent: true);
-		b.Width = 34.0;
-		b.Height = 30.0;
-		b.Padding = new Thickness(0.0);
-		b.FontSize = 18.0;
-		b.Margin = new Thickness(4.0, 0.0, 0.0, 0.0);
-		return b;
+		return MusicCard.Shelf(this, title, cards);
 	}
 
 	private UIElement CollectionCard(MusicCollection c)
@@ -409,123 +350,7 @@ internal sealed partial class MusicWindow
 
 	private UIElement Card(string? coverUrl, string title, string subtitle, string glyph, Action open, Func<Task>? play, CoverShape shape, bool stacked, MusicTrack? track = null)
 	{
-		double radius = Math.Min(CardSize / 2.0, MusicTheme.CoverRadius * 1.6);
-		Grid art = new Grid
-		{
-			Width = CardSize,
-			Height = CardSize,
-			RenderTransformOrigin = new Point(0.5, 0.5),
-			RenderTransform = ArtTransform()
-		};
-		if (stacked)
-		{
-			AddStack(art, shape, CardSize);
-		}
-		Grid inner = new Grid();
-		inner.Children.Add(new TextBlock
-		{
-			Text = glyph,
-			FontSize = 46.0,
-			Foreground = MusicTheme.Muted,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center
-		});
-		ImageSource? image = CoverCache.Get(coverUrl, 328);
-		if (image != null)
-		{
-			inner.Children.Add(new Image { Source = image, Stretch = Stretch.UniformToFill });
-		}
-		art.Children.Add(new Border
-		{
-			CornerRadius = new CornerRadius(radius),
-			Background = MusicTheme.Surface,
-			Clip = CoverShapes.Get(shape, CardSize),
-			Child = inner
-		});
-		Border? overlay = null;
-		if (play != null)
-		{
-			overlay = new Border
-			{
-				Width = 46.0,
-				Height = 46.0,
-				CornerRadius = new CornerRadius(23.0),
-				Background = MusicTheme.Accent,
-				HorizontalAlignment = HorizontalAlignment.Right,
-				VerticalAlignment = VerticalAlignment.Bottom,
-				Margin = new Thickness(0.0, 0.0, 10.0, 10.0),
-				Opacity = 0.0,
-				Cursor = Cursors.Hand,
-				ToolTip = Loc.T("Слушать"),
-				Child = new TextBlock
-				{
-					Text = "▶",
-					FontSize = 18.0,
-					Foreground = MusicTheme.OnAccent,
-					HorizontalAlignment = HorizontalAlignment.Center,
-					VerticalAlignment = VerticalAlignment.Center,
-					Margin = new Thickness(3.0, 0.0, 0.0, 1.0)
-				}
-			};
-			overlay.MouseLeftButtonUp += (_, e) =>
-			{
-				e.Handled = true;
-				Run(play);
-			};
-			art.Children.Add(overlay);
-		}
-		StackPanel card = new StackPanel
-		{
-			Width = CardSize,
-			Margin = new Thickness(0.0, 0.0, 18.0, 0.0),
-			Background = Brushes.Transparent,
-			Cursor = Cursors.Hand
-		};
-		card.Children.Add(art);
-		card.Children.Add(new TextBlock
-		{
-			Text = title,
-			FontWeight = FontWeights.SemiBold,
-			FontSize = 13.5,
-			Margin = new Thickness(2.0, 8.0, 2.0, 0.0),
-			TextTrimming = TextTrimming.CharacterEllipsis,
-			ToolTip = title
-		});
-		if (subtitle.Length > 0)
-		{
-			TextBlock sub = new TextBlock
-			{
-				Foreground = MusicTheme.Muted,
-				FontSize = 12.0,
-				Margin = new Thickness(2.0, 2.0, 2.0, 0.0),
-				TextTrimming = TextTrimming.CharacterEllipsis
-			};
-			if (track != null)
-			{
-				// Карточка трека: имена — ссылки; их клик гасится, поэтому карточка не включает трек.
-				ArtistLinks.Fill(sub, track, subtitle, _cfg.DynamicColor ? _live : MusicTheme.Accent);
-			}
-			else
-			{
-				sub.Text = subtitle;
-			}
-			card.Children.Add(sub);
-		}
-		card.MouseEnter += delegate
-		{
-			HoverArt(art, on: true);
-			overlay?.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1.0, FadeOutTime));
-		};
-		card.MouseLeave += delegate
-		{
-			HoverArt(art, on: false);
-			overlay?.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, FadeInTime));
-		};
-		card.MouseLeftButtonUp += delegate
-		{
-			open();
-		};
-		return card;
+		return MusicCard.Build(this, coverUrl, title, subtitle, glyph, open, play, shape, stacked, track);
 	}
 
 	private static UIElement SkeletonCard()

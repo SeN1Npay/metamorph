@@ -169,7 +169,7 @@ internal sealed class NowPlayingWindow : Window
 		Grid root = new Grid();
 		RenderOptions.SetBitmapScalingMode(_bg, BitmapScalingMode.Linear);
 		root.Children.Add(_bg);
-		if (!Motion.Reduced)
+		if (!Motion.Reduced && !Metamorph.App.Infrastructure.PowerSaver.Active)
 		{
 			Canvas aurora = Aurora.Build(_live, _live2, MusicTheme.Accent);
 			aurora.Opacity = 0.75;
@@ -239,7 +239,7 @@ internal sealed class NowPlayingWindow : Window
 	{
 		StackPanel sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Width = 560.0 };
 		Grid art = new Grid { Width = 560.0, Height = 520.0 };
-		if (_player.Settings.Visualizer)
+		if (_player.Settings.Visualizer && !Metamorph.App.Infrastructure.PowerSaver.Active)
 		{
 			art.Children.Add(new SpectrumBlob
 			{

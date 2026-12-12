@@ -33,6 +33,7 @@ internal static class MusicHub
 			if (_player == null)
 			{
 				_player = new MusicPlayer();
+				CoverAccent.Attach(_player);
 				if (!_exitHooked && Application.Current != null)
 				{
 					_exitHooked = true;
@@ -81,6 +82,20 @@ internal static class MusicHub
 		catch (Exception ex)
 		{
 			Log.Error("Окно «Музыка» — переход к исполнителю", ex);
+		}
+	}
+
+	// Клик по названию альбома в подписи трека или в нижней панели: окно «Музыка» → страница альбома.
+	public static void ShowAlbum(MusicTrack track)
+	{
+		try
+		{
+			Show();
+			_window?.OpenAlbum(track);
+		}
+		catch (Exception ex)
+		{
+			Log.Error("Окно «Музыка» — переход к альбому", ex);
 		}
 	}
 
@@ -190,6 +205,21 @@ internal static class MusicHub
 		catch (Exception ex)
 		{
 			Log.Error("Мини-плеер — смена оформления", ex);
+		}
+	}
+
+	// Режим экономии включился или выключился: окно с авророй или визуализатором пересобирается
+	// (аврора и столбики не создаются в режиме экономии). Обычное окно без них не трогаем.
+	public static void OnPowerSaverChanged()
+	{
+		MusicPlayer? player = _player;
+		if (_window == null || player == null)
+		{
+			return;
+		}
+		if (player.Settings.BackdropStyle >= 2 || player.Settings.Visualizer)
+		{
+			Restyle();
 		}
 	}
 

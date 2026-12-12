@@ -32,6 +32,13 @@ internal sealed class SettingsView : UserControl
 
 	private Button? _installUpdate;
 
+	// Поиск по настройкам (2.0, D3): строка вверху вкладки; запрос переживает пересборку вкладки после «Сохранить».
+	private readonly TextBox _search = new TextBox { MinWidth = 260.0, HorizontalAlignment = HorizontalAlignment.Stretch };
+
+	private string _query = "";
+
+	private SettingsSearch.Section[]? _sections;
+
 	// Названия действий живут в Core (HotkeyActions.Titles): их же использует палитра лаунчера и тесты.
 	internal static readonly IReadOnlyDictionary<string, string> ActionNames = HotkeyActions.Titles;
 
@@ -40,6 +47,11 @@ internal sealed class SettingsView : UserControl
 		_app = app;
 		_status = status;
 		_settings = app.Services.Settings.Load();
+		_search.TextChanged += delegate
+		{
+			_query = _search.Text;
+			ApplySearch();
+		};
 		base.Content = new ScrollViewer
 		{
 			Content = Ui.Card(_root),
@@ -55,7 +67,15 @@ internal sealed class SettingsView : UserControl
 	private void Build()
 	{
 		_root.Children.Clear();
+		_sections = null;
 		AppSettings s = _settings;
+		SettingsSearch.EnsureStrings();
+		// Строка поиска переживает пересборку: отцепляем её от прежней строки разметки.
+		if (_search.Parent is Panel oldRow)
+		{
+			oldRow.Children.Remove(_search);
+		}
+		_root.Children.Add(Ui.Row("🔍 Поиск по настройкам", _search, "Показывает только разделы, где заголовок или подпись содержит текст"));
 		Loc.AddEnglish(("Изменения в разделах ниже применяются кнопкой «Сохранить настройки» (она есть и в конце страницы). Пункты «Metamorph Плюс» и «Тема по времени суток» сохраняются сразу.", "Changes below are applied with \"Save settings\" (also at the end of the page). The Metamorph Plus and time-of-day theme options are saved immediately."));
 		WrapPanel topSave = new WrapPanel
 		{
@@ -211,6 +231,8 @@ internal sealed class SettingsView : UserControl
 		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildLook);
 		AddSafe(Metamorph.App.Plus.ScenesPanel.Build);
 		AddSafe(Metamorph.App.Plus.PlusSettingsPanel.BuildGeneral);
+		// 1.9–2.0: режим экономии, тема из обложки, караоке, перенос сетапа, мониторы.
+		AddSafe(() => LiveSettingsPanel.Build(_app, s, _status));
 		_root.Children.Add(Ui.Header("Обновления"));
 		_root.Children.Add(Ui.Hint("Обновления берутся из релизов GitHub: по умолчанию из репозитория проекта (SeN1Npay/metamorph), можно указать свой owner/repo. Загрузка проверяется по SHA-256 из релиза."));
 		TextBox repo = Ui.TextBox(s.Updates.Repository, 320.0);
@@ -261,6 +283,8 @@ internal sealed class SettingsView : UserControl
 		}
 		_root.Children.Add(wrapPanel2);
 		_root.Children.Add(Ui.Header("Диагностика"));
+		// Режим экономии (1.9): текущее состояние одной строкой.
+		_root.Children.Add(Ui.Hint(Loc.F("Режим экономии: {0}", PowerSaver.Describe())));
 		_root.Children.Add(Ui.Hint(_app.SafeMode ? Loc.T("Сейчас включён безопасный режим: тема, обои и Мета-тян не запускались. Примените тему вручную — следующий запуск будет обычным.") : Loc.T("Если что-то работает не так — соберите отчёт: zip с журналом, настройками (ключи и токены скрыты) и сведениями о системе появится на рабочем столе. Запуск с ключом --safe стартует без темы, обоев и маскота.")));
 		WrapPanel wrapPanel3 = new WrapPanel();
 		wrapPanel3.Children.Add(Ui.Button("Собрать отчёт", delegate
@@ -274,6 +298,10 @@ internal sealed class SettingsView : UserControl
 			{
 				_status(ex4.Message, arg2: true);
 			}
+		}));
+		wrapPanel3.Children.Add(Ui.Button("Сообщить о сбое…", delegate
+		{
+			CrashReportWindow.ShowReport(null);
 		}));
 		wrapPanel3.Children.Add(Ui.Button("Открыть журнал", delegate
 		{
@@ -343,6 +371,23 @@ internal sealed class SettingsView : UserControl
 			}
 		}));
 		_root.Children.Add(wrapPanel5);
+		if (_query.Trim().Length > 0)
+		{
+			base.Dispatcher.BeginInvoke(new Action(ApplySearch), DispatcherPriority.Loaded);
+		}
+	}
+
+	private void ApplySearch()
+	{
+		try
+		{
+			_sections ??= SettingsSearch.Collect(_root, skip: 2);
+			SettingsSearch.Filter(_sections, _query);
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Поиск по настройкам: " + ex.Message);
+		}
 	}
 
 	// Разделы «Metamorph Плюс» строятся отдельно: если один из них упадёт, остальная вкладка всё равно откроется.
@@ -485,20 +530,10 @@ internal sealed class SettingsView : UserControl
 		}
 	}
 
+	// «Сообщить об ошибке» (2.0): сначала предпросмотр текста отчёта с замаскированными данными, форма — по кнопке в нём.
 	private void ReportBug()
 	{
-		try
-		{
-			string url = BugReport.BuildIssueUrl(App.VersionText, App.EditionName, Environment.OSVersion.VersionString, BugReport.LogTail(Log.FilePath, 15));
-			System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url)
-			{
-				UseShellExecute = true
-			})?.Dispose();
-		}
-		catch (Exception ex)
-		{
-			_status(Loc.T("Не удалось открыть браузер: ") + ex.Message, arg2: true);
-		}
+		CrashReportWindow.ShowReport(null);
 	}
 
 	private async void InstallUpdate()

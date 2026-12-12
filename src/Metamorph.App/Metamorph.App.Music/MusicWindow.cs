@@ -74,6 +74,7 @@ internal sealed partial class MusicWindow : Window
 	{
 		MusicStringsA.Ensure();
 		MusicStringsB.Ensure();
+		MusicStringsC.Ensure();
 		_player = player;
 		_cfg = player.Settings;
 		MusicTheme.Load(_cfg);
@@ -404,21 +405,44 @@ internal sealed partial class MusicWindow : Window
 		return grid;
 	}
 
-	private ContextMenu BuildTrackMenu()
+	// source — список, по строке которого открыто меню (по умолчанию основной список; на странице исполнителя — популярные треки).
+	// ---------- волна по треку ----------
+
+	private bool CanTrackWave(MusicTrack track) => _player.Yandex != null && !LocalMusic.IsLocal(track) && YandexMusicClient.TrackStation(track) != null;
+
+	private void StartTrackWave(MusicTrack track)
 	{
+		Run(async () =>
+		{
+			await _player.StartTrackWaveAsync(track);
+			Notice(Loc.F("Волна по треку «{0}»", track.FullTitle));
+		});
+	}
+
+	private ContextMenu BuildTrackMenu(ListBox? source = null)
+	{
+		ListBox list = source ?? _list;
 		ContextMenu menu = new ContextMenu();
 		menu.Items.Add(new MenuItem { Header = "…" });
 		menu.Opened += delegate
 		{
 			menu.Items.Clear();
-			if (_list.SelectedItem is not RowVm row || row.Track is not MusicTrack track)
+			if (list.SelectedItem is not RowVm row || row.Track is not MusicTrack track)
 			{
 				menu.IsOpen = false;
 				return;
 			}
 			menu.Items.Add(MenuItem(Loc.T("▶  Играть"), () => PlayRow(row, track)));
 			menu.Items.Add(MenuItem(Loc.T("⏭  Играть следующим"), () => _player.PlayNext(track)));
+			if (CanTrackWave(track))
+			{
+				menu.Items.Add(MenuItem(Loc.T("🌊  Волна по треку"), () => StartTrackWave(track)));
+			}
 			menu.Items.Add(MenuItem(_player.IsLiked(track) ? Loc.T("💔  Убрать из «Моих треков»") : Loc.T("♥  Добавить в «Мои треки»"), () => Run(() => _player.ToggleLikeAsync(track))));
+			if (ArtistLinks.HasAlbumLink(track))
+			{
+				menu.Items.Add(MenuItem(Loc.F("💿  Альбом «{0}»", track.AlbumTitle), () => OpenAlbum(track)));
+			}
 			menu.Items.Add(new Separator());
 			menu.Items.Add(MenuItem(Loc.T("📋  Копировать «Исполнитель — Название»"), delegate
 			{
@@ -469,6 +493,7 @@ internal sealed partial class MusicWindow : Window
 			_pendingArtist = null;
 			OpenArtist(pending.Track, pending.Artist);
 		}
+		OpenPendingAlbum();
 	}
 
 	private void OnClosed()
@@ -717,8 +742,14 @@ internal sealed partial class MusicWindow : Window
 		};
 	}
 
+	// Исполнитель — полная страница (популярное, альбомы, похожие); альбом и плейлист — список треков.
 	private void OpenCollection(MusicCollection c)
 	{
+		if (c.Kind == CollectionKind.Artist)
+		{
+			ShowView(() => LoadArtistPageAsync(c), push: true);
+			return;
+		}
 		ShowView(() => LoadCollectionViewAsync(c), push: true);
 	}
 
@@ -816,7 +847,7 @@ internal sealed partial class MusicWindow : Window
 		else if (artist.Id.Length > 0)
 		{
 			MusicCollection c = new MusicCollection { Kind = CollectionKind.Artist, Id = artist.Id, Title = artist.Name };
-			view = () => LoadCollectionViewAsync(c);
+			view = () => LoadArtistPageAsync(c);
 		}
 		else
 		{
@@ -859,7 +890,7 @@ internal sealed partial class MusicWindow : Window
 		MusicCollection? match = r.Artists.FirstOrDefault(c => string.Equals(c.Title.Trim(), name, StringComparison.CurrentCultureIgnoreCase));
 		if (match != null)
 		{
-			await LoadCollectionViewAsync(match);
+			await LoadArtistPageAsync(match);
 			return;
 		}
 		_lastQuery = name;
@@ -927,34 +958,12 @@ internal sealed partial class MusicWindow : Window
 		SetHeaderCover(title, glyph, coverUrl, avatar);
 	}
 
+	// Обложка/аватарка шапки — компонент Components/MusicHeader.cs (2.0).
 	private void SetHeaderCover(string title, string glyph, string? coverUrl, bool avatar)
 	{
-		if (avatar)
-		{
-			_headerCover.Clip = CoverShapes.Get(CoverShapes.ForCollection(CollectionKind.Artist), 112.0);
-			_headerCover.Child = ArtistAvatar.WithPhoto(title, coverUrl, 112.0);
-			return;
-		}
-		_headerCover.Clip = CoverShapes.Get(glyph == "🎤" ? CoverShapes.ForCollection(CollectionKind.Artist) : (glyph == "📃" || glyph == "⭐" ? CoverShapes.ForCollection(CollectionKind.Playlist) : CoverShapes.ForTrack()), 112.0);
-		Grid g = new Grid();
-		g.Children.Add(new TextBlock
-		{
-			Text = glyph,
-			FontSize = 44.0,
-			Foreground = MusicTheme.Accent,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center
-		});
-		ImageSource? image = CoverCache.Get(coverUrl, 224);
-		if (image != null)
-		{
-			g.Children.Add(new Image
-			{
-				Source = image,
-				Stretch = Stretch.UniformToFill
-			});
-		}
-		_headerCover.Child = g;
+		(Geometry clip, UIElement content) = Metamorph.App.Music.Components.MusicHeader.Cover(title, glyph, coverUrl, avatar, 112.0);
+		_headerCover.Clip = clip;
+		_headerCover.Child = content;
 	}
 
 	private void ShowStatus(string text)
@@ -1037,7 +1046,7 @@ internal sealed partial class MusicWindow : Window
 	{
 		BeginList(Loc.T("Моя волна"), "🌊", null, Loc.F("Настроение: {0} · {1}. Подстраивается под лайки и пропуски.", WaveOptions.LabelOf(WaveOptions.Moods, _cfg.WaveMood), WaveOptions.LabelOf(WaveOptions.Diversity, _cfg.WaveDiversity)));
 		_filterBox.Visibility = Visibility.Collapsed;
-		_headerButtons.Children.Add(Spaced(Btn(_player.IsWave ? Loc.T("▶  Перезапустить волну") : Loc.T("▶  Запустить волну"), () => Run(_player.StartWaveAsync), accent: true)));
+		_headerButtons.Children.Add(Spaced(Btn(_player.IsMyWave ? Loc.T("▶  Перезапустить волну") : Loc.T("▶  Запустить волну"), () => Run(_player.StartWaveAsync), accent: true)));
 		_headerButtons.Children.Add(Spaced(Btn(Loc.T("⚙  Настроение"), () => Navigate(Section.Settings), tip: Loc.T("Настройки → «Моя волна»"))));
 		ShowWaveQueue();
 	}
@@ -1048,7 +1057,7 @@ internal sealed partial class MusicWindow : Window
 		{
 			return;
 		}
-		if (!_player.IsWave)
+		if (!_player.IsMyWave)
 		{
 			_rows = new List<RowVm>();
 			_list.ItemsSource = null;
@@ -1297,28 +1306,10 @@ internal sealed partial class MusicWindow : Window
 		}
 	}
 
+	// Кнопка окна — компонент Components/MusicButton.cs (2.0); метод оставлен, вызовы по всему окну не менялись.
 	private static Button Btn(string text, Action click, bool transparent = false, string? tip = null, bool accent = false)
 	{
-		Button b = new Button { Content = text };
-		if (transparent)
-		{
-			b.Background = Brushes.Transparent;
-		}
-		if (accent)
-		{
-			b.Background = MusicTheme.Accent;
-			b.Foreground = MusicTheme.OnAccent;
-			b.FontWeight = FontWeights.SemiBold;
-		}
-		if (tip != null)
-		{
-			b.ToolTip = tip;
-		}
-		b.Click += delegate
-		{
-			click();
-		};
-		return b;
+		return Metamorph.App.Music.Components.MusicButton.Create(text, click, transparent, tip, accent);
 	}
 
 	// Деструктивные действия (выход, сброс, очистка) — красноватые, чтобы не путать с обычными.

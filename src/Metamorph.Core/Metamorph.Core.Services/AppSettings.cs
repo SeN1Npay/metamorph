@@ -32,4 +32,6 @@ public sealed class AppSettings
 
 	public AssistantSettings Assistant { get; set; } = new AssistantSettings();
 
+	// 1.9–2.0: режим экономии, тема из обложки, караоке на острове, обои по мониторам.
+	public LiveSettings Live { get; set; } = new LiveSettings();
 }

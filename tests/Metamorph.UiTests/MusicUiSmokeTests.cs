@@ -70,8 +70,9 @@ public class MusicUiSmokeTests
 			BindingOperations.GetBindingExpression(subtitle, ArtistRowText.RowProperty)!.UpdateTarget();
 			Assert.Same(row, ArtistRowText.GetRow(subtitle));
 			List<Run> links = Links(subtitle);
-			Assert.Equal(new[] { "seen twice", "Money Flip" }, links.Select(r => r.Text));
-			// Альбом — обычный текст после ссылок, как в прежней подписи «Исполнители · Альбом».
+			// Исполнители, затем альбом — тоже ссылка (1.8): подпись по-прежнему «Исполнители · Альбом».
+			Assert.Equal(new[] { "seen twice", "Money Flip", "silver tears" }, links.Select(r => r.Text));
+			Assert.IsType<AlbumRef>(links[2].Tag);
 			Assert.EndsWith(" · silver tears", string.Concat(subtitle.Inlines.OfType<Run>().Select(r => r.Text)));
 			Assert.Equal(TextTrimming.CharacterEllipsis, subtitle.TextTrimming);
 		});
@@ -133,6 +134,77 @@ public class MusicUiSmokeTests
 			Assert.Equal("ST", Assert.IsType<TextBlock>(Assert.Single(placeholder.Children)).Text);
 			Grid noPhoto = Assert.IsType<Grid>(ArtistAvatar.WithPhoto("seen twice", null, 112.0));
 			Assert.Single(noPhoto.Children);
+		});
+	}
+
+	[Fact]
+	public void AlbumLinkOnlyForKnownServiceAlbum()
+	{
+		UiThread.Run(() =>
+		{
+			MusicTrack track = Track();
+			TextBlock block = new TextBlock();
+			ArtistLinks.Fill(block, track, "", MusicTheme.Accent, album: true);
+			Assert.Single(block.Inlines.OfType<Run>(), r => r.Tag is AlbumRef);
+			Inline first = block.Inlines.FirstInline;
+			// Тот же трек и тот же режим — без пересборки; другой режим (без альбома) — пересборка.
+			ArtistLinks.Fill(block, track, "", MusicTheme.Accent, album: true);
+			Assert.Same(first, block.Inlines.FirstInline);
+			ArtistLinks.Fill(block, track, "", MusicTheme.Accent);
+			Assert.NotSame(first, block.Inlines.FirstInline);
+			Assert.DoesNotContain(block.Inlines.OfType<Run>(), r => r.Tag is AlbumRef);
+			ArtistLinks.Fill(block, track, "", MusicTheme.Accent, album: true);
+			TextBlock noAlbum = new TextBlock();
+			ArtistLinks.Fill(noAlbum, new MusicTrack { Id = "5", Title = "x", Artists = new[] { "A" }, ArtistIds = new[] { "1" } }, "", MusicTheme.Accent, album: true);
+			Assert.DoesNotContain(noAlbum.Inlines.OfType<Run>(), r => r.Tag is AlbumRef);
+			TextBlock local = new TextBlock();
+			ArtistLinks.Fill(local, new MusicTrack { Id = LocalMusic.Prefix + @"C:\Music\a.mp3", Title = "a", AlbumId = "x", AlbumTitle = "Альбом", Artists = new[] { "A" } }, "", MusicTheme.Accent, album: true);
+			Assert.DoesNotContain(local.Inlines.OfType<Run>(), r => r.Tag is AlbumRef);
+			Assert.True(ArtistLinks.IsLink(Assert.Single(block.Inlines.OfType<Run>(), r => r.Tag is AlbumRef)));
+		});
+	}
+
+	[Fact]
+	public void ThemePreviewBuildsFromGalleryColors()
+	{
+		UiThread.Run(() =>
+		{
+			Metamorph.Core.Models.Palette p = Metamorph.App.Views.ThemePreview.FromGallery(new[] { "#101010", "#202020", "#FF0000" });
+			Assert.Equal("#101010", p.Background);
+			Assert.Equal("#FF0000", p.Accent);
+			// Недостающие цвета — из палитры по умолчанию, а не пустые строки.
+			Assert.False(string.IsNullOrWhiteSpace(p.Foreground));
+			FrameworkElement preview = Metamorph.App.Views.ThemePreview.Build(p, null, null, 160.0);
+			preview.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+			Assert.Equal(160.0, preview.DesiredSize.Width, 1);
+		});
+	}
+
+	// Хозяин компонентов без окна: ничего не анимирует, задачи выполняет сразу.
+	private sealed class FakeHost : Metamorph.App.Music.Components.IMusicHost
+	{
+		public System.Windows.Media.Brush LinkHover => MusicTheme.Accent;
+		public ScrollViewer Page { get; } = new ScrollViewer();
+		public int Hovers;
+		public void HoverArt(FrameworkElement art, bool on) => Hovers++;
+		public void AddStack(Grid art, CoverShape shape, double size) { }
+		public void Run(Func<System.Threading.Tasks.Task> work) => work();
+		public void Scroll(ScrollViewer viewer, double to, bool horizontal, double ms) { }
+	}
+
+	[Fact]
+	public void CardComponentShowsTitleAndArtistLinks()
+	{
+		UiThread.Run(() =>
+		{
+			FakeHost host = new FakeHost();
+			StackPanel card = Assert.IsType<StackPanel>(Metamorph.App.Music.Components.MusicCard.Build(host, null, "silver tears", "seen twice, Money Flip", "♪", () => { }, null, CoverShape.Squircle, false, Track()));
+			Assert.Equal(Metamorph.App.Music.Components.MusicCard.Size, card.Width);
+			Assert.Contains(card.Children.OfType<TextBlock>(), t => t.Text == "silver tears");
+			TextBlock sub = card.Children.OfType<TextBlock>().Last();
+			Assert.Equal(2, Links(sub).Count);
+			UIElement shelf = Metamorph.App.Music.Components.MusicCard.Shelf(host, "Альбомы", new List<UIElement> { card });
+			Assert.Contains(Descendants(shelf).OfType<TextBlock>(), t => t.Text == "Альбомы");
 		});
 	}
 

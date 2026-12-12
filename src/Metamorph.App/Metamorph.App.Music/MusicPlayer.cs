@@ -41,6 +41,12 @@ internal sealed partial class MusicPlayer : IDisposable
 
 	public bool IsWave { get; private set; }
 
+	// Какая волна играет: «Моя волна» (user:onyourwave) или волна по треку (track:<id>).
+	public string Station { get; private set; } = YandexMusicClient.WaveStation;
+
+	// Именно «Моя волна» — для главной и раздела «Моя волна»; волна по треку туда не относится.
+	public bool IsMyWave => IsWave && Station == YandexMusicClient.WaveStation;
+
 	public bool IsLoading { get; private set; }
 
 	public string SourceTitle { get; private set; } = "";
@@ -205,7 +211,23 @@ internal sealed partial class MusicPlayer : IDisposable
 		return LoadCurrentAsync(0);
 	}
 
-	public async Task StartWaveAsync()
+	public Task StartWaveAsync()
+	{
+		return StartStationAsync(YandexMusicClient.WaveStation, Loc.T("Моя волна"), null);
+	}
+
+	// Волна по треку: похожая музыка без конца, начиная с этого трека. Если он уже играет — не перезапускается.
+	public Task StartTrackWaveAsync(MusicTrack seed)
+	{
+		string? station = LocalMusic.IsLocal(seed) ? null : YandexMusicClient.TrackStation(seed);
+		if (station == null)
+		{
+			throw new InvalidOperationException(Loc.T("Волна по треку есть только для треков Яндекс Музыки."));
+		}
+		return StartStationAsync(station, Loc.F("Волна по треку «{0}»", seed.FullTitle), seed);
+	}
+
+	private async Task StartStationAsync(string station, string title, MusicTrack? seed)
 	{
 		YandexMusicClient y = RequireYandex();
 		IsLoading = true;
@@ -213,22 +235,44 @@ internal sealed partial class MusicPlayer : IDisposable
 		IReadOnlyList<MusicTrack> tracks;
 		try
 		{
-			tracks = await y.GetWaveTracksAsync(null);
+			tracks = await y.GetStationTracksAsync(station, seed?.Key);
 		}
 		finally
 		{
 			IsLoading = false;
 			StateChanged?.Invoke();
 		}
+		if (seed != null)
+		{
+			tracks = tracks.Where(t => t.Id != seed.Id).ToList();
+		}
 		if (tracks.Count == 0)
 		{
-			throw new InvalidOperationException(Loc.T("Волна не вернула треков — попробуйте позже."));
+			throw new InvalidOperationException(seed == null ? Loc.T("Волна не вернула треков — попробуйте позже.") : Loc.T("Волна по этому треку не вернула треков — попробуйте позже."));
 		}
-		ReportCurrentEnd(skipped: true);
+		// Сид уже играет — оставляем его звучать, волна продолжится после него.
+		bool keep = seed != null && Current != null && Current.Id == seed.Id && HasSource;
+		if (!keep)
+		{
+			ReportCurrentEnd(skipped: true);
+		}
 		IsWave = true;
-		SourceTitle = Loc.T("Моя волна");
-		Queue.Set(tracks, 0, shuffle: false);
-		Background(() => y.WaveFeedbackAsync("radioStarted", null, 0.0));
+		Station = station;
+		SourceTitle = title;
+		List<MusicTrack> list = new List<MusicTrack>(tracks.Count + 1);
+		if (seed != null)
+		{
+			list.Add(keep ? Current! : seed);
+		}
+		list.AddRange(tracks);
+		Queue.Set(list, 0, shuffle: false);
+		Background(() => y.StationFeedbackAsync(station, "radioStarted", null, 0.0));
+		if (keep)
+		{
+			TrackChanged?.Invoke();
+			StateChanged?.Invoke();
+			return;
+		}
 		await LoadCurrentAsync(0);
 	}
 
@@ -505,7 +549,8 @@ internal sealed partial class MusicPlayer : IDisposable
 			_playId = Guid.NewGuid().ToString();
 			if (IsWave && y != null)
 			{
-				Background(() => y.WaveFeedbackAsync("trackStarted", track, 0.0));
+				string station = Station;
+				Background(() => y.StationFeedbackAsync(station, "trackStarted", track, 0.0));
 				if (Queue.Remaining < 2)
 				{
 					Fire(TopUpWaveAsync());
@@ -550,11 +595,13 @@ internal sealed partial class MusicPlayer : IDisposable
 			return;
 		}
 		_toppingUp = true;
+		string station = Station;
 		try
 		{
-			IReadOnlyList<MusicTrack> more = await y.GetWaveTracksAsync(Queue.Current?.Key);
+			IReadOnlyList<MusicTrack> more = await y.GetStationTracksAsync(station, Queue.Current?.Key);
 			HashSet<string> upcoming = new HashSet<string>(Queue.UpcomingIndices(500).Select(i => Queue.Items[i].Id));
-			if (IsWave)
+			// Пока грузилось, могли переключить волну — чужие треки не добавляем.
+			if (IsWave && Station == station)
 			{
 				Queue.Append(more.Where(t => !upcoming.Contains(t.Id)).ToList());
 			}
@@ -587,7 +634,8 @@ internal sealed partial class MusicPlayer : IDisposable
 		if (IsWave && y != null)
 		{
 			string type = skipped ? "skip" : "trackFinished";
-			Background(() => y.WaveFeedbackAsync(type, track, played));
+			string station = Station;
+			Background(() => y.StationFeedbackAsync(station, type, track, played));
 		}
 		if (y != null && Settings.ReportPlayback && played >= 1.0 && !LocalMusic.IsLocal(track))
 		{

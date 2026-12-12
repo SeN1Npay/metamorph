@@ -75,6 +75,108 @@ public class MusicQueueTests
 		Assert.Equal("4", q.JumpTo(3)!.Id);
 		Assert.Equal(1, q.Remaining);
 	}
+
+	private static string Order(PlayQueue q) => string.Join(",", q.InPlayOrder().Select(t => t.Id));
+
+	[Fact]
+	public void MoveKeepsCurrentTrack()
+	{
+		PlayQueue q = new PlayQueue();
+		q.Set(Tracks(5), 2);
+		// Перенос трека из-за текущего вперёд: текущий сдвигается на одну позицию дальше, но остаётся «3».
+		Assert.True(q.Move(4, 0));
+		Assert.Equal("5,1,2,3,4", Order(q));
+		Assert.Equal("3", q.Current!.Id);
+		Assert.Equal(3, q.CurrentPosition);
+		// Перенос трека из-до текущего в конец: позиция текущего уменьшается.
+		Assert.True(q.Move(0, 4));
+		Assert.Equal("1,2,3,4,5", Order(q));
+		Assert.Equal(2, q.CurrentPosition);
+		Assert.Equal("4", q.Next(userSkip: true)!.Id);
+	}
+
+	[Fact]
+	public void MoveCurrentTrackItself()
+	{
+		PlayQueue q = new PlayQueue();
+		q.Set(Tracks(4), 0);
+		Assert.True(q.Move(0, 3));
+		Assert.Equal("2,3,4,1", Order(q));
+		Assert.Equal("1", q.Current!.Id);
+		Assert.Equal(0, q.Remaining);
+		Assert.Equal("4", q.Previous()!.Id);
+	}
+
+	[Fact]
+	public void MoveOutOfRangeDoesNothing()
+	{
+		PlayQueue q = new PlayQueue();
+		q.Set(Tracks(3), 1);
+		int changes = 0;
+		q.Changed += () => changes++;
+		Assert.False(q.Move(1, 1));
+		Assert.False(q.Move(-1, 0));
+		Assert.False(q.Move(0, 3));
+		Assert.Equal(0, changes);
+		Assert.Equal("1,2,3", Order(q));
+	}
+
+	[Fact]
+	public void RemoveBeforeAndAfterCurrent()
+	{
+		PlayQueue q = new PlayQueue();
+		q.Set(Tracks(5), 2);
+		Assert.False(q.RemoveAt(0));
+		Assert.Equal("2,3,4,5", Order(q));
+		Assert.Equal("3", q.Current!.Id);
+		Assert.Equal(1, q.CurrentPosition);
+		Assert.False(q.RemoveAt(3));
+		Assert.Equal("2,3,4", Order(q));
+		Assert.Equal(3, q.Count);
+		Assert.Equal("4", q.Next(userSkip: true)!.Id);
+	}
+
+	[Fact]
+	public void RemoveCurrentSelectsNextOrPrevious()
+	{
+		PlayQueue q = new PlayQueue();
+		q.Set(Tracks(3), 1);
+		Assert.True(q.RemoveAt(1));
+		Assert.Equal("3", q.Current!.Id);
+		Assert.True(q.RemoveAt(1));
+		Assert.Equal("1", q.Current!.Id);
+		Assert.True(q.RemoveAt(0));
+		Assert.Null(q.Current);
+		Assert.Equal(-1, q.CurrentPosition);
+		Assert.Equal(0, q.Count);
+	}
+
+	[Fact]
+	public void RemoveKeepsShuffledOrderConsistent()
+	{
+		PlayQueue q = new PlayQueue(new Random(7));
+		q.Set(Tracks(10), 4, shuffle: true);
+		string current = q.Current!.Id;
+		int pos = q.PositionOf(q.CurrentIndex);
+		Assert.False(q.RemoveAt(pos + 1 < q.Count ? pos + 1 : pos - 1));
+		Assert.Equal(current, q.Current!.Id);
+		Assert.Equal(9, q.Count);
+		// Каждый оставшийся трек встречается в порядке ровно один раз, индексы не выходят за Items.
+		IReadOnlyList<int> all = Enumerable.Range(0, q.Count).Select(q.ItemAt).ToList();
+		Assert.Equal(9, all.Distinct().Count());
+		Assert.All(all, i => Assert.InRange(i, 0, q.Count - 1));
+	}
+
+	[Fact]
+	public void PositionOfFollowsPlayNext()
+	{
+		PlayQueue q = new PlayQueue();
+		q.Set(Tracks(3));
+		q.PlayNext(new MusicTrack { Id = "x" });
+		Assert.Equal(1, q.PositionOf(3));
+		Assert.Equal(3, q.ItemAt(1));
+		Assert.Equal(-1, q.ItemAt(10));
+	}
 }
 
 public class YandexMusicClientTests

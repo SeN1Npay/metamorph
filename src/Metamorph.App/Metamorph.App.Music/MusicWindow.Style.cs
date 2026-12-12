@@ -18,7 +18,8 @@ internal sealed partial class MusicWindow
 	{
 		_live.Color = MusicTheme.Accent.Color;
 		_live2.Color = ColorTools.Vivid(MusicTheme.Accent.Color, MusicTheme.IsDark, 60.0);
-		int style = Motion.Reduced && _cfg.BackdropStyle >= 2 ? 1 : _cfg.BackdropStyle;
+		// «Меньше анимаций» и режим экономии: вместо живой авроры — только размытая обложка.
+		int style = (Motion.Reduced || PowerSaver.Active) && _cfg.BackdropStyle >= 2 ? 1 : _cfg.BackdropStyle;
 		if (style == 1 || style == 3)
 		{
 			SetupBackdrop();
@@ -263,7 +264,7 @@ internal sealed partial class MusicWindow
 		{
 			Inner = AlphaColorConverter.Glow(color, 0.75, 0.55),
 			Outer = AlphaColorConverter.Glow(_cfg.DynamicColor ? _live2 : MusicTheme.Accent, 0.45, 0.25),
-			IsPlaying = () => _player.IsWave && _player.IsPlaying
+			IsPlaying = () => _player.IsMyWave && _player.IsPlaying
 		});
 		play.HorizontalAlignment = HorizontalAlignment.Center;
 		host.Children.Add(play);

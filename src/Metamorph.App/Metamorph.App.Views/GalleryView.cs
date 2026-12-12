@@ -167,6 +167,20 @@ internal sealed class GalleryView : UserControl
 		{
 			Width = 250.0
 		};
+		// Предпросмотр до установки (1.8): миниатюра рабочего стола в цветах темы из index.json, без скачивания темы.
+		if (entry2.Preview.Count > 0)
+		{
+			try
+			{
+				FrameworkElement preview = ThemePreview.Build(ThemePreview.FromGallery(entry2.Preview), null, null, 222.0);
+				preview.Margin = new Thickness(0.0, 0.0, 0.0, 10.0);
+				stackPanel.Children.Add(preview);
+			}
+			catch (Exception ex)
+			{
+				Log.Warn("Галерея: превью темы — " + ex.Message);
+			}
+		}
 		StackPanel stackPanel2 = new StackPanel
 		{
 			Orientation = Orientation.Horizontal,
