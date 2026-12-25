@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Metamorph.App.Mascot;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Games;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Mascot;
@@ -707,11 +708,11 @@ internal sealed class TetrisPage : GamePage
 		FormattedText hint = _hint.Get(Loc.T("←/→ ход · ↑/X поворот · Z влево · Пробел — сброс · C — запас"), 11.5, _muted, _ppd, _side);
 		dc.DrawText(hint, new Point(leftX + (_side - hint.MaxTextWidth) / 2.0, _oy + c * 13.8));
 		Rect well = new Rect(ox - 4.0, oy - 4.0, bw + 8.0, bh + 8.0);
-		dc.DrawRoundedRectangle(_well, _wellEdge, well, 10.0, 10.0);
+		CutDraw.Panel(dc, _well, _wellEdge, well, 0.0);
 		if (_engine.StackTop < Hidden + 5 && _state == State.Running)
 		{
 			dc.PushOpacity(0.5 + 0.5 * Math.Sin(_time * 6.0));
-			dc.DrawRoundedRectangle(_danger, null, new Rect(ox, oy, bw, c * 4.0), 6.0, 6.0);
+			CutDraw.Panel(dc, _danger, null, new Rect(ox, oy, bw, c * 4.0), 0.0);
 			dc.Pop();
 		}
 		if (_gridGeo == null || _gridCell != c)
@@ -818,7 +819,7 @@ internal sealed class TetrisPage : GamePage
 		if (_levelT < 1.4)
 		{
 			dc.PushOpacity(1.0 - _levelT / 1.4);
-			dc.DrawRoundedRectangle(null, _glow, well, 10.0, 10.0);
+			CutDraw.Panel(dc, null, _glow, well, 0.0);
 			dc.Pop();
 		}
 		if (_labelT < 1.5 && (_labelLine?.Length > 0 || _subLine?.Length > 0))
@@ -852,13 +853,13 @@ internal sealed class TetrisPage : GamePage
 
 	private void Panel(DrawingContext dc, double x, double y, double w, double h, FormattedText label)
 	{
-		dc.DrawRoundedRectangle(_panel, _panelEdge, new Rect(x, y, w, h), 12.0, 12.0);
+		CutDraw.Panel(dc, _panel, _panelEdge, new Rect(x, y, w, h), 11.0);
 		dc.DrawText(label, new Point(x + (w - label.Width) / 2.0, y + 8.0));
 	}
 
 	private void Stats(DrawingContext dc, double x, double y, double w, double h)
 	{
-		dc.DrawRoundedRectangle(_panel, _panelEdge, new Rect(x, y, w, h), 12.0, 12.0);
+		CutDraw.Panel(dc, _panel, _panelEdge, new Rect(x, y, w, h), 11.0);
 		double row = h / 4.0;
 		double vs = Math.Max(13.0, Math.Min(_cell * 0.7, 22.0));
 		for (int i = 0; i < 4; i++)
@@ -941,7 +942,7 @@ internal sealed class TetrisPage : GamePage
 		double ph = t.Height + l.Height + hn.Height + 38.0 + (rec != null ? rec.Height + 6.0 : 0.0);
 		double px = _ox + (bw - pw) / 2.0;
 		double py = _oy + _cell * 7.0;
-		dc.DrawRoundedRectangle(_bubbleFill, _bubbleEdge, new Rect(px, py, pw, ph), 16.0, 16.0);
+		CutDraw.Panel(dc, _bubbleFill, _bubbleEdge, new Rect(px, py, pw, ph), 12.0);
 		double cx = _ox + bw / 2.0;
 		double y = py + 14.0;
 		dc.DrawText(t, new Point(cx - t.Width / 2.0, y));

@@ -163,12 +163,27 @@ public class BarWindow : Window, IComponentConnector
 			Root.Padding = new Thickness(0.0);
 			break;
 		case BarStyle.Floating:
-			Root.Background = BrushFactory.Solid(palette.Background, bar.Opacity);
-			Root.BorderBrush = BrushFactory.Solid(palette.Accent, 0.35);
-			Root.BorderThickness = new Thickness(1.0);
-			Root.CornerRadius = new CornerRadius(Math.Min(12.0, bar.Height / 2.0));
+		{
+			// Поверхность рисует отдельный слой под модулями: у самой Root остаётся прозрачный фон для правого клика.
+			UIElement modules = Root.Child;
+			Root.Child = null;
+			CutBorder face = new CutBorder
+			{
+				Cut = Math.Min(12.0, bar.Height * 0.36),
+				Background = BrushFactory.Solid(palette.Background, bar.Opacity),
+				BorderBrush = BrushFactory.Solid(palette.Accent, 0.35),
+				BorderThickness = new Thickness(1.0),
+				IsHitTestVisible = false
+			};
+			if (modules is FrameworkElement inner)
+			{
+				inner.Margin = new Thickness(6.0, 0.0, 14.0, 0.0);
+			}
+			Root.Child = new Grid { Children = { face, modules } };
+			Root.Background = System.Windows.Media.Brushes.Transparent;
 			Root.Margin = top ? new Thickness(_floatGap, _floatGap, _floatGap, 0.0) : new Thickness(_floatGap, 0.0, _floatGap, _floatGap);
-			Root.Padding = new Thickness(6.0, 0.0, 6.0, 0.0);
+			Root.Padding = new Thickness(0.0);
+		}
 			break;
 		default:
 			Root.Background = BrushFactory.Solid(palette.Background, bar.Opacity);
@@ -326,15 +341,16 @@ public class BarWindow : Window, IComponentConnector
 			{
 				stackPanel.Children.Add(item);
 			}
-			panel.Children.Add(new Border
+			panel.Children.Add(new CutBorder
 			{
+				Shape = CutShape.Slant,
+				Cut = Math.Max(4.0, (double)(_profile.Bar.Height - 6) * 0.4),
 				Child = stackPanel,
 				Background = BrushFactory.Solid(_profile.Palette.Background, _profile.Bar.Opacity),
 				BorderBrush = BrushFactory.Solid(_profile.Palette.Surface, 0.9),
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(Math.Max(4.0, (double)(_profile.Bar.Height - 6) / 2.0)),
-				Padding = new Thickness(6.0, 0.0, 6.0, 0.0),
-				Margin = new Thickness(3.0, 0.0, 3.0, 0.0)
+				Padding = new Thickness(9.0, 0.0, 9.0, 0.0),
+				Margin = new Thickness(2.0, 0.0, 2.0, 0.0)
 			});
 			return;
 		}
@@ -356,7 +372,7 @@ public class BarWindow : Window, IComponentConnector
 		System.Windows.Media.Color color3 = System.Windows.Media.Color.FromRgb((byte)((color.R + color2.R) / 2), (byte)((color.G + color2.G) / 2), (byte)((color.B + color2.B) / 2));
 		System.Windows.Media.Color[] array = new System.Windows.Media.Color[2] { color, color3 };
 		int h = _profile.Bar.Height;
-		double arrow = (double)h / 2.0;
+		double arrow = Math.Round((double)h * 0.5);
 		for (int i = 0; i < views.Count; i++)
 		{
 			System.Windows.Media.Color color4 = array[i % 2];
@@ -369,7 +385,7 @@ public class BarWindow : Window, IComponentConnector
 			};
 			if (side == Side.Right)
 			{
-				panel.Children.Add(Arrow(color4, pointRight: false));
+				panel.Children.Add(Arrow(color4, pointRight: false, (i > 0) ? array[(i - 1) % 2] : null));
 			}
 			if (side == Side.Center && i == 0)
 			{
@@ -378,23 +394,22 @@ public class BarWindow : Window, IComponentConnector
 			panel.Children.Add(element);
 			if (side == Side.Left)
 			{
-				panel.Children.Add(Arrow(color4, pointRight: true));
+				panel.Children.Add(Arrow(color4, pointRight: true, (i < views.Count - 1) ? array[(i + 1) % 2] : null));
 			}
 			if (side == Side.Center && i == views.Count - 1)
 			{
 				panel.Children.Add(Arrow(color4, pointRight: true));
 			}
 		}
-		Path Arrow(System.Windows.Media.Color fill, bool pointRight)
+		// Стык сегментов: полукруглый бок капсулы, за ним уже цвет соседа.
+		FrameworkElement Arrow(System.Windows.Media.Color fill, bool pointRight, System.Windows.Media.Color? behind = null)
 		{
-			Geometry data = (pointRight ? Geometry.Parse($"M0,0 L{arrow},{(double)h / 2.0} L0,{h} Z") : Geometry.Parse($"M{arrow},0 L0,{(double)h / 2.0} L{arrow},{h} Z"));
-			return new Path
+			return new Border
 			{
-				Data = data,
-				Fill = new SolidColorBrush(fill),
 				Width = arrow,
 				Height = h,
-				Stretch = Stretch.None
+				Background = behind.HasValue ? new SolidColorBrush(behind.Value) : null,
+				Child = new Border { Background = new SolidColorBrush(fill), CornerRadius = pointRight ? new CornerRadius(0.0, arrow, arrow, 0.0) : new CornerRadius(arrow, 0.0, 0.0, arrow) }
 			};
 		}
 	}
@@ -404,11 +419,12 @@ public class BarWindow : Window, IComponentConnector
 		System.Windows.Media.Color on = _hoverColor;
 		System.Windows.Media.Color off = System.Windows.Media.Color.FromArgb(0, on.R, on.G, on.B);
 		SolidColorBrush background = new SolidColorBrush(off);
-		Border border = new Border
+		CutBorder border = new CutBorder
 		{
+			Shape = CutShape.Slant,
+			Cut = 7.0,
 			Child = view,
 			Background = background,
-			CornerRadius = new CornerRadius(6.0),
 			VerticalAlignment = VerticalAlignment.Center,
 			Margin = new Thickness(1.0, 2.0, 1.0, 2.0)
 		};

@@ -87,7 +87,7 @@ internal sealed partial class MusicWindow
 		_coverSpin = new RotateTransform();
 		Grid g = new Grid { RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = _coverSpin };
 		g.Children.Add(_barImage);
-		g.Children.Add(CoverShapes.VinylOverlay(58.0));
+		g.Children.Add(CoverShapes.VinylOverlay(240.0));
 		return g;
 	}
 
@@ -96,7 +96,7 @@ internal sealed partial class MusicWindow
 	{
 		_playGlyph.HorizontalAlignment = HorizontalAlignment.Center;
 		_playGlyph.VerticalAlignment = VerticalAlignment.Center;
-		_playGlyph.FontSize = 17.0;
+		_playGlyph.FontSize = 22.0;
 		_playGlyph.Foreground = MusicTheme.Bg;
 		_playGlyph.Text = "▶";
 		if (!_cfg.FancyPlay)
@@ -104,16 +104,16 @@ internal sealed partial class MusicWindow
 			_play.Content = _playGlyph;
 			return;
 		}
-		_play.Width = 56.0;
-		_play.Height = 56.0;
+		_play.Width = 72.0;
+		_play.Height = 72.0;
 		_play.Background = Brushes.Transparent;
 		_playSpin = new RotateTransform();
 		Path cookie = new Path
 		{
-			Data = CoverShapes.Get(CoverShape.Cookie, 52.0),
+			Data = CoverShapes.Get(CoverShape.Cookie, 68.0),
 			Fill = MusicTheme.Fg,
-			Width = 52.0,
-			Height = 52.0,
+			Width = 68.0,
+			Height = 68.0,
 			RenderTransformOrigin = new Point(0.5, 0.5),
 			RenderTransform = _playSpin
 		};
@@ -149,45 +149,6 @@ internal sealed partial class MusicWindow
 		{
 			spin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(angle, angle + 25.0, new Duration(TimeSpan.FromMilliseconds(700.0))) { EasingFunction = EaseOut() });
 		}
-	}
-
-	private UIElement WrapBar(Grid grid)
-	{
-		if (!_cfg.FloatingBar)
-		{
-			return new Border
-			{
-				Background = MusicTheme.Alpha(MusicTheme.Bar, PanelAlpha),
-				BorderBrush = GlowLine(),
-				BorderThickness = new Thickness(0.0, 1.5, 0.0, 0.0),
-				Padding = new Thickness(16.0, 10.0, 16.0, 10.0),
-				Child = grid
-			};
-		}
-		return new Border
-		{
-			Margin = new Thickness(14.0, 2.0, 14.0, 12.0),
-			CornerRadius = new CornerRadius(26.0),
-			Background = MusicTheme.Alpha(MusicTheme.Bar, 0.93),
-			BorderBrush = GlowLine(),
-			BorderThickness = new Thickness(1.2),
-			Padding = new Thickness(16.0, 10.0, 16.0, 10.0),
-			Effect = new DropShadowEffect { BlurRadius = 26.0, ShadowDepth = 4.0, Opacity = 0.38, Color = Colors.Black },
-			Child = grid
-		};
-	}
-
-	// Рамка-«свечение»: прозрачно по краям, цвет трека в центре.
-	private Brush GlowLine()
-	{
-		LinearGradientBrush brush = new LinearGradientBrush { StartPoint = new Point(0.0, 0.5), EndPoint = new Point(1.0, 0.5) };
-		foreach ((double offset, double alpha) in new[] { (0.0, 0.05), (0.35, 0.55), (0.65, 0.55), (1.0, 0.05) })
-		{
-			GradientStop stop = new GradientStop { Offset = offset };
-			BindingOperations.SetBinding(stop, GradientStop.ColorProperty, new Binding("Color") { Source = _cfg.DynamicColor ? _live : MusicTheme.Accent, Converter = new AlphaColorConverter(alpha) });
-			brush.GradientStops.Add(stop);
-		}
-		return brush;
 	}
 
 	// Градиент карточки волны, привязанный к цвету трека.

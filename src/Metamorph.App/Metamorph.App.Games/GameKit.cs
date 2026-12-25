@@ -251,7 +251,7 @@ internal sealed class TextSlot
 {
 	public static readonly Typeface Ui = new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
-	public static readonly Typeface Heavy = new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
+	public static readonly Typeface Heavy = new Typeface(Surfaces.Display, FontStyles.Normal, FontWeights.Bold, FontStretches.SemiCondensed);
 
 	public static readonly Typeface Mono = new Typeface(new FontFamily("Cascadia Mono, Consolas"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
@@ -361,7 +361,7 @@ internal static class GameDraw
 		double x = Math.Clamp(tipX - w / 2.0, minX, Math.Max(minX, maxX - w));
 		double y = tipY - h - 10.0;
 		dc.PushOpacity(opacity);
-		dc.DrawRoundedRectangle(fill, edge, new Rect(x, y, w, h), 12.0, 12.0);
+		CutDraw.Panel(dc, fill, edge, new Rect(x, y, w, h), 9.0);
 		double tx = Math.Clamp(tipX, x + 16.0, x + w - 16.0);
 		dc.DrawGeometry(fill, null, Tail(tx, y + h - 1.0));
 		dc.DrawText(text, new Point(x + padX + (text.MaxTextWidth > 0.0 ? (text.Width - text.MaxTextWidth) / 2.0 : 0.0), y + padY));

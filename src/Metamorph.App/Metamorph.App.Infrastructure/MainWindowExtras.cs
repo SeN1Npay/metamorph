@@ -131,7 +131,7 @@ internal static class MainWindowExtras
 	// Навигация по смыслу: что видно на экране, чем пользуются каждый день, обслуживание системы.
 	private static void Arrange(TabControl tabs, TabItem home, TabItem? themes, MainWindow main, TabItem music, TabItem reminders, TabItem tasks)
 	{
-		Loc.AddEnglish(("Внешний вид", "Appearance"), ("Каждый день", "Every day"), ("Система", "System"));
+		Loc.AddEnglish(("Сцена", "Stage"), ("Внешний вид", "Appearance"), ("Каждый день", "Every day"), ("Система", "System"));
 		TabItem?[][] groups =
 		{
 			new[] { home },
@@ -139,12 +139,11 @@ internal static class MainWindowExtras
 			new[] { main.MascotTab, music, reminders, tasks },
 			new[] { main.CleanerTab, main.GuardTab, main.SettingsTab }
 		};
-		string?[] titles = { null, Loc.T("Внешний вид"), Loc.T("Каждый день"), Loc.T("Система") };
+		string?[] titles = { Loc.T("Сцена"), Loc.T("Внешний вид"), Loc.T("Каждый день"), Loc.T("Система") };
 		List<TabItem> rest = tabs.Items.OfType<TabItem>().ToList();
 		int at = 0;
 		for (int g = 0; g < groups.Length; g++)
 		{
-			bool first = true;
 			foreach (TabItem? item in groups[g])
 			{
 				if (item == null || !rest.Remove(item))
@@ -153,7 +152,7 @@ internal static class MainWindowExtras
 				}
 				tabs.Items.Remove(item);
 				tabs.Items.Insert(at++, item);
-				Nav.SetGroup(item, first ? titles[g] : null);
+				Nav.SetGroup(item, titles[g]);
 				// Содержимое наследует шрифт и цвет от TabItem, а они меняются вместе с выбором: возвращаем обычные.
 				if (item.Content is FrameworkElement page)
 				{
@@ -161,7 +160,6 @@ internal static class MainWindowExtras
 					System.Windows.Documents.TextElement.SetFontWeight(page, FontWeights.Normal);
 					System.Windows.Documents.TextElement.SetFontSize(page, 13.0);
 				}
-				first = false;
 			}
 		}
 	}

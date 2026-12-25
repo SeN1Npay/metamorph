@@ -170,11 +170,11 @@ internal static class VoiceNote
 					e.Handled = true;
 				}
 			};
-			Border card = new Border
+			Border card = new CutBorder
 			{
 				Margin = new Thickness(8.0),
 				Padding = new Thickness(18.0, 10.0, 18.0, 10.0),
-				CornerRadius = new CornerRadius(22.0),
+				Cut = 14.0,
 				Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.96),
 				BorderBrush = ReminderTheme.Accent,
 				BorderThickness = new Thickness(1.4),

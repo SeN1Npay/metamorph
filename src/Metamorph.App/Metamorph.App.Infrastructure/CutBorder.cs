@@ -6,28 +6,22 @@ using System.Windows.Media.Animation;
 
 namespace Metamorph.App.Infrastructure;
 
-/// <summary>Форма элемента. Все скосы в интерфейсе идут в одну сторону («/») и под одним углом.</summary>
+/// <summary>Форма элемента. Углы мягкие, контур без срезов.</summary>
 public enum CutShape
 {
-	/// <summary>Поверхность: прямоугольник со срезанным нижним правым углом.</summary>
+	/// <summary>Поверхность: мягкий прямоугольник.</summary>
 	Panel,
 
-	/// <summary>Клинок: ровный левый край, скошенный правый. Главное действие и выбранный раздел.</summary>
+	/// <summary>Главное действие и выбранный раздел: капсула.</summary>
 	Blade,
 
-	/// <summary>Образец: параллелограмм. Цвета палитры, переключатели, метки.</summary>
+	/// <summary>Цвета палитры, переключатели, метки: круг или капсула.</summary>
 	Slant
 }
 
-/// <summary>
-/// Border со срезом: подпись дизайн-системы. Раскладка, отступы и кисти — как у обычного Border,
-/// меняется только контур, поэтому его можно подставлять вместо Border без правки вызывающего кода.
-/// </summary>
+/// <summary>Border, который сам выбирает скругление по роли и высоте. Cut задаёт мягкость угла поверхности.</summary>
 public class CutBorder : Border
 {
-	/// <summary>Наклон среза: на сколько пикселей он уходит в сторону на пиксель высоты (около 20°).</summary>
-	public const double Slope = 0.36;
-
 	public static readonly DependencyProperty ShapeProperty = DependencyProperty.Register(nameof(Shape), typeof(CutShape), typeof(CutBorder),
 		new FrameworkPropertyMetadata(CutShape.Panel, FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -40,7 +34,7 @@ public class CutBorder : Border
 		set => SetValue(ShapeProperty, value);
 	}
 
-	/// <summary>Ширина среза в пикселях.</summary>
+	/// <summary>Мягкость угла в пикселях.</summary>
 	public double Cut
 	{
 		get => (double)GetValue(CutProperty);
@@ -66,36 +60,18 @@ public class CutBorder : Border
 			}
 		}
 		double o = line / 2.0;
-		double cut = Math.Min(Cut, w / 2.0);
-		StreamGeometry shape = new StreamGeometry();
-		using (StreamGeometryContext g = shape.Open())
-		{
-			switch (Shape)
-			{
-				case CutShape.Slant:
-					g.BeginFigure(new Point(cut + o, o), isFilled: true, isClosed: true);
-					g.LineTo(new Point(w - o, o), true, true);
-					g.LineTo(new Point(w - cut - o, h - o), true, true);
-					g.LineTo(new Point(o, h - o), true, true);
-					break;
-				case CutShape.Blade:
-					g.BeginFigure(new Point(o, o), isFilled: true, isClosed: true);
-					g.LineTo(new Point(w - o, o), true, true);
-					g.LineTo(new Point(w - cut - o, h - o), true, true);
-					g.LineTo(new Point(o, h - o), true, true);
-					break;
-				default:
-					double rise = Math.Min(cut / Slope, h - o);
-					g.BeginFigure(new Point(o, o), isFilled: true, isClosed: true);
-					g.LineTo(new Point(w - o, o), true, true);
-					g.LineTo(new Point(w - o, h - rise), true, true);
-					g.LineTo(new Point(w - cut - o, h - o), true, true);
-					g.LineTo(new Point(o, h - o), true, true);
-					break;
-			}
-		}
-		shape.Freeze();
-		dc.DrawGeometry(Background, pen, shape);
+		double r = Math.Min(Shape == CutShape.Panel ? Cut * 1.25 : 24.0, Math.Min(w, h) / 2.0);
+		dc.DrawRoundedRectangle(Background, pen, new Rect(o, o, Math.Max(0.0, w - line), Math.Max(0.0, h - line)), r, r);
+	}
+}
+
+/// <summary>Та же форма для кода, который рисует сам (игры): панель со срезанным нижним правым углом.</summary>
+internal static class CutDraw
+{
+	public static void Panel(DrawingContext dc, Brush? fill, Pen? edge, Rect r, double cut)
+	{
+		double soft = Math.Min(cut * 1.25, Math.Min(r.Width, r.Height) / 2.0);
+		dc.DrawRoundedRectangle(fill, edge, r, soft, soft);
 	}
 }
 
@@ -109,7 +85,7 @@ public static class Nav
 	public static void SetGroup(DependencyObject o, string? value) => o.SetValue(GroupProperty, value);
 }
 
-/// <summary>Главное движение интерфейса: новое содержимое открывается косым срезом, как смена образца.</summary>
+/// <summary>Главное движение интерфейса: новое содержимое открывается кругом, как капля краски.</summary>
 internal static class Reveal
 {
 	public static void Wipe(FrameworkElement? element, double ms = 320.0)
@@ -120,12 +96,10 @@ internal static class Reveal
 		}
 		double w = element.ActualWidth;
 		double h = element.ActualHeight;
-		double over = h * CutBorder.Slope;
-		RectangleGeometry clip = new RectangleGeometry(new Rect(-over, 0.0, 0.0, h)) { Transform = new SkewTransform(-Math.Atan(CutBorder.Slope) * 180.0 / Math.PI, 0.0) };
-		RectAnimation open = new RectAnimation(new Rect(0.0, 0.0, 0.0, h), new Rect(0.0, 0.0, w + over + 2.0, h), new Duration(TimeSpan.FromMilliseconds(ms)))
-		{
-			EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseOut }
-		};
+		// Новое содержимое расходится кругом, как капля краски.
+		double full = Math.Sqrt(w * w / 4.0 + h * h) + 4.0;
+		EllipseGeometry clip = new EllipseGeometry(new Point(w / 2.0, h), 0.0, 0.0);
+		DoubleAnimation open = new DoubleAnimation(h * 0.35, full, new Duration(TimeSpan.FromMilliseconds(ms))) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
 		element.Clip = clip;
 		open.Completed += delegate
 		{
@@ -134,6 +108,7 @@ internal static class Reveal
 				element.Clip = null;
 			}
 		};
-		clip.BeginAnimation(RectangleGeometry.RectProperty, open);
+		clip.BeginAnimation(EllipseGeometry.RadiusXProperty, open);
+		clip.BeginAnimation(EllipseGeometry.RadiusYProperty, open);
 	}
 }

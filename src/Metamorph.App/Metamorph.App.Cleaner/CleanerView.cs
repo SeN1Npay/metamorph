@@ -215,7 +215,7 @@ internal sealed class CleanerView : UserControl
 		right.Children.Add(_rescanButton);
 		Grid.SetColumn(right, 1);
 		grid.Children.Add(right);
-		return Ui.Card(grid);
+		return Ui.Tile(grid);
 	}
 
 	private void UpdateSummary()
@@ -349,7 +349,7 @@ internal sealed class CleanerView : UserControl
 				body.Children.Add(Details(items));
 			}
 		}
-		Border tile = Ui.Card(body);
+		Border tile = Ui.Tile(body);
 		tile.Width = 264.0;
 		tile.Margin = new Thickness(0.0, 0.0, 10.0, 10.0);
 		tile.VerticalAlignment = VerticalAlignment.Top;
@@ -551,7 +551,7 @@ internal sealed class CleanerView : UserControl
 		row.Children.Add(_largeButton);
 		box.Children.Add(row);
 		box.Children.Add(_largeList);
-		return Ui.Card(box);
+		return Ui.Tile(box);
 	}
 
 	private async Task FindLargeFilesAsync()
@@ -663,7 +663,7 @@ internal sealed class CleanerView : UserControl
 		box.Children.Add(_startupSearch);
 		box.Children.Add(_startupList);
 		box.Children.Add(Ui.Hint("Отключённая программа не удаляется: команда запуска сохраняется, и её можно включить обратно."));
-		return Ui.Card(box);
+		return Ui.Tile(box);
 	}
 
 	// Автозагрузка может легко разрасти до десятков записей — сканируем один раз в RescanStartup,
@@ -754,7 +754,7 @@ internal sealed class CleanerView : UserControl
 		StackPanel box = new StackPanel();
 		box.Children.Add(panel);
 		box.Children.Add(Ui.Hint("«Очистка диска» и «Память устройства» — встроенные средства Windows: они умеют удалять файлы обновлений с правами администратора."));
-		return Ui.Card(box);
+		return Ui.Tile(box);
 	}
 
 	private void Open(string target)

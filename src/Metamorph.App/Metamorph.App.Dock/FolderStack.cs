@@ -70,12 +70,12 @@ internal static class FolderStack
 				TextTrimming = TextTrimming.CharacterEllipsis,
 				MaxHeight = 30.0
 			});
-			Border button = new Border
+			CutBorder button = new CutBorder
 			{
+				Cut = 9.0,
 				Child = stackPanel,
 				Padding = new Thickness(4.0),
 				Margin = new Thickness(2.0),
-				CornerRadius = new CornerRadius(6.0),
 				Background = Brushes.Transparent,
 				Cursor = Cursors.Hand,
 				ToolTip = item
@@ -104,7 +104,10 @@ internal static class FolderStack
 		TextBlock textBlock = new TextBlock();
 		string fileName2 = Path.GetFileName(folder2.TrimEnd('\\'));
 		textBlock.Text = ((fileName2 != null && fileName2.Length > 0) ? fileName2 : folder2);
-		textBlock.Foreground = BrushFactory.Solid(palette.Accent);
+		textBlock.Foreground = BrushFactory.Solid(palette.Foreground);
+		textBlock.FontFamily = Surfaces.Display;
+		textBlock.FontStretch = FontStretches.SemiCondensed;
+		textBlock.FontSize = 20.0;
 		textBlock.FontWeight = FontWeights.SemiBold;
 		textBlock.Margin = new Thickness(6.0, 0.0, 6.0, 6.0);
 		children.Add(textBlock);
@@ -154,14 +157,14 @@ internal static class FolderStack
 		popup2.StaysOpen = false;
 		popup2.AllowsTransparency = true;
 		popup2.PopupAnimation = PopupAnimation.Fade;
-		popup2.Child = new Border
+		popup2.Child = new CutBorder
 		{
+			Cut = 18.0,
 			Child = stackPanel2,
 			Background = BrushFactory.Solid(palette.Surface, 0.98),
 			BorderBrush = BrushFactory.Solid(palette.Muted, 0.8),
 			BorderThickness = new Thickness(1.0),
-			CornerRadius = new CornerRadius(12.0),
-			Padding = new Thickness(10.0),
+			Padding = new Thickness(12.0, 12.0, 12.0, 16.0),
 			Margin = new Thickness(12.0)
 		};
 		popup = popup2;

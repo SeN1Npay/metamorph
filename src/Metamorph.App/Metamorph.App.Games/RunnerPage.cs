@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using Metamorph.App.Mascot;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Games;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Mascot;
@@ -798,7 +799,7 @@ internal sealed class RunnerPage : GamePage
 		double ph = t.Height + l.Height + hn.Height + 44.0 + (rec != null ? rec.Height + 6.0 : 0.0);
 		double px = (w - pw) / 2.0;
 		double py = Math.Max(20.0, h * 0.3 - ph / 2.0);
-		dc.DrawRoundedRectangle(_panel, _panelEdge, new Rect(px, py, pw, ph), 18.0, 18.0);
+		CutDraw.Panel(dc, _panel, _panelEdge, new Rect(px, py, pw, ph), 20.0);
 		double y = py + 16.0;
 		dc.DrawText(t, new Point((w - t.Width) / 2.0, y));
 		y += t.Height + 4.0;

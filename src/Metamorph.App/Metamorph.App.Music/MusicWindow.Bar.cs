@@ -16,7 +16,7 @@ using System.Globalization;
 
 namespace Metamorph.App.Music;
 
-// Нижняя панель: трек, управление, плавный прогресс и «пилюля» инструментов:
+// Колонка-сцена: трек, управление, плавный прогресс и «пилюля» инструментов:
 // скорость (Slowed / Nightcore…), таймер сна, громкость, добавить в плейлист, текст, очередь, мини-плеер.
 internal sealed partial class MusicWindow
 {
@@ -118,24 +118,30 @@ internal sealed partial class MusicWindow
 
 	// ---------- построение панели ----------
 
-	private UIElement BuildPlayerBar()
+	private const double StageWidth = 372.0;
+
+	// Левая колонка: обложка висит луной над холмами в цвете трека, Мета танцует перед ней, под землёй управление.
+	private UIElement BuildStage()
 	{
-		Grid grid = new Grid();
+		Grid grid = new Grid { Width = StageWidth, ClipToBounds = true };
 		_barGrid = grid;
-		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340.0) });
-		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
-		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440.0) });
-		DockPanel left = new DockPanel { VerticalAlignment = VerticalAlignment.Center, LastChildFill = true };
-		double radius = Math.Min(29.0, MusicTheme.CoverRadius);
+		grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) });
+		grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+		MusicStage land = new MusicStage(_cfg.DynamicColor ? _live : MusicTheme.Accent, _cfg.DynamicColor ? _live2 : MusicTheme.Accent);
+		Grid.SetRowSpan(land, 2);
+		grid.Children.Add(land);
+		Grid scene = new Grid();
+		scene.SizeChanged += delegate
+		{
+			land.Ground = scene.ActualHeight;
+		};
 		_barImage.Stretch = Stretch.UniformToFill;
 		Border cover = new Border
 		{
-			Width = 58.0,
-			Height = 58.0,
-			CornerRadius = new CornerRadius(radius),
+			Width = 240.0,
+			Height = 240.0,
 			Background = MusicTheme.Surface,
-			Clip = CoverShapes.Get(CoverShapes.ForNowPlaying(), 58.0),
-			Margin = new Thickness(0.0, 0.0, 12.0, 0.0),
+			Clip = CoverShapes.Get(CoverShapes.ForNowPlaying(), 240.0),
 			Child = BarCoverContent(),
 			Cursor = Cursors.Hand,
 			ToolTip = Loc.T("Открыть текст песни")
@@ -144,10 +150,19 @@ internal sealed partial class MusicWindow
 		{
 			ToggleDrawer("lyrics");
 		};
-		DockPanel.SetDock(cover, System.Windows.Controls.Dock.Left);
-		left.Children.Add(cover);
+		Grid moon = new Grid { Width = 300.0, Height = 300.0 };
+		moon.Children.Add(new System.Windows.Shapes.Ellipse { Fill = _cfg.DynamicColor ? _live2 : MusicTheme.Accent, Opacity = 0.28 });
+		moon.Children.Add(cover);
+		scene.Children.Add(new Viewbox { Child = moon, StretchDirection = StretchDirection.DownOnly, Margin = new Thickness(24.0, 22.0, 24.0, 34.0) });
+		scene.Children.Add(new StageMeta(() => _player.IsPlaying));
+		grid.Children.Add(scene);
+		StackPanel below = new StackPanel { Margin = new Thickness(24.0, 14.0, 24.0, 18.0) };
+		Grid.SetRow(below, 1);
+		grid.Children.Add(below);
+		DockPanel left = new DockPanel { LastChildFill = true };
+		below.Children.Add(left);
 		_like = Btn("♡", () => Run(ToggleLikeCurrentAsync), transparent: true, tip: Loc.T("Нравится (Ctrl+L)"));
-		_like.FontSize = 18.0;
+		_like.FontSize = 20.0;
 		_like.Click += delegate
 		{
 			Motion.Pop(_like, 1.45);
@@ -170,10 +185,13 @@ internal sealed partial class MusicWindow
 			left.Children.Add(viz);
 		}
 		StackPanel text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-		_barTitle.FontSize = 14.0;
-		_barTitle.FontWeight = FontWeights.SemiBold;
+		_barTitle.FontSize = 23.0;
+		_barTitle.FontFamily = Surfaces.Display;
+		_barTitle.TextWrapping = TextWrapping.Wrap;
+		_barTitle.MaxHeight = 62.0;
 		_barTitle.TextTrimming = TextTrimming.CharacterEllipsis;
-		_barArtist.FontSize = 12.0;
+		_barArtist.FontSize = 13.5;
+		_barArtist.Margin = new Thickness(0.0, 3.0, 0.0, 0.0);
 		_barArtist.Foreground = MusicTheme.Muted;
 		_barArtist.TextTrimming = TextTrimming.CharacterEllipsis;
 		_toast.FontSize = 11.0;
@@ -184,12 +202,6 @@ internal sealed partial class MusicWindow
 		text.Children.Add(_barArtist);
 		text.Children.Add(_toast);
 		left.Children.Add(text);
-		Add(grid, left, 0);
-		StackPanel center = new StackPanel
-		{
-			VerticalAlignment = VerticalAlignment.Center,
-			Margin = new Thickness(16.0, 0.0, 16.0, 0.0)
-		};
 		StackPanel buttons = new StackPanel
 		{
 			Orientation = Orientation.Horizontal,
@@ -205,17 +217,17 @@ internal sealed partial class MusicWindow
 		_trackWave = Btn("🌊", StartTrackWaveFromBar, transparent: true, tip: Loc.T("Волна по текущему треку — похожая музыка без конца"));
 		foreach (Button b in new[] { _repeat, prev, next, _shuffle, _dislike, _trackWave })
 		{
-			b.FontSize = 16.0;
-			b.Padding = new Thickness(10.0, 4.0, 10.0, 4.0);
+			b.FontSize = 17.0;
+			b.Padding = new Thickness(9.0, 9.0, 9.0, 9.0);
 			b.VerticalAlignment = VerticalAlignment.Center;
 		}
-		_play.Width = 46.0;
-		_play.Height = 46.0;
+		_play.Width = 60.0;
+		_play.Height = 60.0;
 		_play.Padding = new Thickness(0.0);
 		_play.FontSize = 17.0;
 		_play.Background = MusicTheme.Fg;
 		_play.Foreground = MusicTheme.Bg;
-		_play.Margin = new Thickness(10.0, 0.0, 10.0, 0.0);
+		_play.Margin = new Thickness(6.0, 0.0, 6.0, 0.0);
 		_play.RenderTransformOrigin = new Point(0.5, 0.5);
 		_play.RenderTransform = new ScaleTransform(1.0, 1.0);
 		SetupPlayButton();
@@ -223,14 +235,12 @@ internal sealed partial class MusicWindow
 		{
 			Pulse();
 		};
-		buttons.Children.Add(_repeat);
-		buttons.Children.Add(prev);
-		buttons.Children.Add(_play);
-		buttons.Children.Add(next);
-		buttons.Children.Add(_shuffle);
-		buttons.Children.Add(_dislike);
-		buttons.Children.Add(_trackWave);
-		Grid progress = new Grid { Margin = new Thickness(0.0, 6.0, 0.0, 0.0) };
+		buttons.Margin = new Thickness(0.0, 8.0, 0.0, 10.0);
+		foreach (Button b in new[] { _trackWave, _repeat, prev, _play, next, _shuffle, _dislike })
+		{
+			buttons.Children.Add(b);
+		}
+		Grid progress = new Grid { Margin = new Thickness(0.0, 12.0, 0.0, 0.0) };
 		progress.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		progress.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		progress.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -238,15 +248,15 @@ internal sealed partial class MusicWindow
 		{
 			t.Foreground = MusicTheme.Muted;
 			t.FontSize = 11.0;
-			t.Width = 44.0;
+			t.Width = 38.0;
 			t.VerticalAlignment = VerticalAlignment.Center;
 		}
-		_pos.TextAlignment = TextAlignment.Right;
+		_dur.TextAlignment = TextAlignment.Right;
 		Typography.SetNumeralAlignment(_pos, FontNumeralAlignment.Tabular);
 		Typography.SetNumeralAlignment(_dur, FontNumeralAlignment.Tabular);
 		_progress.Maximum = 1.0;
 		_progress.VerticalAlignment = VerticalAlignment.Center;
-		_progress.Margin = new Thickness(10.0, 0.0, 10.0, 0.0);
+		_progress.Margin = new Thickness(4.0, 0.0, 4.0, 0.0);
 		_progress.Wavy = _cfg.WavyProgress;
 		_progress.TrackBrush = MusicTheme.Alpha(MusicTheme.Muted, 0.45);
 		_progress.ThumbBrush = MusicTheme.Fg;
@@ -269,13 +279,12 @@ internal sealed partial class MusicWindow
 		Add(progress, _pos, 0);
 		Add(progress, _progress, 1);
 		Add(progress, _dur, 2);
-		center.Children.Add(buttons);
-		center.Children.Add(progress);
-		Add(grid, center, 1);
+		below.Children.Add(progress);
+		below.Children.Add(buttons);
 		_speedButton = PillButton("1×", () => TogglePopup(ref _speedPopup, _speedButton, BuildSpeedPanel, 300.0), Loc.T("Скорость воспроизведения ([ и ])"));
 		_speedButton.FontSize = 12.0;
 		_speedButton.FontWeight = FontWeights.SemiBold;
-		_speedButton.MinWidth = 58.0;
+		_speedButton.MinWidth = 40.0;
 		_sleepButton = PillButton("⏲", () => TogglePopup(ref _sleepPopup, _sleepButton, BuildSleepPanel, 280.0), Loc.T("Таймер сна"));
 		_volumeButton = PillButton("🔊", () => TogglePopup(ref _volumePopup, _volumeButton, BuildVolumePanel, 260.0), Loc.T("Громкость (Ctrl+↑/↓, колёсико)"));
 		_volumeButton.MouseWheel += (_, e) =>
@@ -294,26 +303,18 @@ internal sealed partial class MusicWindow
 		{
 			tools.Children.Add(b);
 		}
-		Border pill = new Border
-		{
-			CornerRadius = new CornerRadius(20.0),
-			Background = MusicTheme.Alpha(MusicTheme.Surface, 0.7),
-			Padding = new Thickness(4.0, 2.0, 4.0, 2.0),
-			HorizontalAlignment = HorizontalAlignment.Right,
-			VerticalAlignment = VerticalAlignment.Center,
-			Child = tools
-		};
-		Add(grid, pill, 2);
+		tools.HorizontalAlignment = HorizontalAlignment.Center;
+		below.Children.Add(tools);
 		UpdateVolumeUi();
-		return WrapBar(grid);
+		return grid;
 	}
 
 	private static Button PillButton(string text, Action click, string tip)
 	{
 		Button b = Btn(text, click, transparent: true, tip: tip);
 		b.FontSize = 15.0;
-		b.Padding = new Thickness(10.0, 6.0, 10.0, 6.0);
-		b.Margin = new Thickness(1.0);
+		b.Padding = new Thickness(9.0, 7.0, 9.0, 7.0);
+		b.Margin = new Thickness(1.0, 0.0, 1.0, 0.0);
 		return b;
 	}
 
@@ -633,7 +634,7 @@ internal sealed partial class MusicWindow
 	private void UpdateVolumeUi()
 	{
 		double v = _player.Volume;
-		_volumeButton.Content = v <= 0.001 ? "🔇" : (v < 0.4 ? "🔉" : "🔊");
+		_volumeButton.Content = Metamorph.App.Music.Components.MusicButton.Glyph(v <= 0.001 ? "🔇" : (v < 0.4 ? "🔉" : "🔊"));
 		if (_volumeText != null)
 		{
 			_volumeText.Text = Math.Round(v * 100.0) + "%";
@@ -646,7 +647,7 @@ internal sealed partial class MusicWindow
 	{
 		MusicTrack? t = _player.Current;
 		UpdateLiveColor(t);
-		AnimateTrackInfo(t, t?.FullTitle ?? Loc.T("Ничего не играет"), t == null ? Loc.T("Выберите трек или запустите «Мою волну»") : t.ArtistText, CoverCache.Get(t?.Cover(200), 116));
+		AnimateTrackInfo(t, t?.FullTitle ?? Loc.T("Ничего не играет"), t == null ? Loc.T("Выберите трек или запустите «Мою волну»") : t.ArtistText, CoverCache.Get(t?.Cover(400), 480));
 		UpdateBackdropCover(t);
 		Title = t == null ? Loc.T("Metamorph — Музыка") : t.ArtistText + " — " + t.FullTitle + " · Metamorph";
 		_dislike.Visibility = _player.IsWave ? Visibility.Visible : Visibility.Collapsed;
@@ -681,7 +682,7 @@ internal sealed partial class MusicWindow
 		_shuffle.Foreground = _player.Shuffle ? MusicTheme.Accent : MusicTheme.Muted;
 		_shuffle.IsEnabled = !_player.IsWave;
 		_shuffle.ToolTip = _player.IsWave ? Loc.T("В «Моей волне» перемешивание недоступно") : Loc.T("Перемешивание");
-		_repeat.Content = _player.Queue.Repeat == RepeatMode.One ? "🔂" : "🔁";
+		_repeat.Content = Metamorph.App.Music.Components.MusicButton.Glyph(_player.Queue.Repeat == RepeatMode.One ? "🔂" : "🔁");
 		_repeat.Foreground = _player.Queue.Repeat == RepeatMode.Off ? MusicTheme.Muted : MusicTheme.Accent;
 		_dislike.Visibility = _player.IsWave ? Visibility.Visible : Visibility.Collapsed;
 		UpdateTrackWaveButton();
@@ -717,19 +718,19 @@ internal sealed partial class MusicWindow
 				left = TimeSpan.Zero;
 			}
 			string clock = left.TotalHours >= 1.0 ? left.ToString("h\\:mm\\:ss") : left.ToString("m\\:ss");
-			_sleepButton.Content = "⏲ " + clock;
+			_sleepButton.Content = Metamorph.App.Music.Components.MusicButton.Glyph("⏲ " + clock);
 			_sleepButton.Foreground = MusicTheme.Accent;
 			state = Loc.F("Пауза через {0}", clock);
 		}
 		else if (_player.SleepAfterTrack)
 		{
-			_sleepButton.Content = "⏲ ⏹";
+			_sleepButton.Content = Metamorph.App.Music.Components.MusicButton.Glyph("⏲ ⏹");
 			_sleepButton.Foreground = MusicTheme.Accent;
 			state = Loc.T("Пауза после текущего трека");
 		}
 		else
 		{
-			_sleepButton.Content = "⏲";
+			_sleepButton.Content = Metamorph.App.Music.Components.MusicButton.Glyph("⏲");
 			_sleepButton.Foreground = MusicTheme.Fg;
 			state = Loc.T("Таймер выключен");
 		}
@@ -775,7 +776,7 @@ internal sealed partial class MusicWindow
 	{
 		MusicTrack? t = _player.Current;
 		bool liked = _player.IsLiked(t);
-		_like.Content = liked ? "♥" : "♡";
+		_like.Content = Metamorph.App.Music.Components.MusicButton.Glyph(liked ? "♥" : "♡");
 		_like.Foreground = liked ? MusicTheme.Accent : MusicTheme.Fg;
 		_like.IsEnabled = t != null;
 	}

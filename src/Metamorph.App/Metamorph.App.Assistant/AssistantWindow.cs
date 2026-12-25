@@ -1,3 +1,4 @@
+using Metamorph.Core.Models;
 using System;
 using System.ComponentModel;
 using System.Threading.Tasks;
@@ -6,7 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
+using System.Windows.Media.Animation;
 using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Mascot;
@@ -21,7 +22,7 @@ internal sealed class AssistantWindow : Window
 
 	private readonly StackPanel _messages = new StackPanel
 	{
-		Margin = new Thickness(0.0, 0.0, 4.0, 0.0)
+		Margin = new Thickness(0.0, 0.0, 10.0, 0.0)
 	};
 
 	private readonly ScrollViewer _scroll;
@@ -29,7 +30,7 @@ internal sealed class AssistantWindow : Window
 	private readonly TextBox _input = new TextBox
 	{
 		FontSize = 14.0,
-		Padding = new Thickness(8.0, 6.0, 8.0, 6.0),
+		Padding = new Thickness(6.0, 5.0, 6.0, 5.0),
 		VerticalContentAlignment = VerticalAlignment.Center
 	};
 
@@ -39,12 +40,16 @@ internal sealed class AssistantWindow : Window
 
 	private readonly WrapPanel _chips = new WrapPanel
 	{
-		Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
+		Margin = new Thickness(0.0, 0.0, 0.0, 4.0)
 	};
+
+	private readonly Grid _root;
 
 	private readonly TextBlock _title = new TextBlock
 	{
-		FontSize = 15.0,
+		FontFamily = Surfaces.Display,
+		FontStretch = FontStretches.SemiCondensed,
+		FontSize = 24.0,
 		FontWeight = FontWeights.SemiBold,
 		VerticalAlignment = VerticalAlignment.Center
 	};
@@ -52,6 +57,24 @@ internal sealed class AssistantWindow : Window
 	private bool _busy;
 
 	private bool _closingForReal;
+
+	private readonly Metamorph.App.Views.StageBackdrop _stage = new Metamorph.App.Views.StageBackdrop();
+
+	private readonly Metamorph.App.Mascot.MascotCanvas _meta = new Metamorph.App.Mascot.MascotCanvas { IsHitTestVisible = false };
+
+	private void ShowStage()
+	{
+		ThemeProfile? active = _app.Session.Active;
+		_stage.Show(active);
+		MascotAnimator pose = new MascotAnimator();
+		pose.Play(MascotClip.Wave, restart: true);
+		MascotPose p = pose.Update(0.05);
+		for (int i = 0; i < 8; i++)
+		{
+			p = pose.Update(0.05);
+		}
+		_meta.SetItems(MascotRig.Render(p, MascotColors.From(_app.Services.Settings.Current.Mascot, active?.Palette), Affine.Scale(0.95, 0.95).Then(Affine.Translate(236.0, 206.0))));
+	}
 
 	public AssistantWindow(App app)
 	{
@@ -63,103 +86,80 @@ internal sealed class AssistantWindow : Window
 		base.ResizeMode = ResizeMode.NoResize;
 		base.ShowInTaskbar = false;
 		base.Topmost = true;
-		base.Width = 380.0;
-		base.Height = 460.0;
-		Border border = new Border
-		{
-			Background = Res("PanelBrush"),
-			BorderBrush = Res("BorderBrush"),
-			BorderThickness = new Thickness(1.0),
-			CornerRadius = new CornerRadius(16.0),
-			Padding = new Thickness(14.0),
-			Effect = new DropShadowEffect
-			{
-				BlurRadius = 18.0,
-				ShadowDepth = 3.0,
-				Opacity = 0.4
-			},
-			Margin = new Thickness(10.0)
-		};
-		DockPanel dockPanel = (DockPanel)(border.Child = new DockPanel());
-		DockPanel dockPanel2 = new DockPanel
-		{
-			Margin = new Thickness(0.0, 0.0, 0.0, 8.0)
-		};
-		Button button = new Button
-		{
-			Content = "✕",
-			Padding = new Thickness(8.0, 2.0, 8.0, 2.0),
-			Margin = new Thickness(0.0),
-			ToolTip = Loc.T("Закрыть (Esc)")
-		};
-		button.Click += delegate
-		{
-			Hide();
-		};
-		Button button2 = new Button
-		{
-			Content = "⚙",
-			Padding = new Thickness(8.0, 2.0, 8.0, 2.0),
-			Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
-			ToolTip = Loc.T("Настройки помощника")
-		};
-		button2.Click += delegate
+		base.Width = 432.0;
+		base.Height = 560.0;
+		base.FontSize = 13.0;
+		DockPanel dockPanel = new DockPanel();
+		_root = Surfaces.Raised(dockPanel, 20.0, new Thickness(20.0, 14.0, 20.0, 20.0));
+		_root.Margin = new Thickness(26.0);
+		DockPanel head = new DockPanel { Background = Brushes.Transparent, Margin = new Thickness(0.0, 0.0, -10.0, 12.0) };
+		Button close = Surfaces.IconButton("\ue8bb", Loc.T("Закрыть (Esc)"), Hide);
+		Button setup = Surfaces.IconButton("\ue713", Loc.T("Настройки помощника"), delegate
 		{
 			Hide();
 			_app.ShowMascotTab();
-		};
-		DockPanel.SetDock(button, System.Windows.Controls.Dock.Right);
-		DockPanel.SetDock(button2, System.Windows.Controls.Dock.Right);
-		dockPanel2.Children.Add(button);
-		dockPanel2.Children.Add(button2);
-		dockPanel2.Children.Add(_title);
-		dockPanel2.MouseLeftButtonDown += delegate(object _, MouseButtonEventArgs e)
+		});
+		DockPanel.SetDock(close, System.Windows.Controls.Dock.Right);
+		DockPanel.SetDock(setup, System.Windows.Controls.Dock.Right);
+		head.Children.Add(close);
+		head.Children.Add(setup);
+		_title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+		_title.FontFamily = Surfaces.Display;
+		_title.FontSize = 26.0;
+		_title.VerticalAlignment = VerticalAlignment.Center;
+		head.Children.Add(_title);
+		head.MouseLeftButtonDown += delegate(object _, MouseButtonEventArgs e)
 		{
 			if (e.ButtonState == MouseButtonState.Pressed)
 			{
 				DragMove();
 			}
 		};
-		DockPanel.SetDock(dockPanel2, System.Windows.Controls.Dock.Top);
-		dockPanel.Children.Add(dockPanel2);
-		DockPanel dockPanel3 = new DockPanel
+		// Шапка чата: кусочек сцены в цветах темы, Мета выглядывает из-за её края.
+		Grid stage = new Grid { Height = 128.0, Margin = new Thickness(-19.0, -13.0, -19.0, 12.0) };
+		stage.SizeChanged += delegate
 		{
-			Margin = new Thickness(0.0, 8.0, 0.0, 0.0)
+			stage.Clip = new RectangleGeometry(new Rect(0.0, 0.0, stage.ActualWidth, stage.ActualHeight + 40.0), 24.0, 24.0);
 		};
+		_stage.Sun = 0.62;
+		stage.Children.Add(_stage);
+		stage.Children.Add(new Border { Child = _meta, ClipToBounds = true });
+		head.VerticalAlignment = VerticalAlignment.Top;
+		head.Margin = new Thickness(20.0, 12.0, 8.0, 0.0);
+		stage.Children.Add(head);
+		DockPanel.SetDock(stage, System.Windows.Controls.Dock.Top);
+		dockPanel.Children.Add(stage);
+		DockPanel entry = new DockPanel();
 		_send = new Button
 		{
-			Content = "➤",
-			Padding = new Thickness(12.0, 4.0, 12.0, 4.0),
-			Margin = new Thickness(6.0, 0.0, 0.0, 0.0),
+			Content = Surfaces.ButtonGlyph("\ue724", 16.0),
+			Padding = new Thickness(16.0, 6.0, 16.0, 6.0),
+			Margin = new Thickness(8.0, 0.0, 0.0, 0.0),
 			ToolTip = Loc.T("Отправить (Enter)")
 		};
 		_send.Style = (Style)Application.Current.FindResource("PrimaryButton");
+		System.Windows.Automation.AutomationProperties.SetName(_send, Loc.T("Отправить (Enter)"));
 		_send.Click += delegate
 		{
 			Send(_input.Text);
 		};
-		_mic = new Button
-		{
-			Content = "\ud83c\udfa4",
-			Padding = new Thickness(10.0, 4.0, 10.0, 4.0),
-			Margin = new Thickness(6.0, 0.0, 0.0, 0.0),
-			ToolTip = Loc.T("Сказать голосом (экспериментально)")
-		};
-		_mic.Click += async delegate
+		_mic = Surfaces.IconButton("\ue720", Loc.T("Сказать голосом (экспериментально)"), async delegate
 		{
 			await ListenAsync();
-		};
+		});
+		_mic.Margin = new Thickness(4.0, 0.0, 0.0, 0.0);
 		DockPanel.SetDock(_send, System.Windows.Controls.Dock.Right);
 		DockPanel.SetDock(_mic, System.Windows.Controls.Dock.Right);
-		dockPanel3.Children.Add(_send);
-		dockPanel3.Children.Add(_mic);
-		dockPanel3.Children.Add(_input);
+		entry.Children.Add(_send);
+		entry.Children.Add(_mic);
+		entry.Children.Add(_input);
 		StackPanel element = new StackPanel
 		{
-			Children = 
+			Margin = new Thickness(0.0, 12.0, 0.0, 0.0),
+			Children =
 			{
-				(UIElement)dockPanel3,
-				(UIElement)_chips
+				_chips,
+				entry
 			}
 		};
 		DockPanel.SetDock(element, System.Windows.Controls.Dock.Bottom);
@@ -170,7 +170,7 @@ internal sealed class AssistantWindow : Window
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto
 		};
 		dockPanel.Children.Add(_scroll);
-		base.Content = border;
+		base.Content = _root;
 		string[] array = new string[5] { "Удиви меня", "Что играет?", "Таймер на 5 минут", "Пошути", "Что ты умеешь?" };
 		foreach (string ru in array)
 		{
@@ -178,7 +178,7 @@ internal sealed class AssistantWindow : Window
 			Button button3 = new Button
 			{
 				Content = text,
-				Padding = new Thickness(8.0, 2.0, 8.0, 2.0),
+				Padding = new Thickness(10.0, 4.0, 13.0, 5.0),
 				Margin = new Thickness(0.0, 0.0, 6.0, 6.0),
 				FontSize = 12.0
 			};
@@ -232,17 +232,19 @@ internal sealed class AssistantWindow : Window
 			return;
 		}
 		AppSettings current = _app.Services.Settings.Current;
-		_title.Text = Loc.F("{0} — помощник", current.Mascot.Name);
+		_title.Text = current.Mascot.Name;
 		_mic.Visibility = ((!current.Assistant.VoiceInput) ? Visibility.Collapsed : Visibility.Visible);
 		if (_messages.Children.Count == 0)
 		{
 			Add(Loc.F("Привет! Я {0}. Напиши команду или просто поболтаем.", current.Mascot.Name) + (current.Assistant.Llm.Enabled ? "" : (" " + Loc.T("(Для свободного разговора подключите языковую модель в настройках.)"))), mine: false);
 		}
+		ShowStage();
 		Place();
 		Show();
 		Activate();
 		_input.Focus();
 		Keyboard.Focus(_input);
+		Surfaces.Open(_root);
 	}
 
 	private void Place()
@@ -280,7 +282,9 @@ internal sealed class AssistantWindow : Window
 		_input.Text = "";
 		_chips.Visibility = Visibility.Collapsed;
 		Add(text, mine: true);
-		TextBlock typing = Add("…", mine: false);
+		TextBlock typing = Add("", mine: false);
+		Border reply = (Border)typing.Parent;
+		reply.Child = Typing();
 		try
 		{
 			typing.Text = (await _app.AskAssistantAsync(text)).Text;
@@ -293,6 +297,9 @@ internal sealed class AssistantWindow : Window
 		finally
 		{
 			_busy = false;
+			reply.Child = typing;
+			reply.UpdateLayout();
+			Reveal.Wipe(reply, 260.0);
 			_scroll.ScrollToEnd();
 			_input.Focus();
 		}
@@ -305,7 +312,7 @@ internal sealed class AssistantWindow : Window
 			return;
 		}
 		_mic.IsEnabled = false;
-		_mic.Content = "\ud83d\udc42";
+		_mic.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
 		_app.MascotBrain?.Say(Loc.T("Слушаю…"), 6.0);
 		try
 		{
@@ -322,7 +329,7 @@ internal sealed class AssistantWindow : Window
 		finally
 		{
 			_mic.IsEnabled = true;
-			_mic.Content = "\ud83c\udfa4";
+			_mic.ClearValue(Control.ForegroundProperty);
 		}
 	}
 
@@ -333,17 +340,18 @@ internal sealed class AssistantWindow : Window
 			Text = text,
 			TextWrapping = TextWrapping.Wrap,
 			FontSize = 13.5,
-			Foreground = (mine ? Res("AccentTextBrush") : Res("TextBrush"))
+			LineHeight = 19.0
 		};
-		Border element = new Border
+		textBlock.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+		CutBorder element = new CutBorder
 		{
 			Child = textBlock,
-			Background = (mine ? Res("AccentBrush") : Res("CardBrush")),
-			CornerRadius = (mine ? new CornerRadius(14.0, 14.0, 4.0, 14.0) : new CornerRadius(14.0, 14.0, 14.0, 4.0)),
-			Padding = new Thickness(11.0, 7.0, 11.0, 8.0),
-			Margin = (mine ? new Thickness(48.0, 3.0, 0.0, 3.0) : new Thickness(0.0, 3.0, 48.0, 3.0)),
+			Cut = 9.0,
+			Padding = new Thickness(13.0, 8.0, 16.0, 9.0),
+			Margin = (mine ? new Thickness(48.0, 4.0, 0.0, 4.0) : new Thickness(0.0, 4.0, 48.0, 4.0)),
 			HorizontalAlignment = (mine ? HorizontalAlignment.Right : HorizontalAlignment.Left)
 		};
+		element.SetResourceReference(Border.BackgroundProperty, mine ? "AccentSoftBrush" : "CardBrush");
 		_messages.Children.Add(element);
 		while (_messages.Children.Count > 60)
 		{
@@ -353,8 +361,25 @@ internal sealed class AssistantWindow : Window
 		return textBlock;
 	}
 
-	private static Brush Res(string key)
+	// «Мета печатает»: три образца загораются по очереди.
+	private static StackPanel Typing()
 	{
-		return (Application.Current.TryFindResource(key) as Brush) ?? Brushes.Gray;
+		StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, Height = 19.0 };
+		for (int i = 0; i < 3; i++)
+		{
+			CutBorder part = new CutBorder { Shape = CutShape.Slant, Cut = 4.0, Width = 13.0, Height = 11.0, Margin = new Thickness(0.0, 0.0, 1.0, 0.0), VerticalAlignment = VerticalAlignment.Center };
+			part.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+			if (!Motion.Reduced)
+			{
+				part.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.25, 1.0, new Duration(TimeSpan.FromMilliseconds(420.0)))
+				{
+					AutoReverse = true,
+					RepeatBehavior = RepeatBehavior.Forever,
+					BeginTime = TimeSpan.FromMilliseconds(140.0 * i)
+				});
+			}
+			row.Children.Add(part);
+		}
+		return row;
 	}
 }

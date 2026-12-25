@@ -13,20 +13,17 @@ namespace Metamorph.App.Music.Components;
 /// </summary>
 internal static class MusicHeader
 {
-	/// <summary>Заголовок раздела: крупный текст и «волна» цвета трека под ним.</summary>
+	/// <summary>Заголовок раздела: шрифтом заголовков.</summary>
 	public static StackPanel Section(string title, Brush squiggle)
 	{
 		StackPanel box = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 		box.Children.Add(new TextBlock
 		{
 			Text = title,
-			FontSize = 21.0,
-			FontWeight = FontWeights.SemiBold,
+			FontSize = 19.0,
+			FontFamily = Metamorph.App.Infrastructure.Surfaces.Display,
 			TextTrimming = TextTrimming.CharacterEllipsis
 		});
-		Path line = CoverShapes.Squiggle(46.0, squiggle);
-		line.Margin = new Thickness(1.0, 2.0, 0.0, 0.0);
-		box.Children.Add(line);
 		return box;
 	}
 

@@ -130,6 +130,7 @@ internal sealed partial class MusicWindow : Window
 
 	// ---------- каркас ----------
 
+	// Слева сцена с тем, что играет. Справа лист: слова-разделы сверху, под ними содержимое.
 	private UIElement BuildRoot()
 	{
 		Grid root = new Grid();
@@ -138,20 +139,19 @@ internal sealed partial class MusicWindow : Window
 		AddBackdrop(root);
 		Grid main = new Grid();
 		main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
-		main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		Add(main, BuildRail(), 0);
-		if (!_cfg.CompactNav)
-		{
-			Add(main, BuildSidebar(), 1);
-		}
-		Add(main, BuildContent(), 2);
-		Add(main, BuildDrawer(), 3);
+		Add(main, BuildStage(), 0);
+		// Очередь и текст песни раскрываются прямо на сцене и не отнимают место у списков.
+		UIElement drawer = BuildDrawer();
+		((FrameworkElement)drawer).HorizontalAlignment = HorizontalAlignment.Left;
+		_barGrid.Children.Add(drawer);
+		DockPanel sheet = new DockPanel();
+		UIElement nav = BuildNav();
+		DockPanel.SetDock(nav, System.Windows.Controls.Dock.Top);
+		sheet.Children.Add(nav);
+		sheet.Children.Add(BuildContent());
+		Add(main, new Border { Background = MusicTheme.Alpha(MusicTheme.Side, PanelAlpha), CornerRadius = new CornerRadius(26.0, 0.0, 0.0, 26.0), Child = sheet }, 1);
 		root.Children.Add(main);
-		UIElement bar = BuildPlayerBar();
-		Grid.SetRow(bar, 1);
-		root.Children.Add(bar);
 		double scale = Math.Clamp(_cfg.UiScale, 0.8, 1.4);
 		if (Math.Abs(scale - 1.0) > 0.01)
 		{
@@ -160,168 +160,63 @@ internal sealed partial class MusicWindow : Window
 		return root;
 	}
 
-	private UIElement BuildRail()
-	{
-		DockPanel dock = new DockPanel { LastChildFill = false };
-		FrameworkElement logo = BuildLogo();
-		logo.Margin = new Thickness(0.0, 0.0, 0.0, 18.0);
-		logo.ToolTip = Loc.T("Metamorph Музыка");
-		DockPanel.SetDock(logo, System.Windows.Controls.Dock.Top);
-		dock.Children.Add(logo);
-		foreach ((Section section, string glyph, string tip) in new (Section, string, string)[]
-		{
-			(Section.Home, "🏠", Loc.T("Главная")),
-			(Section.Wave, "🌊", Loc.T("Моя волна")),
-			(Section.Search, "🔍", Loc.T("Поиск (Ctrl+F)")),
-			(Section.Tracks, "📚", Loc.T("Библиотека")),
-			(Section.Local, "💽", Loc.T("Музыка на компьютере")),
-			(Section.History, "🕘", Loc.T("История"))
-		})
-		{
-			Button b = RailButton(glyph, tip, section);
-			DockPanel.SetDock(b, System.Windows.Controls.Dock.Top);
-			dock.Children.Add(b);
-		}
-		Button settings = RailButton("⚙", Loc.T("Настройки"), Section.Settings);
-		Button stats = RailButton("📊", Loc.T("Статистика"), Section.Stats);
-		DockPanel.SetDock(settings, System.Windows.Controls.Dock.Bottom);
-		DockPanel.SetDock(stats, System.Windows.Controls.Dock.Bottom);
-		dock.Children.Add(settings);
-		dock.Children.Add(stats);
-		return new Border
-		{
-			Width = 68.0,
-			Background = MusicTheme.Alpha(MusicTheme.Rail, PanelAlpha),
-			Padding = new Thickness(12.0, 16.0, 12.0, 12.0),
-			Child = dock
-		};
-	}
+	private readonly WrapPanel _libraryRow = new WrapPanel { Margin = new Thickness(0.0, 6.0, 0.0, 0.0) };
 
-	// Логотип «Музыки»: скруглённый квадрат с градиентом цвета темы и векторной двойной нотой
-	// (раньше был символ «♪» из шрифта — в разных шрифтах он съезжал и выглядел криво).
-	private FrameworkElement BuildLogo()
+	private UIElement BuildNav()
 	{
-		const double size = 44.0;
-		Color accent = MusicTheme.Accent.Color;
-		Color deep = Color.FromRgb((byte)(accent.R * 0.6), (byte)(accent.G * 0.6), (byte)(accent.B * 0.6));
-		Color light = Color.FromRgb((byte)Math.Min(255, accent.R + (255 - accent.R) * 0.25), (byte)Math.Min(255, accent.G + (255 - accent.G) * 0.25), (byte)Math.Min(255, accent.B + (255 - accent.B) * 0.25));
-		// Двойная нота в квадрате 24×24: перекладина, два штиля и две наклонные головки.
-		GeometryGroup note = new GeometryGroup { FillRule = FillRule.Nonzero };
-		note.Children.Add(Geometry.Parse("M9,4.2 L20,2 L20,5.2 L9,7.4 Z"));
-		note.Children.Add(new RectangleGeometry(new Rect(9.0, 5.0, 1.7, 12.4)));
-		note.Children.Add(new RectangleGeometry(new Rect(18.3, 3.0, 1.7, 12.2)));
-		note.Children.Add(new EllipseGeometry(new Point(7.1, 17.4), 3.0, 2.3) { Transform = new RotateTransform(-22.0, 7.1, 17.4) });
-		note.Children.Add(new EllipseGeometry(new Point(16.4, 15.2), 3.0, 2.3) { Transform = new RotateTransform(-22.0, 16.4, 15.2) });
-		note.Freeze();
-		Grid content = new Grid();
-		// Блик сверху — чтобы плашка не была плоской.
-		LinearGradientBrush shine = new LinearGradientBrush(Color.FromArgb(70, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90.0);
-		shine.Freeze();
-		content.Children.Add(new Border
-		{
-			Background = shine,
-			Height = size * 0.5,
-			VerticalAlignment = VerticalAlignment.Top
-		});
-		content.Children.Add(new System.Windows.Shapes.Path
-		{
-			Data = note,
-			Fill = MusicTheme.OnAccent,
-			Stretch = Stretch.Uniform,
-			Width = 21.0,
-			Height = 21.0,
-			Margin = new Thickness(0.0, 1.0, 1.0, 0.0),
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center
-		});
-		LinearGradientBrush fill = new LinearGradientBrush(light, deep, 45.0);
-		fill.Freeze();
-		Border plate = new Border
-		{
-			Width = size,
-			Height = size,
-			Background = fill,
-			Clip = CoverShapes.Get(CoverShape.Squircle, size),
-			Child = content
-		};
-		// Без свечения и без растрового кэша (CacheMode = BitmapCache): с ними в 1.7.7 окно «Музыка» могло
-		// целиком оставаться чёрным. Плашка с градиентом и бликом — обычные векторные элементы, дешевле некуда.
-		return new Grid
-		{
-			Width = size,
-			Height = size,
-			Children = { plate }
-		};
-	}
-
-	private Button RailButton(string glyph, string tip, Section section)
-	{
-		Button b = Btn(glyph, () => Navigate(section), transparent: true, tip: tip);
-		Square(b, 18.0);
-		b.Width = 44.0;
-		b.Height = 44.0;
-		b.Margin = new Thickness(0.0, 2.0, 0.0, 2.0);
-		_rail[section] = b;
-		return b;
-	}
-
-	private UIElement BuildSidebar()
-	{
-		StackPanel panel = new StackPanel();
-		panel.Children.Add(new TextBlock
-		{
-			Text = Loc.T("Яндекс Музыка"),
-			FontSize = 18.0,
-			FontWeight = FontWeights.SemiBold,
-			Margin = new Thickness(10.0, 2.0, 0.0, 2.0)
-		});
+		StackPanel box = new StackPanel { Margin = new Thickness(18.0, 14.0, 20.0, 0.0) };
+		DockPanel top = new DockPanel();
+		StackPanel right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
 		_account.Foreground = MusicTheme.Muted;
 		_account.FontSize = 12.0;
+		_account.MaxWidth = 76.0;
 		_account.TextTrimming = TextTrimming.CharacterEllipsis;
-		_account.Margin = new Thickness(10.0, 0.0, 0.0, 16.0);
-		panel.Children.Add(_account);
-		AddNav(panel, Section.Home, "🏠   " + Loc.T("Главная"));
-		AddNav(panel, Section.Wave, "🌊   " + Loc.T("Моя волна"));
-		panel.Children.Add(Divider());
-		AddNav(panel, Section.Tracks, "♥   " + Loc.T("Мои треки"));
-		AddNav(panel, Section.Albums, "💿   " + Loc.T("Мои альбомы"));
-		AddNav(panel, Section.Artists, "🎤   " + Loc.T("Мои исполнители"));
-		AddNav(panel, Section.Playlists, "📃   " + Loc.T("Мои плейлисты"));
-		AddNav(panel, Section.LikedPlaylists, "⭐   " + Loc.T("Любимые плейлисты"));
-		AddNav(panel, Section.Local, "💽   " + Loc.T("На компьютере"));
-		panel.Children.Add(Divider());
-		AddNav(panel, Section.History, "🕘   " + Loc.T("История"));
-		AddNav(panel, Section.Stats, "📊   " + Loc.T("Статистика"));
-		AddNav(panel, Section.Search, "🔍   " + Loc.T("Поиск"));
-		AddNav(panel, Section.Settings, "⚙   " + Loc.T("Настройки"));
-		return new Border
+		_account.VerticalAlignment = VerticalAlignment.Center;
+		_account.Margin = new Thickness(0.0, 0.0, 8.0, 0.0);
+		right.Children.Add(_account);
+		foreach ((Section section, string glyph, string tip) in new[] { (Section.Stats, "📊", Loc.T("Статистика")), (Section.Settings, "⚙", Loc.T("Настройки")) })
 		{
-			Width = 232.0,
-			Background = MusicTheme.Alpha(MusicTheme.Side, PanelAlpha),
-			Padding = new Thickness(10.0, 18.0, 10.0, 10.0),
-			Child = new ScrollViewer
-			{
-				VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-				Content = panel
-			}
-		};
-	}
-
-	private static FrameworkElement Divider()
-	{
-		System.Windows.Shapes.Path wave = CoverShapes.Squiggle(196.0, MusicTheme.Alpha(MusicTheme.Muted, 0.35), 1.6, 2.0, 16.0);
-		wave.Margin = new Thickness(8.0, 8.0, 6.0, 8.0);
-		return wave;
-	}
-
-	private void AddNav(Panel panel, Section section, string text)
-	{
-		Button b = Btn(text, () => Navigate(section), transparent: true);
-		b.HorizontalContentAlignment = HorizontalAlignment.Left;
-		b.Padding = new Thickness(12.0, 9.0, 12.0, 9.0);
-		b.Margin = new Thickness(0.0, 1.0, 0.0, 1.0);
-		_nav[section] = b;
-		panel.Children.Add(b);
+			Section to = section;
+			Button b = Btn(glyph, () => Navigate(to), transparent: true, tip: tip);
+			Square(b, 16.0);
+			_nav[section] = b;
+			right.Children.Add(b);
+		}
+		DockPanel.SetDock(right, System.Windows.Controls.Dock.Right);
+		top.Children.Add(right);
+		WrapPanel words = new WrapPanel();
+		foreach ((Section section, string text, string tip) in new[]
+		{
+			(Section.Home, Loc.T("Главная"), ""), (Section.Wave, Loc.T("Моя волна"), ""), (Section.Tracks, Loc.T("Библиотека"), ""),
+			(Section.Local, Loc.T("На компьютере"), ""), (Section.Search, Loc.T("Поиск"), "Ctrl+F")
+		})
+		{
+			Section to = section;
+			Button b = Btn(text, () => Navigate(to), transparent: true, tip: tip.Length > 0 ? tip : null);
+			b.Content = new TextBlock { Text = text, FontFamily = Surfaces.Display, FontSize = 14.5 };
+			b.Padding = new Thickness(8.0, 7.0, 8.0, 9.0);
+			b.Margin = new Thickness(0.0, 0.0, 2.0, 0.0);
+			_rail[section] = b;
+			words.Children.Add(b);
+		}
+		top.Children.Add(words);
+		box.Children.Add(top);
+		foreach ((Section section, string text) in new[]
+		{
+			(Section.Tracks, Loc.T("Мои треки")), (Section.Albums, Loc.T("Мои альбомы")), (Section.Artists, Loc.T("Мои исполнители")),
+			(Section.Playlists, Loc.T("Мои плейлисты")), (Section.LikedPlaylists, Loc.T("Любимые плейлисты")), (Section.History, Loc.T("История"))
+		})
+		{
+			Section to = section;
+			Button b = Btn(text, () => Navigate(to), transparent: true);
+			b.Padding = new Thickness(13.0, 6.0, 13.0, 7.0);
+			b.Margin = new Thickness(0.0, 0.0, 4.0, 4.0);
+			_nav[section] = b;
+			_libraryRow.Children.Add(b);
+		}
+		_libraryRow.Visibility = Visibility.Collapsed;
+		box.Children.Add(_libraryRow);
+		return box;
 	}
 
 	private UIElement BuildContent()
@@ -352,7 +247,7 @@ internal sealed partial class MusicWindow : Window
 		_backButton.Foreground = MusicTheme.Muted;
 		_backButton.Visibility = Visibility.Collapsed;
 		_headerTitle.FontSize = 30.0;
-		_headerTitle.FontWeight = FontWeights.SemiBold;
+		_headerTitle.FontFamily = Surfaces.Display;
 		_headerTitle.TextTrimming = TextTrimming.CharacterEllipsis;
 		_headerSub.Foreground = MusicTheme.Muted;
 		_headerSub.Margin = new Thickness(0.0, 4.0, 0.0, 0.0);
@@ -548,16 +443,17 @@ internal sealed partial class MusicWindow : Window
 		foreach (KeyValuePair<Section, Button> kv in _nav)
 		{
 			bool on = kv.Key == section;
-			kv.Value.Background = on ? MusicTheme.Surface : Brushes.Transparent;
-			kv.Value.Foreground = on ? MusicTheme.Accent : MusicTheme.Fg;
+			kv.Value.Background = on ? MusicTheme.Accent : Brushes.Transparent;
+			kv.Value.Foreground = on ? MusicTheme.OnAccent : MusicTheme.Fg;
 		}
-		bool library = section == Section.Tracks || section == Section.Albums || section == Section.Artists || section == Section.Playlists || section == Section.LikedPlaylists;
+		bool library = section == Section.History || section == Section.Tracks || section == Section.Albums || section == Section.Artists || section == Section.Playlists || section == Section.LikedPlaylists;
 		foreach (KeyValuePair<Section, Button> kv in _rail)
 		{
 			bool on = kv.Key == section || (kv.Key == Section.Tracks && library);
-			kv.Value.Background = on ? MusicTheme.Surface : Brushes.Transparent;
-			kv.Value.Foreground = on ? MusicTheme.Accent : MusicTheme.Fg;
+			kv.Value.Background = Brushes.Transparent;
+			kv.Value.Foreground = on ? MusicTheme.Fg : MusicTheme.Alpha(MusicTheme.Fg, 0.62);
 		}
+		_libraryRow.Visibility = library ? Visibility.Visible : Visibility.Collapsed;
 		if (section != Section.Login && section != Section.Settings)
 		{
 			_cfg.LastSection = section.ToString();

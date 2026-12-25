@@ -213,11 +213,6 @@ internal sealed partial class MusicWindow
 			_cfg.FancyPlay = v;
 			Restyle();
 		}));
-		sp.Children.Add(Check(Loc.T("Плавающая нижняя панель со свечением"), _cfg.FloatingBar, v =>
-		{
-			_cfg.FloatingBar = v;
-			Restyle();
-		}));
 		sp.Children.Add(Row(Loc.T("Скругление (для «квадрата»)"), Combo(new[] { Loc.T("Квадратные"), Loc.T("Слегка скруглённые"), Loc.T("Скруглённые"), Loc.T("Почти круглые") }, Nearest(RadiusPresets.Select(v => (double)v).ToArray(), _cfg.CoverRadius), i =>
 		{
 			_cfg.CoverRadius = RadiusPresets[i];
@@ -236,11 +231,6 @@ internal sealed partial class MusicWindow
 		sp.Children.Add(Check(Loc.T("Номера треков в списках"), _cfg.ShowNumbers, v =>
 		{
 			_cfg.ShowNumbers = v;
-			Restyle();
-		}));
-		sp.Children.Add(Check(Loc.T("Компактное меню — только иконки слева"), _cfg.CompactNav, v =>
-		{
-			_cfg.CompactNav = v;
 			Restyle();
 		}));
 

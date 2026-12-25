@@ -80,8 +80,9 @@ public class DockWindow : Window, IComponentConnector
 		Fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0))
 	};
 
-	private readonly Border _label = new Border
+	private readonly CutBorder _label = new CutBorder
 	{
+		Cut = 8.0,
 		IsHitTestVisible = false,
 		Opacity = 0.0
 	};
@@ -582,13 +583,11 @@ public class DockWindow : Window, IComponentConnector
 			Border obj = new Border
 			{
 				IsHitTestVisible = false,
-				Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 0, 0, 0)),
-				CornerRadius = new CornerRadius(2.0)
+				Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 0, 0, 0))
 			};
 			Border obj2 = new Border
 			{
-				HorizontalAlignment = HorizontalAlignment.Left,
-				CornerRadius = new CornerRadius(2.0)
+				HorizontalAlignment = HorizontalAlignment.Left
 			};
 			Border child = obj2;
 			item.ProgressFill = obj2;
@@ -752,8 +751,7 @@ public class DockWindow : Window, IComponentConnector
 		}
 		_labelText.Foreground = BrushFactory.Solid(palette.Foreground);
 		_label.Child = _labelText;
-		_label.CornerRadius = new CornerRadius(7.0);
-		_label.Padding = new Thickness(10.0, 4.0, 10.0, 5.0);
+		_label.Padding = new Thickness(12.0, 5.0, 16.0, 6.0);
 		_label.Background = BrushFactory.Solid(palette.Surface, 0.96);
 		_label.BorderBrush = BrushFactory.Solid(palette.Muted, 0.7);
 		_label.BorderThickness = new Thickness(1.0);
@@ -1158,11 +1156,11 @@ public class DockWindow : Window, IComponentConnector
 		if (_s.Indicator == DockIndicator.Line)
 		{
 			var (num3, num4) = IndicatorSize(item);
-			item.Indicators.Children.Add(new System.Windows.Shapes.Rectangle
+			item.Indicators.Children.Add(new CutBorder
 			{
-				Fill = fill,
-				RadiusX = 1.5,
-				RadiusY = 1.5,
+				Shape = CutShape.Slant,
+				Cut = 1.5,
+				Background = fill,
 				Width = (Vertical ? num4 : num3),
 				Height = (Vertical ? num3 : num4)
 			});
@@ -1171,12 +1169,14 @@ public class DockWindow : Window, IComponentConnector
 		{
 			for (int i = 0; i < num2; i++)
 			{
-				item.Indicators.Children.Add(new Ellipse
+				item.Indicators.Children.Add(new CutBorder
 				{
-					Fill = fill,
-					Width = 5.0,
+					Shape = CutShape.Slant,
+					Cut = 2.0,
+					Background = fill,
+					Width = 8.0,
 					Height = 5.0,
-					Margin = ((i == 0) ? new Thickness(0.0) : (Vertical ? new Thickness(0.0, 3.0, 0.0, 0.0) : new Thickness(3.0, 0.0, 0.0, 0.0)))
+					Margin = ((i == 0) ? new Thickness(0.0) : (Vertical ? new Thickness(0.0, 3.0, 0.0, 0.0) : new Thickness(2.0, 0.0, 0.0, 0.0)))
 				});
 			}
 		}
@@ -1186,7 +1186,8 @@ public class DockWindow : Window, IComponentConnector
 	{
 		if (_s.Indicator != DockIndicator.Line)
 		{
-			return (Length: (double)item.IndicatorCount * 5.0 + (double)Math.Max(0, item.IndicatorCount - 1) * 3.0, Thickness: 5.0);
+			int gaps = Math.Max(0, item.IndicatorCount - 1);
+			return Vertical ? (Length: item.IndicatorCount * 5.0 + gaps * 3.0, Thickness: 8.0) : (Length: item.IndicatorCount * 8.0 + gaps * 2.0, Thickness: 5.0);
 		}
 		return (Length: Math.Round(_base * 0.32), Thickness: 3.0);
 	}
@@ -2373,16 +2374,11 @@ public class DockWindow : Window, IComponentConnector
 		DockItem item2 = item;
 		ContextMenu menu = new ContextMenu
 		{
-			Style = (Style)FindResource("DockMenuStyle"),
-			Background = _menuBackground,
-			Foreground = _menuForeground,
-			BorderBrush = _menuBorder,
 			Placement = PlacementMode.MousePoint,
 			PlacementTarget = Surface
 		};
 		menu.Resources["Dock.MenuHighlight"] = _menuHighlight;
 		menu.Resources["Dock.MenuSeparator"] = _menuSeparator;
-		Style itemStyle = (Style)FindResource("DockMenuItemStyle");
 		Style separatorStyle = (Style)FindResource("DockMenuSeparatorStyle");
 		switch (item2?.Kind)
 		{
@@ -2484,8 +2480,7 @@ public class DockWindow : Window, IComponentConnector
 			MenuItem menuItem = new MenuItem
 			{
 				Header = Loc.T(header),
-				IsEnabled = enabled,
-				Style = itemStyle
+				IsEnabled = enabled
 			};
 			if (bold)
 			{

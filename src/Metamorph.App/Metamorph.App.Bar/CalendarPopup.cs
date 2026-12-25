@@ -72,8 +72,12 @@ internal static class CalendarPopup
 		TextBlock element = new TextBlock
 		{
 			Text = culture.TextInfo.ToTitleCase(month.ToString("MMMM yyyy", culture)),
-			Foreground = context.Accent,
+			Foreground = context.Foreground,
+			FontFamily = Metamorph.App.Infrastructure.Surfaces.Display,
+			FontStretch = FontStretches.SemiCondensed,
+			FontSize = 18.0,
 			FontWeight = FontWeights.SemiBold,
+			VerticalAlignment = VerticalAlignment.Center,
 			HorizontalAlignment = HorizontalAlignment.Center
 		};
 		Grid.SetColumn(element, 1);
@@ -140,11 +144,12 @@ internal static class CalendarPopup
 
 	private static UIElement Cell(string text, Brush foreground, Brush? background)
 	{
-		return new Border
+		return new Metamorph.App.Infrastructure.CutBorder
 		{
-			Width = 30.0,
-			Height = 24.0,
-			CornerRadius = new CornerRadius(6.0),
+			Shape = Metamorph.App.Infrastructure.CutShape.Slant,
+			Cut = 9.0,
+			Width = 34.0,
+			Height = 25.0,
 			Background = (background ?? Brushes.Transparent),
 			Child = new TextBlock
 			{

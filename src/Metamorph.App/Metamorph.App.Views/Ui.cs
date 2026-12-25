@@ -163,8 +163,17 @@ internal static class Ui
 			Padding = new Thickness(20.0, 16.0, 20.0, 18.0),
 			Child = child
 		};
+		// Страница лежит на листе того же цвета, поэтому у карточки нет ни рамки, ни своей подложки.
 		card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
 		return card;
+	}
+
+	/// <summary>Плитка на листе: отдельная вещь со своей подложкой (счётчик, таймер, список).</summary>
+	public static Border Tile(UIElement child)
+	{
+		Border tile = Card(child);
+		tile.SetResourceReference(Border.BackgroundProperty, "CardBrush");
+		return tile;
 	}
 
 	/// <summary>Подпись без ведущего эмодзи: значки в интерфейсе из одного набора, эмодзи остаются в речи Меты.</summary>

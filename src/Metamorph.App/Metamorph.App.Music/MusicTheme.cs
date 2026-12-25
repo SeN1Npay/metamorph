@@ -25,7 +25,7 @@ internal static class MusicTheme
   <Setter Property="Template">
     <Setter.Value>
       <ControlTemplate TargetType="Button">
-        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="12" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
+        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
           <Border.RenderTransform><ScaleTransform x:Name="Sc"/></Border.RenderTransform>
           <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="False"/>
         </Border>
@@ -55,8 +55,8 @@ internal static class MusicTheme
     <Setter.Value>
       <ControlTemplate TargetType="ListBoxItem">
         <Grid Margin="0,1,0,1">
-          <Border x:Name="Hl" Background="{DynamicResource MusicHover}" CornerRadius="8" Opacity="0"/>
-          <Border x:Name="Bd" Background="Transparent" CornerRadius="8">
+          <Border x:Name="Hl" Background="{DynamicResource MusicHover}" CornerRadius="13" Opacity="0"/>
+          <Border x:Name="Bd" Background="Transparent" CornerRadius="13">
             <ContentPresenter/>
           </Border>
         </Grid>

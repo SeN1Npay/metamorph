@@ -51,18 +51,17 @@ internal sealed class FocusPill : Window
 		row.Children.Add(Small("✕", FocusService.Stop, "Остановить фокус"));
 		_track.Height = 3.0;
 		_track.Margin = new Thickness(2.0, 5.0, 2.0, 0.0);
-		_track.Children.Add(new Border { CornerRadius = new CornerRadius(1.5), Background = ReminderTheme.Alpha(ReminderTheme.Muted, 0.35) });
-		_fill.CornerRadius = new CornerRadius(1.5);
+		_track.Children.Add(new Border { Background = ReminderTheme.Alpha(ReminderTheme.Muted, 0.35) });
 		_fill.Background = ReminderTheme.Accent;
 		_fill.HorizontalAlignment = HorizontalAlignment.Left;
 		_track.Children.Add(_fill);
 		StackPanel stack = new StackPanel();
 		stack.Children.Add(row);
 		stack.Children.Add(_track);
-		_card = new Border
+		_card = new CutBorder
 		{
 			Margin = new Thickness(4.0),
-			CornerRadius = new CornerRadius(16.0),
+			Cut = 9.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.94),
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.55),
 			BorderThickness = new Thickness(1.0),

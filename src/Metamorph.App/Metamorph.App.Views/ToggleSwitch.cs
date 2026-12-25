@@ -13,7 +13,7 @@ internal sealed class ToggleSwitch : CutBorder
 {
 	private readonly TranslateTransform _shift = new TranslateTransform();
 
-	private readonly CutBorder _knob = new CutBorder { Shape = CutShape.Slant, Cut = 5.0, Width = 19.0, Height = 14.0, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4.0, 0.0, 0.0, 0.0) };
+	private readonly CutBorder _knob = new CutBorder { Shape = CutShape.Slant, Cut = 5.0, Width = 14.0, Height = 14.0, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4.0, 0.0, 0.0, 0.0) };
 
 	private bool _isOn;
 
@@ -73,7 +73,7 @@ internal sealed class ToggleSwitch : CutBorder
 	{
 		SetResourceReference(BackgroundProperty, _isOn ? "AccentBrush" : "CardBrush");
 		_knob.SetResourceReference(BackgroundProperty, _isOn ? "AccentTextBrush" : "SubTextBrush");
-		double to = _isOn ? 17.0 : 0.0;
+		double to = _isOn ? 22.0 : 0.0;
 		if (Motion.Reduced || !IsLoaded)
 		{
 			_shift.BeginAnimation(TranslateTransform.XProperty, null);

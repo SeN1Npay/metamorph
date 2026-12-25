@@ -26,7 +26,7 @@ internal sealed class MusicBarModule : BarModule
 	private readonly Image _image = new Image { Stretch = Stretch.UniformToFill };
 	private readonly TextBlock _text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 260.0 };
 	private readonly Grid _track = new Grid { Height = 2.0, Margin = new Thickness(0.0, 1.0, 0.0, 0.0) };
-	private readonly Border _fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(1.0) };
+	private readonly Border _fill = new Border { HorizontalAlignment = HorizontalAlignment.Left };
 	private string? _key;
 	private bool _busy;
 	private bool _own;
@@ -43,14 +43,16 @@ internal sealed class MusicBarModule : BarModule
 		_cover.Height = 18.0;
 		_cover.Margin = new Thickness(0.0, 0.0, 7.0, 0.0);
 		_cover.Background = context.Surface;
-		_cover.Clip = CoverShapes.Get(CoverShape.Squircle, 18.0);
+		RectangleGeometry cut = new RectangleGeometry(new Rect(0.0, 0.0, 18.0, 18.0), 5.0, 5.0);
+		cut.Freeze();
+		_cover.Clip = cut;
 		_cover.Child = _image;
 		_cover.VerticalAlignment = VerticalAlignment.Center;
 		_root.Children.Add(_cover);
 		StackPanel stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
 		_text.Foreground = context.Foreground;
 		stack.Children.Add(_text);
-		_track.Children.Add(new Border { Background = context.Muted, Opacity = 0.35, CornerRadius = new CornerRadius(1.0) });
+		_track.Children.Add(new Border { Background = context.Muted, Opacity = 0.35 });
 		_fill.Background = context.Accent;
 		_track.Children.Add(_fill);
 		stack.Children.Add(_track);

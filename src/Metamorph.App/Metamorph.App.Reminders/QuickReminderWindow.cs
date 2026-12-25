@@ -96,10 +96,10 @@ internal sealed class QuickReminderWindow : Window
 		actions.Children.Add(close);
 		Grid.SetColumn(actions, 2);
 		grid.Children.Add(actions);
-		_card = new Border
+		_card = new CutBorder
 		{
 			Margin = new Thickness(14.0),
-			CornerRadius = new CornerRadius(26.0),
+			Cut = 18.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.97),
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.6),
 			BorderThickness = new Thickness(1.4),

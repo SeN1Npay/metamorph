@@ -15,6 +15,13 @@ it back. No administrator rights are needed (HKCU and Win32/DWM APIs only).
 
 The interface is in Russian and English ("Settings" → "Interface language").
 
+## What's new in 1.9
+
+* **Full redesign, "Stage"**: four places at the top instead of the side menu, a window backdrop painted in the theme's colours with Meta-chan standing on it. Click the bar or the dock on the stage to turn it on or off.
+* **Themes, wallpapers, gallery**: a strip of posters and large tiles. Settings has an index on the left and one section on the right.
+* **Player**: a stage with the cover and Meta on the left, music on the right. The mini player and full screen match.
+* **Games, chat, launcher, dialogs**: a full-window games menu, a stage in the chat header, a new heading font.
+
 ## What's new in 1.8.1
 
 * **New main window**: side navigation instead of a row of tabs, a switchboard on Home, a theme list painted in each theme's own colours.

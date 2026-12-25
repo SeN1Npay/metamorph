@@ -127,20 +127,13 @@ internal sealed class TasksPanel : Border
 	private static TextBlock Header(string text)
 	{
 		TextBlock header = Ui.Header(text);
-		header.Margin = new Thickness(0.0, 0.0, 0.0, 2.0);
+		header.Margin = new Thickness(0.0, 0.0, 0.0, 12.0);
 		return header;
-	}
-
-	private static UIElement Wave()
-	{
-		System.Windows.Shapes.Path wave = CoverShapes.Squiggle(46.0, ReminderTheme.Accent);
-		wave.Margin = new Thickness(1.0, 0.0, 0.0, 10.0);
-		return wave;
 	}
 
 	private static Border Card(UIElement child)
 	{
-		Border card = Ui.Card(child);
+		Border card = Ui.Tile(child);
 		card.Margin = new Thickness(0.0, 0.0, 0.0, 16.0);
 		return card;
 	}
@@ -152,11 +145,10 @@ internal sealed class TasksPanel : Border
 		ProductivityData data = Productivity.Data;
 		StackPanel sp = new StackPanel();
 		sp.Children.Add(Header("🍅  Фокус «Помодоро + музыка»"));
-		sp.Children.Add(Wave());
 		Grid top = new Grid();
 		top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
-		_clock.FontSize = 46.0;
+		_clock.FontSize = 68.0;
 		_clock.FontWeight = FontWeights.Bold;
 		Typography.SetNumeralAlignment(_clock, FontNumeralAlignment.Tabular);
 		top.Children.Add(_clock);
@@ -248,7 +240,6 @@ internal sealed class TasksPanel : Border
 	{
 		StackPanel sp = new StackPanel();
 		sp.Children.Add(Header("✅  Задачи"));
-		sp.Children.Add(Wave());
 		Grid input = new Grid();
 		input.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		input.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -436,7 +427,7 @@ internal sealed class TasksPanel : Border
 		foreach (string hex in NoteColors)
 		{
 			Color c = (Color)ColorConverter.ConvertFromString(hex);
-			Border dot = new Border { Width = 20.0, Height = 20.0, CornerRadius = new CornerRadius(0.0), Background = new SolidColorBrush(c), Margin = new Thickness(4.0, 0.0, 0.0, 0.0), Cursor = Cursors.Hand, ToolTip = Loc.T("Новая заметка этого цвета"), Focusable = true };
+			Border dot = new Border { Width = 20.0, Height = 20.0, CornerRadius = new CornerRadius(10.0), Background = new SolidColorBrush(c), Margin = new Thickness(4.0, 0.0, 0.0, 0.0), Cursor = Cursors.Hand, ToolTip = Loc.T("Новая заметка этого цвета"), Focusable = true };
 			string color = hex;
 			dot.MouseLeftButtonUp += delegate
 			{
@@ -456,7 +447,6 @@ internal sealed class TasksPanel : Border
 		head.Children.Add(colors);
 		head.Children.Add(Header("📝  Заметки"));
 		sp.Children.Add(head);
-		sp.Children.Add(Wave());
 		Button add = Ui.Button("＋  Новая заметка", () => NewNote(NoteColors[_rnd.Next(NoteColors.Length)]), primary: true);
 		add.HorizontalAlignment = HorizontalAlignment.Left;
 		add.Padding = new Thickness(14.0, 6.0, 14.0, 6.0);

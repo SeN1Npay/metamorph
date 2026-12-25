@@ -1,3 +1,4 @@
+using Metamorph.App.Infrastructure;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -61,7 +62,7 @@ internal sealed class GameWindow : Window
 		Loc.AddEnglish(("Двойной клик по заголовку — развернуть/восстановить", "Double-click the title to maximize/restore"));
 	}
 
-	private const double Radius = 18.0;
+	private const double Radius = 0.0;
 
 	private readonly App _app;
 
@@ -116,7 +117,7 @@ internal sealed class GameWindow : Window
 		};
 		_root.SizeChanged += delegate
 		{
-			RectangleGeometry clip = new RectangleGeometry(new Rect(0.0, 0.0, _root.ActualWidth, _root.ActualHeight), Radius - 1.0, Radius - 1.0);
+			RectangleGeometry clip = new RectangleGeometry(new Rect(0.0, 0.0, _root.ActualWidth, _root.ActualHeight), Radius, Radius);
 			clip.Freeze();
 			_root.Clip = clip;
 		};
@@ -139,16 +140,9 @@ internal sealed class GameWindow : Window
 		bar.Children.Add(close);
 		DockPanel.SetDock(_back, System.Windows.Controls.Dock.Left);
 		bar.Children.Add(_back);
-		TextBlock glyph = new TextBlock
-		{
-			Text = "🎮",
-			FontSize = 16.0,
-			VerticalAlignment = VerticalAlignment.Center,
-			Margin = new Thickness(12.0, 0.0, 8.0, 0.0)
-		};
-		DockPanel.SetDock(glyph, System.Windows.Controls.Dock.Left);
-		bar.Children.Add(glyph);
-		_title.FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI");
+		_title.Margin = new Thickness(16.0, 0.0, 0.0, 0.0);
+		_title.FontFamily = Surfaces.Display;
+		_title.FontStretch = FontStretches.SemiCondensed;
 		_title.FontSize = 14.0;
 		_title.FontWeight = FontWeights.SemiBold;
 		_title.Foreground = GamePalette.Solid(pal.Fg);

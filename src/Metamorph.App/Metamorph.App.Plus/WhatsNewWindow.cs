@@ -114,10 +114,6 @@ internal sealed class WhatsNewWindow : Window
 		header.Children.Add(close);
 		StackPanel titleBox = new StackPanel();
 		titleBox.Children.Add(new TextBlock { Text = "✨  " + Loc.T("Что нового в Metamorph"), FontSize = 26.0, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
-		System.Windows.Shapes.Path wave = CoverShapes.Squiggle(70.0, ReminderTheme.Accent);
-		wave.Margin = new Thickness(2.0, 4.0, 0.0, 14.0);
-		wave.HorizontalAlignment = HorizontalAlignment.Left;
-		titleBox.Children.Add(wave);
 		header.Children.Add(titleBox);
 		Grid.SetRow(header, 0);
 		layout.Children.Add(header);
@@ -131,13 +127,13 @@ internal sealed class WhatsNewWindow : Window
 			content.Children.Add(new TextBlock { Text = icon, FontSize = 24.0 });
 			content.Children.Add(new TextBlock { Text = Loc.T(title), FontSize = 15.0, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0.0, 4.0, 0.0, 2.0) });
 			content.Children.Add(new TextBlock { Text = Loc.T(text), Foreground = ReminderTheme.Muted, FontSize = 12.0, TextWrapping = TextWrapping.Wrap });
-			Border card = new Border
+			Border card = new CutBorder
 			{
 				Width = 316.0,
 				MinHeight = 108.0,
 				Margin = new Thickness(0.0, 0.0, 12.0, 12.0),
 				Padding = new Thickness(14.0, 10.0, 14.0, 10.0),
-				CornerRadius = new CornerRadius(20.0),
+				Cut = 14.0,
 				Background = ReminderTheme.Alpha(ReminderTheme.Bg, 0.55),
 				Child = content,
 				Opacity = 0.0,
@@ -184,10 +180,10 @@ internal sealed class WhatsNewWindow : Window
 		Grid.SetRow(footer, 2);
 		layout.Children.Add(footer);
 
-		Border root = new Border
+		Border root = new CutBorder
 		{
 			Margin = new Thickness(12.0),
-			CornerRadius = new CornerRadius(28.0),
+			Cut = 22.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.98),
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.45),
 			BorderThickness = new Thickness(1.2),

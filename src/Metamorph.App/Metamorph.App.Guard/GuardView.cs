@@ -167,12 +167,12 @@ internal sealed class GuardView : UserControl
 		statusBox.Children.Add(buttons);
 		statusBox.Children.Add(_progressText);
 		statusBox.Children.Add(_progress);
-		root.Children.Add(Ui.Card(statusBox));
+		root.Children.Add(Ui.Tile(statusBox));
 
 		StackPanel resultsBox = new StackPanel();
 		resultsBox.Children.Add(CardTitle("Результаты проверки"));
 		resultsBox.Children.Add(_results);
-		_resultsCard = Ui.Card(resultsBox);
+		_resultsCard = Ui.Tile(resultsBox);
 		_resultsCard.Margin = new Thickness(0.0, 10.0, 0.0, 0.0);
 		_resultsCard.Visibility = Visibility.Collapsed;
 		root.Children.Add(_resultsCard);
@@ -180,7 +180,7 @@ internal sealed class GuardView : UserControl
 		StackPanel quarantineBox = new StackPanel();
 		quarantineBox.Children.Add(CardTitle("Карантин"));
 		quarantineBox.Children.Add(_quarantine);
-		Border quarantineCard = Ui.Card(quarantineBox);
+		Border quarantineCard = Ui.Tile(quarantineBox);
 		quarantineCard.Margin = new Thickness(0.0, 10.0, 0.0, 0.0);
 		root.Children.Add(quarantineCard);
 
@@ -195,7 +195,7 @@ internal sealed class GuardView : UserControl
 		checksHead.Children.Add(CardTitle("Проверка системы"));
 		checksBox.Children.Add(checksHead);
 		checksBox.Children.Add(_checks);
-		Border checksCard = Ui.Card(checksBox);
+		Border checksCard = Ui.Tile(checksBox);
 		checksCard.Margin = new Thickness(0.0, 10.0, 0.0, 0.0);
 		root.Children.Add(checksCard);
 
@@ -866,7 +866,7 @@ internal sealed class GuardView : UserControl
 		options.Children.Add(_watch);
 		options.Children.Add(Sub(Loc.T("Проверка загрузок работает, пока запущен Metamorph. Если файл запустить раньше, чем закончится проверка, Metamorph его не остановит.")));
 		options.Children.Add(Sub(Loc.T("По правой кнопке мыши в Проводнике есть пункт «Проверить в Metamorph». В Windows 11 он находится в «Показать дополнительные параметры».")));
-		root.Children.Add(Spaced(Ui.Card(options)));
+		root.Children.Add(Spaced(Ui.Tile(options)));
 
 		StackPanel exclusions = new StackPanel();
 		DockPanel exHead = new DockPanel { LastChildFill = true };
@@ -876,20 +876,20 @@ internal sealed class GuardView : UserControl
 		exHead.Children.Add(CardTitle("Исключения"));
 		exclusions.Children.Add(exHead);
 		exclusions.Children.Add(_exclusions);
-		root.Children.Add(Spaced(Ui.Card(exclusions)));
+		root.Children.Add(Spaced(Ui.Tile(exclusions)));
 		RenderExclusions();
 
 		StackPanel journal = new StackPanel();
 		journal.Children.Add(CardTitle("Журнал"));
 		journal.Children.Add(_journal);
-		root.Children.Add(Spaced(Ui.Card(journal)));
+		root.Children.Add(Spaced(Ui.Tile(journal)));
 		RenderJournal();
 
 		StackPanel sources = new StackPanel();
 		sources.Children.Add(CardTitle("Источники правил"));
 		sources.Children.Add(Sub(Loc.T("Движок YARA (VirusTotal, лицензия BSD-3-Clause). Правила — набор YARA Forge core (YARAHQ): собран из открытых наборов разных авторов, у каждого правила своя лицензия, автор указан в правиле. Свои правила Metamorph: тестовый файл EICAR и контрольный маркер для проверки обновлений.")));
 		sources.Children.Add(Sub(Loc.T("Ничего не отправляется в интернет: файлы проверяются на этом компьютере. С GitHub скачиваются только движок и правила, с проверкой контрольной суммы.")));
-		root.Children.Add(Spaced(Ui.Card(sources)));
+		root.Children.Add(Spaced(Ui.Tile(sources)));
 	}
 
 	private static Border Spaced(Border card)

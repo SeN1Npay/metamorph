@@ -130,10 +130,10 @@ internal sealed class ClipboardWindow : Window
 			PasteSelected();
 		};
 		dock.Children.Add(_list);
-		Border card = new Border
+		Border card = new CutBorder
 		{
 			Margin = new Thickness(14.0),
-			CornerRadius = new CornerRadius(24.0),
+			Cut = 18.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.97),
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.5),
 			BorderThickness = new Thickness(1.2),

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Reminders;
 
@@ -77,11 +78,12 @@ internal sealed class ReminderBanner : Window
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		Border icon = new Border
+		Border icon = new CutBorder
 		{
-			Width = 54.0,
-			Height = 54.0,
-			CornerRadius = new CornerRadius(27.0),
+			Width = 76.0,
+			Height = 50.0,
+			Shape = CutShape.Slant,
+			Cut = 18.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Accent, 0.22),
 			VerticalAlignment = VerticalAlignment.Top,
 			Child = new TextBlock
@@ -125,10 +127,10 @@ internal sealed class ReminderBanner : Window
 		close.Padding = new Thickness(8.0, 2.0, 8.0, 2.0);
 		Grid.SetColumn(close, 2);
 		grid.Children.Add(close);
-		return new Border
+		return new CutBorder
 		{
 			Margin = new Thickness(12.0, 6.0, 12.0, 14.0),
-			CornerRadius = new CornerRadius(24.0),
+			Cut = 18.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.97),
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.65),
 			BorderThickness = new Thickness(1.5),

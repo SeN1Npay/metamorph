@@ -77,7 +77,8 @@ internal sealed class WindowPreviewWindow : Window
 				Foreground = BrushFactory.Solid(palette.Foreground),
 				TextTrimming = TextTrimming.CharacterEllipsis,
 				Width = 220.0,
-				Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
+				Margin = new Thickness(0.0, 8.0, 0.0, 0.0),
+				Padding = new Thickness(0.0, 0.0, 14.0, 0.0)
 			};
 			StackPanel child = new StackPanel
 			{
@@ -87,12 +88,12 @@ internal sealed class WindowPreviewWindow : Window
 					(UIElement)element
 				}
 			};
-			Border frame = new Border
+			CutBorder frame = new CutBorder
 			{
+				Cut = 12.0,
 				Child = child,
-				Padding = new Thickness(6.0),
+				Padding = new Thickness(8.0),
 				Margin = new Thickness(2.0),
-				CornerRadius = new CornerRadius(6.0),
 				Background = Brushes.Transparent,
 				Cursor = Cursors.Hand,
 				ToolTip = item.Title

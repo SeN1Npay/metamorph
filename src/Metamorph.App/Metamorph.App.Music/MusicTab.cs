@@ -37,7 +37,7 @@ internal sealed class MusicTab : Border
 		ReminderTheme.Load();
 		Padding = new Thickness(22.0, 16.0, 22.0, 16.0);
 		TextElement.SetForeground(this, ReminderTheme.Fg);
-		_play = Round("▶", () => _player?.TogglePlay(), 54.0, Loc.T("Пауза / продолжить"));
+		_play = Round("\uE768", () => _player?.TogglePlay(), 54.0, Loc.T("Пауза / продолжить"));
 		Child = new ScrollViewer
 		{
 			VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -55,7 +55,7 @@ internal sealed class MusicTab : Border
 
 	private UIElement Build()
 	{
-		StackPanel sp = new StackPanel { MaxWidth = 980.0, HorizontalAlignment = HorizontalAlignment.Left };
+		StackPanel sp = new StackPanel { Margin = new Thickness(0.0, 0.0, 14.0, 12.0) };
 		sp.Children.Add(Muted(Loc.T("Что играет сейчас и быстрый доступ к плееру Яндекс Музыки и музыке с компьютера. Настройки плеера — в самом плеере (⚙)."), 4.0));
 		Grid card = new Grid();
 		card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -66,10 +66,10 @@ internal sealed class MusicTab : Border
 		coverGrid.Children.Add(_cover);
 		Border cover = new Border
 		{
-			Width = 124.0,
-			Height = 124.0,
+			Width = 190.0,
+			Height = 190.0,
 			Background = ReminderTheme.Surface,
-			Clip = CoverShapes.Get(CoverShape.Cookie, 124.0),
+			Clip = CoverShapes.Get(CoverShape.Cookie, 190.0),
 			Child = coverGrid,
 			Cursor = Cursors.Hand,
 			ToolTip = Loc.T("Открыть плеер")
@@ -81,12 +81,13 @@ internal sealed class MusicTab : Border
 		Grid.SetColumn(cover, 0);
 		card.Children.Add(cover);
 		StackPanel middle = new StackPanel { Margin = new Thickness(20.0, 0.0, 16.0, 0.0), VerticalAlignment = VerticalAlignment.Center };
-		_title.FontSize = 20.0;
-		_title.FontWeight = FontWeights.SemiBold;
+		_title.FontSize = 30.0;
+		_title.FontFamily = Surfaces.Display;
 		_title.TextTrimming = TextTrimming.CharacterEllipsis;
-		_artist.Foreground = ReminderTheme.Muted;
+		_artist.FontSize = 14.0;
+		_artist.Opacity = 0.85;
 		_artist.TextTrimming = TextTrimming.CharacterEllipsis;
-		_next.Foreground = ReminderTheme.Muted;
+		_next.Opacity = 0.7;
 		_next.FontSize = 12.0;
 		_next.TextTrimming = TextTrimming.CharacterEllipsis;
 		_next.Margin = new Thickness(0.0, 4.0, 0.0, 0.0);
@@ -107,22 +108,21 @@ internal sealed class MusicTab : Border
 		actions.Children.Add(ActionButton("⛶  " + Loc.T("На весь экран"), () => NowPlayingWindow.Toggle(idle: false)));
 		Grid.SetColumn(actions, 2);
 		card.Children.Add(actions);
-		Color a = ReminderTheme.Accent.Color;
-		Color s = ReminderTheme.Surface.Color;
-		sp.Children.Add(new Border
+		// Та же сцена, что в плеере: обложка над холмами, Мета танцует рядом.
+		card.Margin = new Thickness(24.0, 20.0, 20.0, 24.0);
+		MusicStage land = new MusicStage(ReminderTheme.Accent, ReminderTheme.Accent) { Ground = 226.0 };
+		StageMeta meta = new StageMeta(() => _player?.IsPlaying == true) { Width = 190.0, Height = 226.0, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0.0, 0.0, 218.0, 0.0) };
+		Grid stage = new Grid { Height = 236.0, Margin = new Thickness(0.0, 14.0, 0.0, 16.0) };
+		stage.SizeChanged += delegate
 		{
-			CornerRadius = new CornerRadius(26.0),
-			Padding = new Thickness(18.0),
-			Margin = new Thickness(0.0, 14.0, 0.0, 18.0),
-			Background = new LinearGradientBrush(Color.FromArgb(110, a.R, a.G, a.B), Color.FromArgb(225, s.R, s.G, s.B), 20.0),
-			Child = card
-		});
+			stage.Clip = new RectangleGeometry(new Rect(0.0, 0.0, stage.ActualWidth, stage.ActualHeight), 24.0, 24.0);
+		};
+		stage.Children.Add(land);
+		stage.Children.Add(meta);
+		stage.Children.Add(card);
+		sp.Children.Add(stage);
 		sp.Children.Add(Muted(Loc.T("Клавиши: Ctrl+Alt+Пробел — пауза, Ctrl+Alt+←/→ — треки, Ctrl+Alt+M — мини-плеер, Ctrl+Alt+F — весь экран."), 0.0));
-		sp.Children.Add(new TextBlock { Text = Loc.T("Недавно играло"), FontSize = 17.0, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0.0, 18.0, 0.0, 2.0) });
-		System.Windows.Shapes.Path squiggle = CoverShapes.Squiggle(46.0, ReminderTheme.Accent);
-		squiggle.Margin = new Thickness(1.0, 0.0, 0.0, 8.0);
-		squiggle.HorizontalAlignment = HorizontalAlignment.Left;
-		sp.Children.Add(squiggle);
+		sp.Children.Add(new TextBlock { Text = Loc.T("Недавно играло"), FontSize = 19.0, FontFamily = Surfaces.Display, Margin = new Thickness(0.0, 18.0, 0.0, 12.0) });
 		sp.Children.Add(_recent);
 		return sp;
 	}
@@ -160,7 +160,7 @@ internal sealed class MusicTab : Border
 		_title.Text = t?.FullTitle ?? Loc.T("Ничего не играет");
 		ArtistLinks.Fill(_artist, t, t?.ArtistText ?? (_player?.Yandex == null ? Loc.T("Откройте плеер и войдите в Яндекс Музыку") : Loc.T("Запустите «Мою волну» или выберите трек")), ReminderTheme.Accent);
 		_cover.Source = CoverCache.Get(t?.Cover(200), 248);
-		_play.Content = _player != null && _player.IsPlaying ? "⏸" : "▶";
+		_play.Content = new TextBlock { Text = _player != null && _player.IsPlaying ? "\uE769" : "\uE768", FontFamily = new FontFamily("Segoe MDL2 Assets") };
 		string next = "";
 		if (_player != null)
 		{
@@ -259,7 +259,7 @@ internal sealed class MusicTab : Border
 
 	private static Button ActionButton(string text, Action click, bool accent = false)
 	{
-		Button b = new Button { Content = text, MinWidth = 190.0, Margin = new Thickness(0.0, 3.0, 0.0, 3.0), Padding = new Thickness(14.0, 7.0, 14.0, 7.0), HorizontalContentAlignment = HorizontalAlignment.Left };
+		Button b = new Button { Content = Metamorph.App.Music.Components.MusicButton.Glyph(text), MinWidth = 190.0, Margin = new Thickness(0.0, 3.0, 0.0, 3.0), Padding = new Thickness(14.0, 7.0, 14.0, 7.0), HorizontalContentAlignment = HorizontalAlignment.Left };
 		if (accent)
 		{
 			b.Background = ReminderTheme.Accent;

@@ -43,7 +43,7 @@ internal sealed class MiniPlayerWindow : Window
 		FontSize = 13.0;
 		UseLayoutRounding = true;
 		Width = 410.0;
-		Height = 128.0;
+		Height = 142.0;
 		Rect area = SystemParameters.WorkArea;
 		double left = player.Settings.MiniLeft ?? (area.Right - Width - 12.0);
 		double top = player.Settings.MiniTop ?? (area.Bottom - Height - 12.0);
@@ -138,10 +138,10 @@ internal sealed class MiniPlayerWindow : Window
 			Margin = new Thickness(12.0, 0.0, 6.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Center
 		};
-		_title.FontWeight = FontWeights.SemiBold;
-		_title.FontSize = 14.0;
+		_title.FontFamily = Metamorph.App.Infrastructure.Surfaces.Display;
+		_title.FontSize = 15.0;
 		_title.TextTrimming = TextTrimming.CharacterEllipsis;
-		_artist.Foreground = MusicTheme.Muted;
+		_artist.Opacity = 0.78;
 		_artist.FontSize = 12.0;
 		_artist.TextTrimming = TextTrimming.CharacterEllipsis;
 		middle.Children.Add(_title);
@@ -160,12 +160,12 @@ internal sealed class MiniPlayerWindow : Window
 		Grid.SetColumn(middle, 1);
 		grid.Children.Add(middle);
 		StackPanel side = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
-		side.Children.Add(Small("⤢", MusicHub.Show, Loc.T("Открыть большое окно")));
+		side.Children.Add(Small("⛶", MusicHub.Show, Loc.T("Открыть большое окно")));
 		side.Children.Add(Small("✕", Close, Loc.T("Закрыть мини-плеер (музыка продолжит играть)")));
 		Grid.SetColumn(side, 2);
 		grid.Children.Add(side);
 		_track.Height = 4.0;
-		_track.Margin = new Thickness(0.0, 10.0, 0.0, 0.0);
+		_track.Margin = new Thickness(0.0, 8.0, 0.0, 0.0);
 		_track.Children.Add(new Border { CornerRadius = new CornerRadius(2.0), Background = MusicTheme.Surface });
 		_fill.CornerRadius = new CornerRadius(2.0);
 		_fill.Background = MusicTheme.Accent;
@@ -175,16 +175,23 @@ internal sealed class MiniPlayerWindow : Window
 		Grid.SetRow(_track, 1);
 		Grid.SetColumnSpan(_track, 3);
 		grid.Children.Add(_track);
+		grid.Margin = new Thickness(12.0, 10.0, 12.0, 10.0);
+		Grid face = new Grid();
+		face.SizeChanged += delegate
+		{
+			face.Clip = new RectangleGeometry(new Rect(0.0, 0.0, face.ActualWidth, face.ActualHeight), 21.0, 21.0);
+		};
+		face.Children.Add(new MusicStage(MusicTheme.Accent, MusicTheme.Accent) { Ground = 106.0 });
+		face.Children.Add(grid);
 		return new Border
 		{
 			Margin = new Thickness(10.0),
-			CornerRadius = new CornerRadius(18.0),
+			CornerRadius = new CornerRadius(22.0),
 			Background = MusicTheme.Alpha(MusicTheme.Bar, 0.97),
 			BorderBrush = MusicTheme.Alpha(MusicTheme.Muted, 0.3),
 			BorderThickness = new Thickness(1.0),
-			Padding = new Thickness(10.0),
 			Effect = new DropShadowEffect { BlurRadius = 14.0, ShadowDepth = 2.0, Opacity = 0.4, Color = Colors.Black },
-			Child = grid
+			Child = face
 		};
 	}
 
@@ -192,7 +199,7 @@ internal sealed class MiniPlayerWindow : Window
 	{
 		Button b = new Button
 		{
-			Content = text,
+			Content = Metamorph.App.Music.Components.MusicButton.Glyph(text),
 			Background = Brushes.Transparent,
 			Padding = new Thickness(8.0, 3.0, 8.0, 3.0),
 			Margin = new Thickness(1.0),
@@ -237,14 +244,14 @@ internal sealed class MiniPlayerWindow : Window
 			_cover.Source = CoverCache.Get(t?.Cover(200), 148);
 		}
 		bool liked = _player.IsLiked(t);
-		_like.Content = liked ? "♥" : "♡";
+		_like.Content = Metamorph.App.Music.Components.MusicButton.Glyph(liked ? "♥" : "♡");
 		_like.Foreground = liked ? MusicTheme.Accent : MusicTheme.Fg;
 		UpdateProgress();
 	}
 
 	private void UpdateProgress()
 	{
-		_play.Content = _player.IsLoading ? "…" : (_player.IsPlaying ? "⏸" : "▶");
+		_play.Content = Metamorph.App.Music.Components.MusicButton.Glyph(_player.IsLoading ? "…" : (_player.IsPlaying ? "⏸" : "▶"));
 		double duration = _player.Duration.TotalSeconds;
 		double share = duration > 0.0 ? Math.Clamp(_player.Position.TotalSeconds / duration, 0.0, 1.0) : 0.0;
 		_fill.Width = Math.Max(0.0, _track.ActualWidth * share);

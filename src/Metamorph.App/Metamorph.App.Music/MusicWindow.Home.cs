@@ -1,3 +1,4 @@
+using Metamorph.App.Infrastructure;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,8 +34,8 @@ internal sealed partial class MusicWindow
 		page.Children.Add(new TextBlock
 		{
 			Text = Greeting(),
-			FontSize = 26.0,
-			FontWeight = FontWeights.SemiBold,
+			FontSize = 30.0,
+			FontFamily = Surfaces.Display,
 			Margin = new Thickness(2.0, 0.0, 0.0, 16.0)
 		});
 		page.Children.Add(BuildWaveHero());
@@ -116,41 +117,17 @@ internal sealed partial class MusicWindow
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		double radius = Math.Min(40.0, Math.Max(10.0, MusicTheme.CoverRadius * 2.0));
 		MusicTrack? now = _player.IsMyWave ? _player.Current : null;
-		Grid coverGrid = new Grid();
-		coverGrid.Children.Add(new TextBlock
-		{
-			Text = "🌊",
-			FontSize = 72.0,
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center
-		});
-		ImageSource? image = CoverCache.Get(now?.Cover(400), 352);
-		if (image != null)
-		{
-			coverGrid.Children.Add(new Image { Source = image, Stretch = Stretch.UniformToFill });
-		}
-		Border cover = new Border
-		{
-			Width = 176.0,
-			Height = 176.0,
-			CornerRadius = new CornerRadius(radius),
-			Background = MusicTheme.Alpha(MusicTheme.Bg, 0.35),
-			Clip = CoverShapes.Get(CoverShapes.ForHero(), 176.0),
-			Child = coverGrid
-		};
-		Add(grid, cover, 0);
 		StackPanel info = new StackPanel
 		{
-			Margin = new Thickness(26.0, 0.0, 16.0, 0.0),
+			Margin = new Thickness(8.0, 0.0, 16.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Center
 		};
 		info.Children.Add(new TextBlock
 		{
 			Text = Loc.T("Моя волна"),
-			FontSize = 40.0,
-			FontWeight = FontWeights.Bold
+			FontSize = 44.0,
+			FontFamily = Surfaces.Display
 		});
 		TextBlock nowText = new TextBlock
 		{
@@ -190,33 +167,6 @@ internal sealed partial class MusicWindow
 		}
 		info.Children.Add(diversity);
 		Add(grid, info, 1);
-		if (_player.IsMyWave)
-		{
-			StackPanel upcoming = new StackPanel
-			{
-				Orientation = Orientation.Horizontal,
-				VerticalAlignment = VerticalAlignment.Center,
-				Margin = new Thickness(0.0, 0.0, 18.0, 0.0)
-			};
-			foreach (int index in _player.Queue.UpcomingIndices(3).Skip(1))
-			{
-				MusicTrack t = _player.Queue.Items[index];
-				double r = Math.Min(16.0, radius / 2.0);
-				upcoming.Children.Add(new Border
-				{
-					Width = 70.0,
-					Height = 70.0,
-					CornerRadius = new CornerRadius(r),
-					Background = MusicTheme.Alpha(MusicTheme.Bg, 0.35),
-					Clip = CoverShapes.Get(CoverShapes.ForTrack(), 70.0),
-					Margin = new Thickness(0.0, 0.0, 10.0, 0.0),
-					Opacity = 0.9,
-					ToolTip = Loc.F("Дальше: {0}", t.ArtistText + " — " + t.FullTitle),
-					Child = new Image { Source = CoverCache.Get(t.Cover(200), 140), Stretch = Stretch.UniformToFill }
-				});
-			}
-			Add(grid, upcoming, 2);
-		}
 		_heroPlayGlyph = new TextBlock
 		{
 			FontSize = 30.0,

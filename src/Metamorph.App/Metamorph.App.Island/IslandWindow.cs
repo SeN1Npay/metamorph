@@ -119,9 +119,9 @@ internal sealed class IslandWindow : Window
 
 	private readonly TextBlock _idleClock = new TextBlock();
 
-	private readonly Border _compactArt = new Border();
+	private readonly Border _compactArt = new CutBorder { Cut = 5.0 };
 
-	private readonly Border _bigArt = new Border();
+	private readonly Border _bigArt = new CutBorder { Cut = 14.0 };
 
 	private readonly TextBlock _compactTitle = new TextBlock();
 
@@ -600,7 +600,10 @@ internal sealed class IslandWindow : Window
 		{
 			Orientation = System.Windows.Controls.Orientation.Horizontal,
 			VerticalAlignment = VerticalAlignment.Center,
-			Height = height
+			Height = height,
+			// Спектр наклонён тем же углом, что и всё остальное.
+			RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
+			RenderTransform = new SkewTransform(-19.8, 0.0)
 		};
 		LinearGradientBrush linearGradientBrush = new LinearGradientBrush(((SolidColorBrush)_accent).Color, ((SolidColorBrush)_accent2).Color, 90.0);
 		linearGradientBrush.Freeze();
@@ -611,8 +614,6 @@ internal sealed class IslandWindow : Window
 			{
 				Width = width,
 				Height = height,
-				RadiusX = width / 2.0,
-				RadiusY = width / 2.0,
 				Fill = linearGradientBrush,
 				Margin = new Thickness((i == 0) ? 0.0 : gap, 0.0, 0.0, 0.0),
 				RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
@@ -622,11 +623,10 @@ internal sealed class IslandWindow : Window
 		return stackPanel;
 	}
 
-	private Border Art(Border b, double size, double radius)
+	private Border Art(Border b, double size)
 	{
 		double width = (b.Height = size);
 		b.Width = width;
-		b.CornerRadius = new CornerRadius(radius);
 		b.Background = _surface;
 		b.VerticalAlignment = VerticalAlignment.Center;
 		b.Child = new TextBlock
@@ -676,7 +676,7 @@ internal sealed class IslandWindow : Window
 				}
 			}
 		};
-		Border border = Art(_compactArt, height - 12, 6.0);
+		Border border = Art(_compactArt, height - 12);
 		border.Margin = new Thickness(6.0, 0.0, 0.0, 0.0);
 		if (!_s.AlbumArt)
 		{
@@ -715,7 +715,7 @@ internal sealed class IslandWindow : Window
 			Height = 64.0,
 			LastChildFill = true
 		};
-		Border border = Art(_bigArt, 64.0, 12.0);
+		Border border = Art(_bigArt, 64.0);
 		if (!_s.AlbumArt)
 		{
 			border.Visibility = Visibility.Collapsed;
@@ -735,7 +735,10 @@ internal sealed class IslandWindow : Window
 			VerticalAlignment = VerticalAlignment.Center,
 			Margin = new Thickness(_s.AlbumArt ? 14 : 0, 0.0, 0.0, 0.0)
 		};
-		stackPanel3.Children.Add(Text(_title, 15.0, _fg, FontWeights.SemiBold));
+		Text(_title, 18.0, _fg, FontWeights.SemiBold);
+		_title.FontFamily = Surfaces.Display;
+		_title.FontStretch = FontStretches.SemiCondensed;
+		stackPanel3.Children.Add(_title);
 		stackPanel3.Children.Add(Text(_artist, 12.5, _muted));
 		stackPanel3.Children.Add(Text(_source, 11.0, _muted));
 		_artist.Margin = new Thickness(0.0, 2.0, 0.0, 0.0);
@@ -803,17 +806,19 @@ internal sealed class IslandWindow : Window
 		};
 		grid.ColumnDefinitions.Add(_progressDone);
 		grid.ColumnDefinitions.Add(_progressLeft);
-		Border element = new Border
+		Border element = new CutBorder
 		{
-			Background = _surface,
-			CornerRadius = new CornerRadius(2.5)
+			Shape = CutShape.Slant,
+			Cut = 2.0,
+			Background = _surface
 		};
 		Grid.SetColumnSpan(element, 2);
 		grid.Children.Add(element);
-		grid.Children.Add(new Border
+		grid.Children.Add(new CutBorder
 		{
-			Background = _accent,
-			CornerRadius = new CornerRadius(2.5)
+			Shape = CutShape.Slant,
+			Cut = 2.0,
+			Background = _accent
 		});
 		seekArea.Children.Add(grid);
 		Grid.SetColumn(seekArea, 1);
@@ -833,11 +838,17 @@ internal sealed class IslandWindow : Window
 			MediaCommand(MediaInfo.PreviousAsync);
 		}));
 		_playGlyph.Text = "\ue768";
-		TextBlock textBlock = Glyph("\ue768", 24.0, delegate
+		// Главное действие острова: единственная залитая кнопка.
+		TextBlock textBlock = Glyph("\ue768", 16.0, null, Surfaces.TextOn(_accent));
+		CutBorder play = new CutBorder { Shape = CutShape.Slant, Cut = 11.0, Width = 62.0, Height = 30.0, Background = _accent, Child = textBlock, Cursor = System.Windows.Input.Cursors.Hand };
+		play.MouseEnter += delegate { play.Opacity = 0.86; };
+		play.MouseLeave += delegate { play.Opacity = 1.0; };
+		play.MouseLeftButtonUp += delegate(object _, MouseButtonEventArgs e)
 		{
-			MediaCommand(MediaInfo.PlayPauseAsync);
-		});
-		stackPanel4.Children.Add(textBlock);
+			Safe(delegate { MediaCommand(MediaInfo.PlayPauseAsync); });
+			e.Handled = true;
+		};
+		stackPanel4.Children.Add(play);
 		stackPanel4.Children.Add(Glyph("\ue893", 18.0, delegate
 		{
 			MediaCommand(MediaInfo.NextAsync);
@@ -859,7 +870,9 @@ internal sealed class IslandWindow : Window
 			HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center
 		};
-		Text(_infoTime, 34.0, _fg, FontWeights.Light).HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+		Text(_infoTime, 42.0, _fg, FontWeights.SemiBold).HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+		_infoTime.FontFamily = Surfaces.Display;
+		_infoTime.FontStretch = FontStretches.SemiCondensed;
 		Text(_infoDate, 13.0, _muted).HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
 		Text(_infoStatus, 12.0, _accent).HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
 		_infoStatus.Margin = new Thickness(0.0, 6.0, 0.0, 0.0);
@@ -899,17 +912,19 @@ internal sealed class IslandWindow : Window
 		_activityBar.VerticalAlignment = VerticalAlignment.Center;
 		_activityBar.ColumnDefinitions.Add(_activityDone);
 		_activityBar.ColumnDefinitions.Add(_activityLeft);
-		Border element = new Border
+		Border element = new CutBorder
 		{
-			Background = _surface,
-			CornerRadius = new CornerRadius(2.5)
+			Shape = CutShape.Slant,
+			Cut = 2.0,
+			Background = _surface
 		};
 		Grid.SetColumnSpan(element, 2);
 		_activityBar.Children.Add(element);
-		_activityBar.Children.Add(new Border
+		_activityBar.Children.Add(new CutBorder
 		{
-			Background = _accent,
-			CornerRadius = new CornerRadius(2.5)
+			Shape = CutShape.Slant,
+			Cut = 2.0,
+			Background = _accent
 		});
 		Grid.SetColumn(_activityLabel, 1);
 		Grid.SetColumn(_activityBar, 1);

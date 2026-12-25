@@ -272,50 +272,38 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 	{
 		StackPanel stackPanel = new StackPanel
 		{
+			Orientation = System.Windows.Controls.Orientation.Horizontal,
 			HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center
 		};
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "\ud83c\udf9e  ▶  \ud83d\uddbc",
-			FontSize = 26.0,
-			HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-			Foreground = Ui.Res("SubTextBrush")
-		});
-		stackPanel.Children.Add(new TextBlock
-		{
 			Text = Loc.T("Перетащите сюда GIF, видео или картинку"),
 			FontSize = 15.0,
 			FontWeight = FontWeights.SemiBold,
-			HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-			Margin = new Thickness(0.0, 6.0, 0.0, 8.0)
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(0.0, 0.0, 22.0, 0.0)
 		});
 		System.Windows.Controls.Button button = Ui.Button("Добавить GIF, видео или картинку…", AddFile, primary: true);
-		button.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+		button.Margin = new Thickness(0.0);
 		stackPanel.Children.Add(button);
-		Border obj = new Border
-		{
-			Height = 150.0,
-			Margin = new Thickness(0.0, 4.0, 0.0, 6.0),
-			CornerRadius = new CornerRadius(0.0),
-			BorderThickness = new Thickness(2.0),
-			Background = Ui.Res("CardBrush"),
-			AllowDrop = true,
-			Child = stackPanel
-		};
 		Rectangle dash = new Rectangle
 		{
 			StrokeDashArray = new DoubleCollection { 4.0, 3.0 },
 			StrokeThickness = 2.0,
-			RadiusX = 12.0,
-			RadiusY = 12.0,
-			Stroke = Ui.Res("BorderBrush"),
-			Width = 400.0,
-			Height = 150.0
+			RadiusX = 18.0,
+			RadiusY = 18.0,
+			Stroke = Ui.Res("BorderBrush")
 		};
-		obj.BorderBrush = new VisualBrush(dash)
+		Grid zone = new Grid { Background = System.Windows.Media.Brushes.Transparent };
+		zone.Children.Add(dash);
+		zone.Children.Add(stackPanel);
+		Border obj = new Border
 		{
-			Stretch = Stretch.Fill
+			Height = 78.0,
+			Margin = new Thickness(0.0, 4.0, 0.0, 14.0),
+			AllowDrop = true,
+			Child = zone
 		};
 		obj.DragOver += delegate(object _, System.Windows.DragEventArgs e)
 		{
@@ -448,8 +436,8 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		};
 		Grid grid = new Grid
 		{
-			Height = 110.0,
-			ClipToBounds = true,
+			Height = 150.0,
+			Clip = new RectangleGeometry(new Rect(0.0, 0.0, 250.0, 150.0), 13.0, 13.0),
 			Background = Ui.Res("PanelBrush")
 		};
 		grid.Children.Add(new TextBlock
@@ -462,8 +450,6 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		});
 		Border element = new Border
 		{
-			CornerRadius = new CornerRadius(9.0, 9.0, 0.0, 0.0),
-			ClipToBounds = true,
 			Child = grid
 		};
 		Grid target = grid;
@@ -536,12 +522,13 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 			};
 		}
 		Border border = new Border();
-		border.Width = 196.0;
-		border.Margin = new Thickness(0.0, 0.0, 12.0, 12.0);
-		border.CornerRadius = new CornerRadius(0.0);
+		border.Width = 260.0;
+		border.Padding = new Thickness(2.0);
+		border.Margin = new Thickness(0.0, 0.0, 14.0, 14.0);
+		border.CornerRadius = new CornerRadius(18.0);
 		border.Background = Ui.Res("CardBrush");
-		border.BorderBrush = Ui.Res("BorderBrush");
-		border.BorderThickness = new Thickness(2.0);
+		border.BorderBrush = Ui.Res("CardBrush");
+		border.BorderThickness = new Thickness(3.0);
 		border.Cursor = System.Windows.Input.Cursors.Hand;
 		border.Child = grid2;
 		border.Tag = path2;
@@ -804,7 +791,7 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 			foreach (Border item in _library.Children.OfType<Border>().Concat(_engine.Children.OfType<Border>()))
 			{
 				string text = @override?.Path;
-				item.BorderBrush = ((text != null && string.Equals(item.Tag as string, text, StringComparison.OrdinalIgnoreCase)) ? Ui.Res("AccentBrush") : Ui.Res("BorderBrush"));
+				item.BorderBrush = ((text != null && string.Equals(item.Tag as string, text, StringComparison.OrdinalIgnoreCase)) ? Ui.Res("AccentBrush") : Ui.Res("CardBrush"));
 			}
 			WallpaperMedia wallpaperMedia = WallpaperLibrary.MediaOf(@override?.Path);
 			_fit.SelectedIndex = Math.Max(0, Array.IndexOf(FitOptions, @override?.Style ?? WallpaperStyle.Fill));

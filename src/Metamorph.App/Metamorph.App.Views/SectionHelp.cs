@@ -46,7 +46,7 @@ internal static class SectionHelp
 			FontWeight = FontWeights.Bold,
 			HorizontalAlignment = HorizontalAlignment.Right,
 			VerticalAlignment = VerticalAlignment.Top,
-			Margin = id == "home" || id == "themes" ? new Thickness(0.0, 18.0, 28.0, 0.0) : new Thickness(0.0, -42.0, 28.0, 0.0),
+			Margin = id == "home" ? new Thickness(0.0, -44.0, 36.0, 0.0) : id == "themes" ? new Thickness(0.0, -58.0, 36.0, 0.0) : new Thickness(0.0, -66.0, 24.0, 0.0),
 			Cursor = System.Windows.Input.Cursors.Hand,
 			ToolTip = Loc.T(text)
 		};

@@ -1,3 +1,4 @@
+using System.Windows.Media;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -165,14 +166,15 @@ internal sealed class GalleryView : UserControl
 		GalleryEntry entry2 = entry;
 		StackPanel stackPanel = new StackPanel
 		{
-			Width = 250.0
+			Width = 292.0
 		};
 		// Предпросмотр до установки (1.8): миниатюра рабочего стола в цветах темы из index.json, без скачивания темы.
 		if (entry2.Preview.Count > 0)
 		{
 			try
 			{
-				FrameworkElement preview = ThemePreview.Build(ThemePreview.FromGallery(entry2.Preview), null, null, 222.0);
+				FrameworkElement preview = ThemePreview.Build(ThemePreview.FromGallery(entry2.Preview), null, null, 292.0);
+				preview.Clip = new RectangleGeometry(new Rect(0.0, 0.0, 292.0, 292.0 * 180.0 / 320.0), 13.0, 13.0);
 				preview.Margin = new Thickness(0.0, 0.0, 0.0, 10.0);
 				stackPanel.Children.Add(preview);
 			}
@@ -192,10 +194,10 @@ internal sealed class GalleryView : UserControl
 			{
 				stackPanel2.Children.Add(new Border
 				{
-					Width = 22.0,
-					Height = 22.0,
-					CornerRadius = new CornerRadius(0.0),
-					Margin = new Thickness(0.0, 0.0, 5.0, 0.0),
+					Width = 20.0,
+					Height = 20.0,
+					CornerRadius = new CornerRadius(10.0),
+					Margin = new Thickness(0.0, 0.0, -5.0, 0.0),
 					Background = BrushFactory.Solid(item)
 				});
 			}
@@ -207,8 +209,8 @@ internal sealed class GalleryView : UserControl
 		stackPanel.Children.Add(new TextBlock
 		{
 			Text = entry2.Name,
-			FontSize = 15.0,
-			FontWeight = FontWeights.SemiBold
+			FontSize = 20.0,
+			FontFamily = Surfaces.Display
 		});
 		if (entry2.Author.Length > 0)
 		{
@@ -251,10 +253,10 @@ internal sealed class GalleryView : UserControl
 			Child = stackPanel,
 			Background = Ui.Res("CardBrush"),
 			BorderBrush = Ui.Res("BorderBrush"),
-			BorderThickness = new Thickness(1.0),
-			CornerRadius = new CornerRadius(0.0),
-			Padding = new Thickness(14.0),
-			Margin = new Thickness(0.0, 0.0, 12.0, 12.0)
+			BorderThickness = new Thickness(0.0),
+			CornerRadius = new CornerRadius(20.0),
+			Padding = new Thickness(8.0, 8.0, 8.0, 10.0),
+			Margin = new Thickness(0.0, 0.0, 14.0, 14.0)
 		};
 	}
 }

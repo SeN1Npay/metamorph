@@ -29,7 +29,7 @@ internal static class TitleBar
 				Height = Height,
 				Background = Brushes.Transparent
 			};
-			bar.SetResourceReference(Panel.BackgroundProperty, "PanelBrush");
+			bar.SetResourceReference(Panel.BackgroundProperty, "BaseBrush");
 			bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 			bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 			bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -41,15 +41,14 @@ internal static class TitleBar
 			};
 			foreach (string key in new[] { "AccentBrush", "Accent2Brush", "TextBrush" })
 			{
-				CutBorder blade = new CutBorder { Shape = CutShape.Slant, Cut = 4.0, Width = 9.0, Height = 11.0, Margin = new Thickness(0.0, 0.0, -2.0, 0.0), VerticalAlignment = VerticalAlignment.Center };
+				CutBorder blade = new CutBorder { Shape = CutShape.Slant, Width = 10.0, Height = 10.0, Margin = new Thickness(0.0, 0.0, -3.0, 0.0), VerticalAlignment = VerticalAlignment.Center };
 				blade.SetResourceReference(Border.BackgroundProperty, key);
 				caption.Children.Add(blade);
 			}
 			TextBlock name = new TextBlock
 			{
 				Text = title,
-				FontFamily = new FontFamily("Bahnschrift, Segoe UI"),
-				FontSize = 13.0,
+								FontSize = 12.5,
 				Margin = new Thickness(11.0, 0.0, 0.0, 0.0),
 				VerticalAlignment = VerticalAlignment.Center
 			};

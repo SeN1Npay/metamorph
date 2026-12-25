@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Services;
 
@@ -80,13 +81,14 @@ public sealed class WorkspacesModule : BarModule
 				VerticalAlignment = VerticalAlignment.Center,
 				HorizontalAlignment = HorizontalAlignment.Center
 			};
-			Border border = new Border
+			CutBorder border = new CutBorder
 			{
+				Shape = CutShape.Slant,
+				Cut = 6.0,
 				Child = child,
-				MinWidth = 20.0,
-				Padding = new Thickness(6.0, 0.0, 6.0, 0.0),
-				Margin = new Thickness(2.0, 3.0, 2.0, 3.0),
-				CornerRadius = new CornerRadius(6.0),
+				MinWidth = 26.0,
+				Padding = new Thickness(9.0, 0.0, 9.0, 0.0),
+				Margin = new Thickness(-1.0, 3.0, -1.0, 3.0),
 				Background = (flag ? _context.Accent : Brushes.Transparent),
 				Cursor = Cursors.Hand
 			};

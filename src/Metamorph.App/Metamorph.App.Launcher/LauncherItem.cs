@@ -2,4 +2,4 @@ using System;
 
 namespace Metamorph.App.Launcher;
 
-internal sealed record LauncherItem(string Title, string Subtitle, string Glyph, Action Execute, string? IconPath = null, nint Window = 0);
+internal sealed record LauncherItem(string Title, string Subtitle, string Glyph, Action Execute, string? IconPath = null, nint Window = 0, System.Collections.Generic.IReadOnlyList<string>? Swatches = null);

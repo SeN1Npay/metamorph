@@ -25,32 +25,21 @@ public partial class MainWindow
 		      <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
 		      <Setter Property="FontSize" Value="13.5"/>
 		      <Setter Property="Cursor" Value="Hand"/>
-		      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		      <Setter Property="FocusVisualStyle"><Setter.Value><Style TargetType="Control"><Setter Property="Template"><Setter.Value><ControlTemplate><Rectangle Margin="-2" RadiusX="20" RadiusY="20" StrokeThickness="2" Stroke="{DynamicResource TextBrush}"/></ControlTemplate></Setter.Value></Setter></Style></Setter.Value></Setter>
 		      <Setter Property="Template">
 		        <Setter.Value>
 		          <ControlTemplate TargetType="TabItem">
-		            <StackPanel>
-		              <TextBlock x:Name="Group" Text="{Binding Path=(mm:Nav.Group), RelativeSource={RelativeSource TemplatedParent}}" Margin="22,15,0,5" FontSize="12" Foreground="{DynamicResource SubTextBrush}" Opacity="0.75"/>
-		              <Grid x:Name="Row" Height="33" Background="Transparent">
-		                <mm:CutBorder x:Name="Hover" Shape="Blade" Cut="12" Margin="0,0,14,0" Background="{DynamicResource CardHoverBrush}" RenderTransformOrigin="0,0.5">
-		                  <mm:CutBorder.RenderTransform><ScaleTransform x:Name="HoverX" ScaleX="0"/></mm:CutBorder.RenderTransform>
-		                </mm:CutBorder>
-		                <mm:CutBorder x:Name="Focus" Shape="Blade" Cut="12" Margin="0,0,14,0" BorderThickness="1" BorderBrush="{DynamicResource TextBrush}" Visibility="Collapsed"/>
-		                <ContentPresenter x:Name="Head" ContentSource="Header" Margin="22,0,0,0" VerticalAlignment="Center"/>
-		              </Grid>
-		            </StackPanel>
+		            <Grid Height="36" Margin="0,0,4,0" Background="Transparent">
+		              <mm:CutBorder x:Name="Pill" Shape="Slant" Background="{DynamicResource TextBrush}" Opacity="0"/>
+		              <ContentPresenter ContentSource="Header" Margin="14,0,16,0" VerticalAlignment="Center"/>
+		            </Grid>
 		            <ControlTemplate.Triggers>
-		              <Trigger Property="mm:Nav.Group" Value="{x:Null}"><Setter TargetName="Group" Property="Visibility" Value="Collapsed"/></Trigger>
-		              <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-		                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-		                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverX" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
-		                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverX" Storyboard.TargetProperty="ScaleX" To="0" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
-		              </Trigger>
-		              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="Visibility" Value="Visible"/></Trigger>
+		              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter TargetName="Pill" Property="Opacity" Value="0.1"/></Trigger>
 		              <Trigger Property="IsSelected" Value="True">
 		                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
 		                <Setter Property="FontWeight" Value="SemiBold"/>
-		                <Setter TargetName="Hover" Property="Visibility" Value="Hidden"/>
+		                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource AccentBrush}"/>
+		                <Setter TargetName="Pill" Property="Opacity" Value="1"/>
 		              </Trigger>
 		            </ControlTemplate.Triggers>
 		          </ControlTemplate>
@@ -63,39 +52,25 @@ public partial class MainWindow
 		      <Setter Property="Template">
 		        <Setter.Value>
 		          <ControlTemplate TargetType="ListBoxItem">
-		            <Grid x:Name="Fan" Height="46" Margin="0,0,26,3" Background="Transparent">
+		            <Grid Width="138" Height="176" Margin="0,14,12,6" Background="Transparent">
 		              <Grid.RenderTransform><TranslateTransform x:Name="Out"/></Grid.RenderTransform>
-		              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-		              <mm:CutBorder Shape="Blade" Cut="17" Background="{Binding Swatches[0]}"/>
-		              <mm:CutBorder x:Name="Edge" Grid.ColumnSpan="2" Shape="Blade" Cut="17" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" Panel.ZIndex="2"/>
-		              <StackPanel Margin="16,0,20,0" VerticalAlignment="Center">
-		                <TextBlock x:Name="Title" Text="{Binding Name}" Foreground="{Binding Swatches[2]}" FontFamily="{DynamicResource DisplayFont}" FontStretch="SemiCondensed" FontSize="16" TextTrimming="CharacterEllipsis"/>
-		              </StackPanel>
-		              <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="-17,0,0,0">
-		                <mm:CutBorder Shape="Slant" Cut="17" Width="26" Background="{Binding Swatches[3]}"/>
-		                <mm:CutBorder Shape="Slant" Cut="17" Width="26" Margin="-17,0,0,0" Background="{Binding Swatches[4]}"/>
-		                <mm:CutBorder Shape="Slant" Cut="17" Width="26" Margin="-17,0,0,0" Background="{Binding Swatches[6]}"/>
-		                <mm:CutBorder Shape="Slant" Cut="17" Width="84" Margin="-17,0,0,0" Background="{Binding PreviewBrush}"/>
-		              </StackPanel>
+		              <mm:CutBorder Cut="14" Background="{Binding PreviewBrush}"/>
+		              <mm:CutBorder Cut="14" Background="{Binding Swatches[0]}" Opacity="0.45"/>
+		              <Canvas>
+		                <Ellipse Canvas.Left="50" Canvas.Top="16" Width="72" Height="72" Fill="{Binding Swatches[3]}"/>
+		                <Ellipse Canvas.Left="28" Canvas.Top="56" Width="40" Height="40" Fill="{Binding Swatches[4]}"/>
+		                <Ellipse Canvas.Left="74" Canvas.Top="80" Width="22" Height="22" Fill="{Binding Swatches[6]}"/>
+		              </Canvas>
+		              <TextBlock Text="{Binding Name}" Margin="14,0,10,13" VerticalAlignment="Bottom" MaxHeight="44" Foreground="{Binding Swatches[2]}" FontFamily="{DynamicResource DisplayFont}" FontSize="15" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+		              <mm:CutBorder x:Name="Edge" Cut="14" BorderThickness="3" BorderBrush="Transparent"/>
 		            </Grid>
 		            <ControlTemplate.Triggers>
-		              <MultiTrigger>
-		                <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="IsSelected" Value="False"/></MultiTrigger.Conditions>
-		                <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/>
-		              </MultiTrigger>
+		              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/></Trigger>
 		              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource TextBrush}"/></Trigger>
 		              <Trigger Property="IsSelected" Value="True">
 		                <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-		                <Setter TargetName="Edge" Property="BorderThickness" Value="2"/>
-		                <Setter TargetName="Title" Property="FontWeight" Value="SemiBold"/>
-		                <Trigger.EnterActions><BeginStoryboard><Storyboard>
-		                  <DoubleAnimation Storyboard.TargetName="Fan" Storyboard.TargetProperty="Height" To="70" Duration="0:0:0.3"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.35"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-		                  <DoubleAnimation Storyboard.TargetName="Out" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.3"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.35"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-		                </Storyboard></BeginStoryboard></Trigger.EnterActions>
-		                <Trigger.ExitActions><BeginStoryboard><Storyboard>
-		                  <DoubleAnimation Storyboard.TargetName="Fan" Storyboard.TargetProperty="Height" To="46" Duration="0:0:0.2"/>
-		                  <DoubleAnimation Storyboard.TargetName="Out" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.2"/>
-		                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+		                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Out" Storyboard.TargetProperty="Y" To="-10" Duration="0:0:0.3"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
+		                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Out" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
 		              </Trigger>
 		            </ControlTemplate.Triggers>
 		          </ControlTemplate>
@@ -103,58 +78,45 @@ public partial class MainWindow
 		      </Setter>
 		    </Style>
 		  </Grid.Resources>
-		  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-		  <Grid.ColumnDefinitions><ColumnDefinition Width="216"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-		  <Border Grid.RowSpan="2" Background="{DynamicResource PanelBrush}"/>
-		  <TabControl x:Name="Tabs" Grid.ColumnSpan="2" Background="Transparent" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource NavItem}">
+		  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+		  <ContentControl x:Name="StageHost" Grid.RowSpan="3" Focusable="False"/>
+		  <TabControl x:Name="Tabs" Background="Transparent" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource NavItem}">
 		    <TabControl.Template>
 		      <ControlTemplate TargetType="TabControl">
 		        <Grid>
-		          <Grid.ColumnDefinitions><ColumnDefinition Width="216"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-		          <ScrollViewer Margin="0,84,0,118" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-		            <Grid x:Name="NavHost">
-		              <mm:CutBorder x:Name="NavMark" Shape="Blade" Cut="12" Height="33" Margin="0,0,8,0" VerticalAlignment="Top" Background="{DynamicResource AccentBrush}" Opacity="0"/>
-		              <StackPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle"/>
-		            </Grid>
-		          </ScrollViewer>
-		          <Grid Grid.Column="1">
-		            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-		            <TextBlock x:Name="PageTitle" Text="{Binding SelectedItem.Header.Text, RelativeSource={RelativeSource TemplatedParent}, FallbackValue=''}" Margin="30,14,70,6" FontFamily="{DynamicResource DisplayFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="30" Foreground="{DynamicResource TextBrush}"/>
-		            <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"/>
-		          </Grid>
+		          <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+		          <WrapPanel x:Name="Row" Grid.Row="1" Margin="22,2,20,8" IsItemsHost="True" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+		          <TextBlock x:Name="PageTitle" Grid.Row="2" Text="{Binding SelectedItem.Header.Text, RelativeSource={RelativeSource TemplatedParent}, FallbackValue=''}" Margin="36,8,70,6" FontFamily="{DynamicResource DisplayFont}" FontSize="36" Foreground="{DynamicResource TextBrush}"/>
+		          <Border x:Name="Sheet" Grid.Row="3" CornerRadius="26,26,0,0" Background="{DynamicResource PanelBrush}"/>
+		          <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="3" Margin="16,16,12,0" ContentSource="SelectedContent"/>
 		        </Grid>
 		        <ControlTemplate.Triggers>
-		          <DataTrigger Binding="{Binding SelectedItem.Uid, RelativeSource={RelativeSource Self}}" Value="home"><Setter TargetName="PageTitle" Property="Visibility" Value="Collapsed"/></DataTrigger>
-		          <DataTrigger Binding="{Binding SelectedItem.Uid, RelativeSource={RelativeSource Self}}" Value="themes"><Setter TargetName="PageTitle" Property="Visibility" Value="Collapsed"/></DataTrigger>
+		          <DataTrigger Binding="{Binding SelectedItem.Uid, RelativeSource={RelativeSource Self}}" Value="home"><Setter TargetName="PageTitle" Property="Visibility" Value="Collapsed"/><Setter TargetName="Row" Property="Visibility" Value="Collapsed"/><Setter TargetName="Sheet" Property="Visibility" Value="Collapsed"/><Setter TargetName="PART_SelectedContentHost" Property="Margin" Value="0"/></DataTrigger>
+		          <DataTrigger Binding="{Binding SelectedItem.Uid, RelativeSource={RelativeSource Self}}" Value="themes"><Setter TargetName="PageTitle" Property="Visibility" Value="Collapsed"/><Setter TargetName="PART_SelectedContentHost" Property="Margin" Value="0,16,0,0"/></DataTrigger>
 		        </ControlTemplate.Triggers>
 		      </ControlTemplate>
 		    </TabControl.Template>
 		    <TabItem Header="Темы">
-		      <Grid>
-		        <Grid.ColumnDefinitions><ColumnDefinition Width="326"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-		        <DockPanel>
-		        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="6,8,0,14">
-		          <Button x:Name="FolderButton" Content="Папка тем" Style="{DynamicResource QuietButton}"/>
-		          <Button x:Name="ReloadButton" Content="Обновить список" Style="{DynamicResource QuietButton}"/>
-		        </StackPanel>
-		        <ListBox x:Name="ThemeList" Margin="0,16,0,0" Padding="0" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource FanItem}"
-		                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
-		          <ListBox.Template><ControlTemplate TargetType="ListBox"><ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><ItemsPresenter Margin="0,0,0,16"/></ScrollViewer></ControlTemplate></ListBox.Template>
+		      <DockPanel>
+		        <ListBox x:Name="ThemeList" DockPanel.Dock="Bottom" Height="222" Margin="36,0,0,0" Padding="0" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource FanItem}"
+		                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
+		          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+		          <ListBox.Template><ControlTemplate TargetType="ListBox"><ScrollViewer x:Name="Strip" Focusable="False" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></ControlTemplate></ListBox.Template>
 		        </ListBox>
-		        </DockPanel>
-		        <DockPanel Grid.Column="1" Margin="18,0,0,0">
-		          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,14,28,10">
+		        <DockPanel Margin="36,4,0,0">
+		          <Border DockPanel.Dock="Bottom" Padding="0,8,28,0">
 		            <WrapPanel>
 		              <Button x:Name="ApplyButton" Content="Применить тему" Margin="0,0,8,6" Style="{DynamicResource PrimaryButton}" FontSize="14"/>
 		              <Button x:Name="SaveCopyButton" Content="Сохранить как свою" Margin="0,0,8,6"/>
 		              <Button x:Name="EditJsonButton" Content="Открыть JSON" Margin="0,0,8,6"/>
+		              <Button x:Name="FolderButton" Content="Папка тем" Margin="0,0,0,6" Style="{DynamicResource QuietButton}"/>
+		              <Button x:Name="ReloadButton" Content="Обновить список" Margin="0,0,0,6" Style="{DynamicResource QuietButton}"/>
 		            </WrapPanel>
 		          </Border>
 		          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-		            <StackPanel Margin="0,16,28,12">
-		              <TextBlock x:Name="ThemeName" Margin="-2,0,48,0" FontFamily="{DynamicResource DisplayFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="42" TextTrimming="CharacterEllipsis"/>
-		              <TextBlock x:Name="ThemeDescription" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap" Margin="0,0,0,14" MaxWidth="620" HorizontalAlignment="Left"/>
-		              <Viewbox Stretch="Uniform" HorizontalAlignment="Left" MaxHeight="560">
+		            <Grid Margin="0,4,36,4">
+		              <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*" MaxWidth="760"/><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+		              <Viewbox Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top">
 		                <Border x:Name="PreviewDesktop" Width="640" Height="360" ClipToBounds="True">
 		                  <Grid>
 		                    <Border x:Name="PreviewWindow" Width="340" Height="196" HorizontalAlignment="Center" VerticalAlignment="Center" BorderThickness="1">
@@ -181,10 +143,15 @@ public partial class MainWindow
 		                  </Grid>
 		                </Border>
 		              </Viewbox>
-		              <WrapPanel ItemWidth="148" Margin="0,18,-16,0">
+		              <StackPanel Grid.Column="2">
+		              <TextBlock x:Name="ThemeName" Margin="-1,0,40,2" FontFamily="{DynamicResource DisplayFont}" FontSize="40" TextWrapping="Wrap"/>
+		              <TextBlock x:Name="ThemeDescription" Foreground="{DynamicResource SubTextBrush}" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"/>
+		              <WrapPanel ItemWidth="152" Margin="0,16,-16,0">
 		                <StackPanel Margin="0,0,16,14">
 		                  <CheckBox x:Name="BarEnabledCheck" Content="Панель (polybar)" Margin="0,0,0,10"/>
 		                  <ComboBox x:Name="BarPositionCombo"><ComboBoxItem Content="Сверху"/><ComboBoxItem Content="Снизу"/></ComboBox>
+		                  <TextBlock Text="Панель задач:" Height="18" Margin="0,14,0,8"/>
+		                  <ComboBox x:Name="TaskbarModeCombo"><ComboBoxItem Content="Обычная"/><ComboBoxItem Content="Автоскрытие"/><ComboBoxItem Content="Скрыта"/></ComboBox>
 		                </StackPanel>
 		                <StackPanel Margin="0,0,16,14">
 		                  <CheckBox x:Name="DockEnabledCheck" Content="Док" Margin="0,0,0,10" ToolTip="Metamorph Dock: закреплённые и запущенные приложения, увеличение при наведении"/>
@@ -198,19 +165,16 @@ public partial class MainWindow
 		                  <ComboBox x:Name="DockEffectCombo" ToolTip="Эффект при наведении"><ComboBoxItem Content="Увеличение"/><ComboBoxItem Content="Подъём"/><ComboBoxItem Content="Без эффекта"/></ComboBox>
 		                </StackPanel>
 		                <StackPanel Margin="0,0,16,14">
-		                  <TextBlock Text="Панель задач:" Height="18" Margin="0,0,0,10"/>
-		                  <ComboBox x:Name="TaskbarModeCombo"><ComboBoxItem Content="Обычная"/><ComboBoxItem Content="Автоскрытие"/><ComboBoxItem Content="Скрыта"/></ComboBox>
-		                </StackPanel>
-		                <StackPanel Margin="0,0,16,14">
 		                  <CheckBox x:Name="IslandEnabledCheck" Content="Остров" Margin="0,0,0,12" ToolTip="«Остров» вверху экрана: музыка с обложкой и визуализатором, громкость, раскладка, батарея"/>
 		                  <CheckBox x:Name="TitleAccentCheck" Margin="0,0,0,12"><TextBlock Text="Акцент в заголовках окон" TextWrapping="Wrap"/></CheckBox>
 		                  <CheckBox x:Name="TransparencyCheck"><TextBlock Text="Прозрачность Windows" TextWrapping="Wrap"/></CheckBox>
 		                </StackPanel>
 		              </WrapPanel>
-		            </StackPanel>
+		              </StackPanel>
+		            </Grid>
 		          </ScrollViewer>
 		        </DockPanel>
-		      </Grid>
+		      </DockPanel>
 		    </TabItem>
 		    <TabItem x:Name="WallpaperTab" Header="Обои"/>
 		    <TabItem x:Name="MascotTab" Header="Мета-тян"/>
@@ -218,18 +182,19 @@ public partial class MainWindow
 		    <TabItem x:Name="SettingsTab" Header="Настройки"/>
 		    <TabItem x:Name="GalleryTab" Header="Галерея"/>
 		  </TabControl>
-		  <Button x:Name="ActivePlate" VerticalAlignment="Top" Height="72" Margin="0,8,0,0" Padding="22,0,12,0" Style="{DynamicResource QuietButton}" HorizontalContentAlignment="Stretch">
-		    <StackPanel VerticalAlignment="Center">
-		      <TextBlock x:Name="ActiveThemeText" Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource DisplayFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="20" TextTrimming="CharacterEllipsis"/>
-		      <StackPanel x:Name="ActiveSwatches" Orientation="Horizontal" Height="13" Margin="0,6,0,0"/>
+		  <StackPanel x:Name="Places" Orientation="Horizontal" Margin="22,10,0,0" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+		  <Button x:Name="ActivePlate" VerticalAlignment="Top" HorizontalAlignment="Right" Height="40" Margin="0,10,36,0" Padding="12,0,12,0" Style="{DynamicResource QuietButton}">
+		    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+		      <StackPanel x:Name="ActiveSwatches" Orientation="Horizontal" Height="14" Margin="0,0,14,0"/>
+		      <TextBlock x:Name="ActiveThemeText" Foreground="{DynamicResource TextBrush}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
 		    </StackPanel>
 		  </Button>
-		  <StackPanel Grid.RowSpan="2" VerticalAlignment="Bottom" Margin="12,0,12,12">
-		    <CheckBox x:Name="AutostartCheck" Content="Запуск вместе с Windows" Margin="10,0,0,8" Foreground="{DynamicResource SubTextBrush}"/>
+		  <Border Grid.Row="1" Background="{DynamicResource PanelBrush}"><WrapPanel x:Name="SystemRow" Margin="26,8,28,12" Visibility="Collapsed">
+		    <CheckBox x:Name="AutostartCheck" Content="Запуск вместе с Windows" Margin="10,0,16,0" VerticalAlignment="Center"/>
 		    <Button x:Name="RestartButton" Content="Перезапустить Проводник" Style="{DynamicResource QuietButton}"/>
 		    <Button x:Name="RestoreButton" Content="Вернуть исходный вид" Style="{DynamicResource QuietButton}" Foreground="{DynamicResource DangerBrush}"/>
-		  </StackPanel>
-		  <Border Grid.Row="1" Grid.Column="1" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="30,9,28,10">
+		  </WrapPanel></Border>
+		  <Border Grid.Row="2" Background="{DynamicResource PanelBrush}" Padding="36,9,28,10">
 		    <Border.Style><Style TargetType="Border"><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=StatusText}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
 		    <TextBlock x:Name="StatusText" TextWrapping="Wrap" MaxHeight="54" Foreground="{DynamicResource SubTextBrush}"/>
 		  </Border>
@@ -237,6 +202,15 @@ public partial class MainWindow
 		""";
 
 	private Button ActivePlate = null!;
+
+	private readonly Metamorph.App.Views.StageBackdrop _stage = new Metamorph.App.Views.StageBackdrop();
+
+	private WrapPanel SystemRow = null!;
+
+	private StackPanel Places = null!;
+
+	// Последний открытый раздел каждого места: возврат ведёт туда, где человек был.
+	private readonly System.Collections.Generic.Dictionary<string, TabItem> _lastIn = new System.Collections.Generic.Dictionary<string, TabItem>();
 
 	private StackPanel ActiveSwatches = null!;
 
@@ -302,6 +276,9 @@ public partial class MainWindow
 		SaveCopyButton = Get<Button>(nameof(SaveCopyButton));
 		EditJsonButton = Get<Button>(nameof(EditJsonButton));
 		ActivePlate = Get<Button>(nameof(ActivePlate));
+		Places = Get<StackPanel>(nameof(Places));
+		SystemRow = Get<WrapPanel>(nameof(SystemRow));
+		Get<ContentControl>("StageHost").Content = _stage;
 		WallpaperTab = Get<TabItem>(nameof(WallpaperTab));
 		MascotTab = Get<TabItem>(nameof(MascotTab));
 		EditorTab = Get<TabItem>(nameof(EditorTab));
@@ -347,9 +324,18 @@ public partial class MainWindow
 		};
 		ActivePlate.ToolTip = Loc.T("Активная тема. Открыть список тем");
 		Tabs.SelectionChanged += OnSectionChanged;
-		Tabs.SizeChanged += delegate
+		Tabs.Loaded += delegate
 		{
-			MoveNavMark(animate: false);
+			ShowPlace();
+		};
+		// Колесо листает ленту афиш вбок.
+		ThemeList.PreviewMouseWheel += delegate(object _, System.Windows.Input.MouseWheelEventArgs e)
+		{
+			if (ThemeList.Template?.FindName("Strip", ThemeList) is ScrollViewer strip)
+			{
+				strip.ScrollToHorizontalOffset(strip.HorizontalOffset - e.Delta);
+				e.Handled = true;
+			}
 		};
 		Content = root;
 	}
@@ -357,6 +343,7 @@ public partial class MainWindow
 	// Полоска палитры активной темы: настоящие цвета, в которые перекрашена система.
 	private void ShowActiveSwatches(ThemeProfile? active)
 	{
+		_stage.Show(active);
 		ActiveSwatches.Children.Clear();
 		Palette? p = active?.Palette;
 		if (p == null)
@@ -365,7 +352,7 @@ public partial class MainWindow
 		}
 		foreach (string hex in new[] { p.Accent, p.Accent2, p.Green, p.Yellow, p.Red, p.Foreground, p.Muted, p.Surface })
 		{
-			ActiveSwatches.Children.Add(new CutBorder { Shape = CutShape.Slant, Cut = 5.0, Width = 23.0, Margin = new Thickness(0.0, 0.0, -3.0, 0.0), Background = BrushFactory.Solid(hex) });
+			ActiveSwatches.Children.Add(new CutBorder { Shape = CutShape.Slant, Width = 14.0, Margin = new Thickness(0.0, 0.0, -4.0, 0.0), Background = BrushFactory.Solid(hex) });
 		}
 		Reveal.Wipe(ActiveSwatches, 600.0);
 	}
@@ -378,45 +365,99 @@ public partial class MainWindow
 		}
 		Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
 		{
-			MoveNavMark(animate: true);
+			ShowPlace();
 			Reveal.Wipe(Tabs.Template?.FindName("PART_SelectedContentHost", Tabs) as FrameworkElement, 300.0);
 		}));
 	}
 
-	// Метка раздела переезжает к выбранному пункту и по дороге вытягивается, поэтому видно, откуда она ушла.
-	private void MoveNavMark(bool animate)
+	// Верхний ряд: четыре места крупными словами. Под ним разделы только выбранного места.
+	private void ShowPlace()
 	{
 		try
 		{
-			if (Tabs.Template?.FindName("NavMark", Tabs) is not CutBorder mark || Tabs.Template.FindName("NavHost", Tabs) is not Grid host
-				|| Tabs.SelectedItem is not TabItem item || item.Template?.FindName("Row", item) is not FrameworkElement row || !row.IsVisible)
+			if (Tabs.SelectedItem is not TabItem now || Nav.GetGroup(now) is not string place)
 			{
 				return;
 			}
-			double to = row.TranslatePoint(new Point(0.0, 0.0), host).Y;
-			double from = mark.Margin.Top;
-			double height = row.ActualHeight;
-			bool first = mark.Opacity < 1.0;
-			mark.Opacity = 1.0;
-			if (!animate || first || Motion.Reduced || Math.Abs(to - from) < 1.0)
+			StackPanel places = Places;
+			_lastIn[place] = now;
+			System.Collections.Generic.List<string> names = new System.Collections.Generic.List<string>();
+			foreach (object o in Tabs.Items)
 			{
-				mark.BeginAnimation(MarginProperty, null);
-				mark.BeginAnimation(HeightProperty, null);
-				mark.Margin = new Thickness(0.0, to, 8.0, 0.0);
-				mark.Height = height;
-				return;
+				if (o is TabItem item && Nav.GetGroup(item) is string g)
+				{
+					item.Visibility = g == place ? Visibility.Visible : Visibility.Collapsed;
+					if (!names.Contains(g))
+					{
+						names.Add(g);
+						_lastIn.TryAdd(g, item);
+					}
+				}
 			}
-			double span = Math.Min(Math.Abs(to - from), 70.0);
-			Duration time = new Duration(TimeSpan.FromMilliseconds(300.0));
-			mark.BeginAnimation(MarginProperty, new ThicknessAnimation(new Thickness(0.0, to, 8.0, 0.0), time) { EasingFunction = new QuarticEase { EasingMode = EasingMode.EaseOut } });
-			DoubleAnimationUsingKeyFrames stretch = new DoubleAnimationUsingKeyFrames { Duration = time };
-			stretch.KeyFrames.Add(new EasingDoubleKeyFrame(height + span * 0.35, KeyTime.FromPercent(0.25), new QuadraticEase { EasingMode = EasingMode.EaseOut }));
-			stretch.KeyFrames.Add(new EasingDoubleKeyFrame(height, KeyTime.FromPercent(1.0), new QuarticEase { EasingMode = EasingMode.EaseOut }));
-			mark.BeginAnimation(HeightProperty, stretch);
+			if (places.Children.Count != names.Count)
+			{
+				places.Children.Clear();
+				foreach (string name in names)
+				{
+					TextBlock word = new TextBlock { Text = name, FontSize = 18.0, VerticalAlignment = VerticalAlignment.Center };
+					word.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont");
+					Button go = new Button { Content = word, Tag = name, Padding = new Thickness(14.0, 6.0, 14.0, 8.0), Margin = new Thickness(0.0) };
+					go.SetResourceReference(StyleProperty, "QuietButton");
+					System.Windows.Automation.AutomationProperties.SetName(go, name);
+					go.Click += delegate
+					{
+						Tabs.SelectedItem = _lastIn[name];
+					};
+					places.Children.Add(go);
+				}
+			}
+			foreach (Button go in places.Children)
+			{
+				((TextBlock)go.Content).SetResourceReference(TextBlock.ForegroundProperty, (string)go.Tag == place ? "TextBrush" : "SubTextBrush");
+			}
+			bool home = now.Uid == "home";
+			ActivePlate.Visibility = home ? Visibility.Collapsed : Visibility.Visible;
+			SystemRow.Visibility = now.Uid is "settings" or "cleaner" or "guard" ? Visibility.Visible : Visibility.Collapsed;
+			Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+			{
+				double edge = Tabs.Template.FindName("Sheet", Tabs) is Border sheet && sheet.IsVisible ? sheet.TranslatePoint(new Point(0.0, 0.0), _stage).Y : 0.0;
+				_stage.MoveTo(home ? 0.0 : edge + 44.0);
+				HideRepeatedTitle(now);
+			}));
 		}
 		catch (Exception ex)
 		{
-			Log.Warn("Окно: метка раздела — " + ex.Message);
+			Log.Warn("Окно: места — " + ex.Message);
+		}
+	}
+
+	// Название раздела уже написано крупно над листом: такой же заголовок внутри страницы не нужен.
+	private static void HideRepeatedTitle(TabItem now)
+	{
+		string title = Metamorph.App.Views.Ui.Plain(now.Header?.ToString() ?? "");
+		bool Look(DependencyObject node, int depth)
+		{
+			for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node) && depth < 14; i++)
+			{
+				DependencyObject child = VisualTreeHelper.GetChild(node, i);
+				if (child is TextBlock t && ReferenceEquals(t.Style, Application.Current.TryFindResource("SectionHeader")))
+				{
+					if (t.Text.Trim().StartsWith(title, StringComparison.CurrentCultureIgnoreCase))
+					{
+						t.Visibility = Visibility.Collapsed;
+					}
+					return true;
+				}
+				if (Look(child, depth + 1))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+		if (now.Content is DependencyObject page && title.Length > 0 && now.Uid != "settings")
+		{
+			Look(page, 0);
 		}
 	}
 }

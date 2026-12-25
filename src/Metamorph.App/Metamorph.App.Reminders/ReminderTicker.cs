@@ -69,10 +69,10 @@ internal sealed class ReminderTicker : Window
 		_close.Visibility = Visibility.Hidden;
 		Grid.SetColumn(_close, 1);
 		content.Children.Add(_close);
-		_pill = new Border
+		_pill = new CutBorder
 		{
 			Margin = new Thickness(4.0),
-			CornerRadius = new CornerRadius(15.0),
+			Cut = 8.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.93),
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.5),
 			BorderThickness = new Thickness(1.0),
@@ -141,7 +141,6 @@ internal sealed class ReminderTicker : Window
 		_close.Visibility = compact ? Visibility.Collapsed : (_hover ? Visibility.Visible : Visibility.Hidden);
 		_short.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
 		_text.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
-		_pill.CornerRadius = side ? new CornerRadius(16.0, 0.0, 0.0, 16.0) : new CornerRadius(15.0);
 		_pill.Margin = side ? new Thickness(4.0, 4.0, 0.0, 4.0) : new Thickness(4.0);
 		_pill.Padding = compact ? new Thickness(9.0, 8.0, 8.0, 8.0) : new Thickness(12.0, 5.0, 12.0, 6.0);
 		_pill.BorderThickness = side ? new Thickness(1.0, 1.0, 0.0, 1.0) : new Thickness(1.0);

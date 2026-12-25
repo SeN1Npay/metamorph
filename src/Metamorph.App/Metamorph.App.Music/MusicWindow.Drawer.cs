@@ -14,7 +14,7 @@ namespace Metamorph.App.Music;
 // плавно прокручивается и по клику на строку перематывает трек.
 internal sealed partial class MusicWindow
 {
-	private const double DrawerWidth = 360.0;
+	private const double DrawerWidth = StageWidth;
 
 	private readonly Border _drawer = new Border();
 	private readonly ListBox _queueList = new ListBox();
@@ -99,7 +99,7 @@ internal sealed partial class MusicWindow
 		content.Children.Add(_lyricsView);
 		dock.Children.Add(content);
 		_drawer.Width = DrawerWidth;
-		_drawer.Background = MusicTheme.Alpha(MusicTheme.Side, PanelAlpha);
+		_drawer.Background = MusicTheme.Alpha(MusicTheme.Side, 0.95);
 		_drawer.Padding = new Thickness(10.0, 16.0, 10.0, 8.0);
 		_drawer.Child = dock;
 		_drawer.Visibility = _cfg.QueueOpen ? Visibility.Visible : Visibility.Collapsed;

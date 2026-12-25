@@ -181,6 +181,15 @@ internal sealed class NowPlayingWindow : Window
 			IsHitTestVisible = false,
 			Background = new LinearGradientBrush(Color.FromArgb(60, bg.R, bg.G, bg.B), Color.FromArgb(200, bg.R, bg.G, bg.B), 90.0)
 		});
+		MusicStage land = new MusicStage(_live, _live2);
+		StageMeta meta = new StageMeta(() => _player.IsPlaying) { Width = 260.0, Height = 460.0, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
+		root.SizeChanged += delegate
+		{
+			land.Ground = root.ActualHeight * 0.88;
+			meta.Margin = new Thickness(24.0, 0.0, 0.0, root.ActualHeight * 0.08);
+		};
+		root.Children.Add(land);
+		root.Children.Add(meta);
 		_content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		_content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		_content.Margin = new Thickness(60.0, 50.0, 60.0, 50.0);
@@ -269,11 +278,11 @@ internal sealed class NowPlayingWindow : Window
 		};
 		art.Children.Add(coverBox);
 		sp.Children.Add(art);
-		_title.FontSize = 34.0;
-		_title.FontWeight = FontWeights.Bold;
+		_title.FontSize = 38.0;
+		_title.FontFamily = Metamorph.App.Infrastructure.Surfaces.Display;
 		_title.TextAlignment = TextAlignment.Center;
 		_title.TextWrapping = TextWrapping.Wrap;
-		_title.MaxHeight = 92.0;
+		_title.MaxHeight = 104.0;
 		_artist.FontSize = 19.0;
 		_artist.Opacity = 0.8;
 		_artist.TextAlignment = TextAlignment.Center;
@@ -366,7 +375,7 @@ internal sealed class NowPlayingWindow : Window
 
 	private static Button CtlButton(string text, Action click, double size)
 	{
-		Button b = new Button { Content = text, Width = size, Height = size, FontSize = 22.0, Padding = new Thickness(0.0), Background = Brushes.Transparent, Margin = new Thickness(4.0, 0.0, 4.0, 0.0) };
+		Button b = new Button { Content = Metamorph.App.Music.Components.MusicButton.Glyph(text), Width = size, Height = size, FontSize = 22.0, Padding = new Thickness(0.0), Background = Brushes.Transparent, Margin = new Thickness(4.0, 0.0, 4.0, 0.0) };
 		b.Click += delegate
 		{
 			click();
@@ -421,7 +430,7 @@ internal sealed class NowPlayingWindow : Window
 			Spin(_player.IsPlaying && CoverShapes.ForNowPlaying() == CoverShape.Vinyl);
 		}
 		bool liked = _player.IsLiked(t);
-		_like.Content = liked ? "♥" : "♡";
+		_like.Content = Metamorph.App.Music.Components.MusicButton.Glyph(liked ? "♥" : "♡");
 		_like.Foreground = liked ? _live : MusicTheme.Fg;
 		_clock.Text = DateTime.Now.ToString("HH:mm", Loc.Culture) + "\n" + DateTime.Now.ToString("dddd, d MMMM", Loc.Culture);
 		UpdateLyrics(position);

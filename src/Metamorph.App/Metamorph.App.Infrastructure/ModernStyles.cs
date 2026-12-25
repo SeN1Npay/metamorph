@@ -5,7 +5,7 @@ using Metamorph.Core.Services;
 
 namespace Metamorph.App.Infrastructure;
 
-// Дизайн-система «Срез»: шаблоны всех стандартных контролов. Подключается после styles/appstyles и перекрывает его
+// Дизайн-система «Сцена»: шаблоны всех стандартных контролов. Подключается после styles/appstyles и перекрывает его
 // (исходный XAML утерян). Правила: один угол среза, прямые края, цвет только из активной темы, см. docs/design-system.md.
 // Цвета берутся из ключей appstyles через DynamicResource.
 internal static class ModernStyles
@@ -36,8 +36,8 @@ internal static class ModernStyles
 		        <ControlTemplate TargetType="Button">
 		          <Grid SnapsToDevicePixels="True">
 		            <mm:CutBorder x:Name="Chrome" Cut="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
-		            <mm:CutBorder x:Name="Sweep" Cut="8" Background="{DynamicResource TextBrush}" Opacity="0.1" RenderTransformOrigin="0,0.5">
-		              <mm:CutBorder.RenderTransform><ScaleTransform x:Name="SweepX" ScaleX="0"/></mm:CutBorder.RenderTransform>
+		            <mm:CutBorder x:Name="Sweep" Cut="8" Background="{DynamicResource TextBrush}" Opacity="0" RenderTransformOrigin="0,0.5">
+		              <mm:CutBorder.RenderTransform><ScaleTransform x:Name="SweepX"/></mm:CutBorder.RenderTransform>
 		            </mm:CutBorder>
 		            <ContentPresenter x:Name="Text" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True">
 		              <ContentPresenter.RenderTransform><TranslateTransform x:Name="Press"/></ContentPresenter.RenderTransform>
@@ -45,13 +45,12 @@ internal static class ModernStyles
 		          </Grid>
 		          <ControlTemplate.Triggers>
 		            <Trigger Property="IsMouseOver" Value="True">
-		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SweepX" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24"><DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
-		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SweepX" Storyboard.TargetProperty="ScaleX" To="0" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Sweep" Storyboard.TargetProperty="Opacity" To="0.13" Duration="0:0:0.24"><DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
+		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Sweep" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
 		            </Trigger>
 		            <Trigger Property="IsPressed" Value="True">
-		              <Setter TargetName="Sweep" Property="Opacity" Value="0.2"/>
-		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="X" To="3" Duration="0:0:0.05"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
-		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
+		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Y" To="2" Duration="0:0:0.05"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
 		            </Trigger>
 		            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
 		            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
@@ -66,14 +65,14 @@ internal static class ModernStyles
 		    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
 		    <Setter Property="BorderThickness" Value="0"/>
 		    <Setter Property="FontWeight" Value="SemiBold"/>
-		    <Setter Property="Padding" Value="20,8,34,9"/>
+		    <Setter Property="Padding" Value="22,8,22,9"/>
 		    <Setter Property="Template">
 		      <Setter.Value>
 		        <ControlTemplate TargetType="Button">
 		          <Grid SnapsToDevicePixels="True">
 		            <mm:CutBorder x:Name="Chrome" Shape="Blade" Cut="13" Background="{TemplateBinding Background}"/>
-		            <mm:CutBorder x:Name="Sweep" Shape="Blade" Cut="13" Background="{DynamicResource AccentTextBrush}" Opacity="0.14" RenderTransformOrigin="0,0.5">
-		              <mm:CutBorder.RenderTransform><ScaleTransform x:Name="SweepX" ScaleX="0"/></mm:CutBorder.RenderTransform>
+		            <mm:CutBorder x:Name="Sweep" Shape="Blade" Cut="13" Background="{DynamicResource AccentTextBrush}" Opacity="0" RenderTransformOrigin="0,0.5">
+		              <mm:CutBorder.RenderTransform><ScaleTransform x:Name="SweepX"/></mm:CutBorder.RenderTransform>
 		            </mm:CutBorder>
 		            <mm:CutBorder x:Name="Focus" Shape="Blade" Cut="13" BorderBrush="{DynamicResource TextBrush}" BorderThickness="2" Visibility="Collapsed"/>
 		            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True">
@@ -82,12 +81,12 @@ internal static class ModernStyles
 		          </Grid>
 		          <ControlTemplate.Triggers>
 		            <Trigger Property="IsMouseOver" Value="True">
-		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SweepX" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.28"><DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
-		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="SweepX" Storyboard.TargetProperty="ScaleX" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Sweep" Storyboard.TargetProperty="Opacity" To="0.13" Duration="0:0:0.28"><DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
+		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Sweep" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
 		            </Trigger>
 		            <Trigger Property="IsPressed" Value="True">
-		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="X" To="4" Duration="0:0:0.05"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
-		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
+		              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Y" To="2" Duration="0:0:0.05"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+		              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
 		            </Trigger>
 		            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="Visibility" Value="Visible"/></Trigger>
 		            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
@@ -145,9 +144,9 @@ internal static class ModernStyles
 		    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}"/>
 		    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
 		    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Grid SnapsToDevicePixels="True">
-		      <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+		      <mm:CutBorder x:Name="Bd" Cut="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
 		      <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Focusable="False" Background="Transparent"/>
-		      <Border Height="2" VerticalAlignment="Bottom" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="Line" ScaleX="0"/></Border.RenderTransform></Border>
+		      <Border Height="2" Margin="12,0" VerticalAlignment="Bottom" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="Line" ScaleX="0"/></Border.RenderTransform></Border>
 		    </Grid><ControlTemplate.Triggers>
 		      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/></Trigger>
 		      <Trigger Property="IsKeyboardFocused" Value="True">
@@ -162,9 +161,9 @@ internal static class ModernStyles
 		    <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}"/>
 		    <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
 		    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox"><Grid SnapsToDevicePixels="True">
-		      <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+		      <mm:CutBorder x:Name="Bd" Cut="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
 		      <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Focusable="False" Background="Transparent"/>
-		      <Border Height="2" VerticalAlignment="Bottom" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="Line" ScaleX="0"/></Border.RenderTransform></Border>
+		      <Border Height="2" Margin="12,0" VerticalAlignment="Bottom" Background="{DynamicResource AccentBrush}" RenderTransformOrigin="0,0.5"><Border.RenderTransform><ScaleTransform x:Name="Line" ScaleX="0"/></Border.RenderTransform></Border>
 		    </Grid><ControlTemplate.Triggers>
 		      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SubTextBrush}"/></Trigger>
 		      <Trigger Property="IsKeyboardFocused" Value="True">
@@ -286,6 +285,20 @@ internal static class ModernStyles
 		        </ControlTemplate.Triggers>
 		      </ControlTemplate>
 		    </Setter.Value></Setter>
+		  </Style>
+
+		  <Style TargetType="ProgressBar">
+		    <Setter Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+		    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+		    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ProgressBar"><Grid>
+		      <mm:CutBorder x:Name="PART_Track" Shape="Slant" Background="{TemplateBinding Background}"/>
+		      <mm:CutBorder x:Name="PART_Indicator" Shape="Slant" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}"/>
+		      <mm:CutBorder x:Name="Run" Shape="Slant" Width="90" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" Visibility="Collapsed"><mm:CutBorder.RenderTransform><TranslateTransform x:Name="RunX"/></mm:CutBorder.RenderTransform></mm:CutBorder>
+		    </Grid><ControlTemplate.Triggers>
+		      <Trigger Property="IsIndeterminate" Value="True"><Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed"/><Setter TargetName="Run" Property="Visibility" Value="Visible"/>
+		        <Trigger.EnterActions><BeginStoryboard><Storyboard RepeatBehavior="Forever" AutoReverse="True"><DoubleAnimation Storyboard.TargetName="RunX" Storyboard.TargetProperty="X" From="0" To="420" Duration="0:0:1.4"><DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
+		      </Trigger>
+		    </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
 		  </Style>
 
 		  <Style TargetType="ToolTip">
@@ -544,6 +557,8 @@ internal static class ModernStyles
 
 	internal static ResourceDictionary Create()
 	{
-		return (ResourceDictionary)XamlReader.Parse(Xaml);
+		ResourceDictionary styles = (ResourceDictionary)XamlReader.Parse(Xaml);
+		styles["DisplayFont"] = Surfaces.Display;
+		return styles;
 	}
 }

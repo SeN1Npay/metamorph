@@ -12,12 +12,12 @@ namespace Metamorph.App.Reminders;
 // Цвета активной темы Metamorph и стиль кнопок для окон напоминаний.
 internal static class ReminderTheme
 {
-	private const string ButtonXaml = "<Style xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" TargetType=\"Button\">"
+	private const string ButtonXaml = "<Style xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:mm=\"clr-namespace:Metamorph.App.Infrastructure;assembly=Metamorph\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" TargetType=\"Button\">"
 		+ "<Setter Property=\"Foreground\" Value=\"{DynamicResource RemFg}\"/><Setter Property=\"Background\" Value=\"{DynamicResource RemSurface}\"/>"
 		+ "<Setter Property=\"Padding\" Value=\"12,6\"/><Setter Property=\"Cursor\" Value=\"Hand\"/><Setter Property=\"FocusVisualStyle\" Value=\"{x:Null}\"/>"
 		+ "<Setter Property=\"Template\"><Setter.Value><ControlTemplate TargetType=\"Button\">"
-		+ "<Border x:Name=\"Bd\" Background=\"{TemplateBinding Background}\" CornerRadius=\"10\" Padding=\"{TemplateBinding Padding}\">"
-		+ "<ContentPresenter HorizontalAlignment=\"{TemplateBinding HorizontalContentAlignment}\" VerticalAlignment=\"Center\"/></Border>"
+		+ "<mm:CutBorder x:Name=\"Bd\" Cut=\"8\" Background=\"{TemplateBinding Background}\" Padding=\"{TemplateBinding Padding}\">"
+		+ "<ContentPresenter HorizontalAlignment=\"{TemplateBinding HorizontalContentAlignment}\" VerticalAlignment=\"Center\"/></mm:CutBorder>"
 		+ "<ControlTemplate.Triggers><Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"Bd\" Property=\"Opacity\" Value=\"0.82\"/></Trigger>"
 		+ "<Trigger Property=\"IsPressed\" Value=\"True\"><Setter TargetName=\"Bd\" Property=\"Opacity\" Value=\"0.65\"/></Trigger>"
 		+ "<Trigger Property=\"IsEnabled\" Value=\"False\"><Setter TargetName=\"Bd\" Property=\"Opacity\" Value=\"0.4\"/></Trigger></ControlTemplate.Triggers>"

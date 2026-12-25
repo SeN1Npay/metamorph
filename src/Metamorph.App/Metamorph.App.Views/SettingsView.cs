@@ -39,6 +39,10 @@ internal sealed class SettingsView : UserControl
 
 	private SettingsSearch.Section[]? _sections;
 
+	private readonly StackPanel _index = new StackPanel();
+
+	private string _shown = "";
+
 	// Названия действий живут в Core (HotkeyActions.Titles): их же использует палитра лаунчера и тесты.
 	internal static readonly IReadOnlyDictionary<string, string> ActionNames = HotkeyActions.Titles;
 
@@ -52,11 +56,31 @@ internal sealed class SettingsView : UserControl
 			_query = _search.Text;
 			ApplySearch();
 		};
-		base.Content = new ScrollViewer
-		{
-			Content = Ui.Card(_root),
-			VerticalScrollBarVisibility = ScrollBarVisibility.Auto
-		};
+		// Слева указатель разделов, справа только выбранный: длинный столбец больше не нужно листать.
+		DockPanel side = new DockPanel { Width = 268.0, Margin = new Thickness(18.0, 6.0, 26.0, 10.0) };
+		StackPanel sideTop = new StackPanel();
+		_search.MinWidth = 0.0;
+		_search.ToolTip = Loc.T("Показывает только разделы, где заголовок или подпись содержит текст");
+		System.Windows.Automation.AutomationProperties.SetName(_search, Loc.T("Поиск по настройкам"));
+		TextBlock searchLabel = Ui.Hint("Поиск по настройкам");
+		sideTop.Children.Add(searchLabel);
+		sideTop.Children.Add(_search);
+		DockPanel.SetDock(sideTop, System.Windows.Controls.Dock.Top);
+		side.Children.Add(sideTop);
+		Button save = Ui.Button("Сохранить настройки", Save, primary: true);
+		save.Margin = new Thickness(0.0, 12.0, 0.0, 0.0);
+		save.ToolTip = Loc.T("Изменения в разделах ниже применяются кнопкой «Сохранить настройки» (она есть и в конце страницы). Пункты «Metamorph Плюс» и «Тема по времени суток» сохраняются сразу.");
+		DockPanel.SetDock(save, System.Windows.Controls.Dock.Bottom);
+		side.Children.Add(save);
+		side.Children.Add(new ScrollViewer { Content = _index, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0.0, 12.0, 0.0, 0.0) });
+		_root.Margin = new Thickness(0.0, 0.0, 22.0, 20.0);
+		_root.MaxWidth = 760.0;
+		_root.HorizontalAlignment = HorizontalAlignment.Left;
+		DockPanel page = new DockPanel();
+		DockPanel.SetDock(side, System.Windows.Controls.Dock.Left);
+		page.Children.Add(side);
+		page.Children.Add(new ScrollViewer { Content = _root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+		base.Content = page;
 		_app.UpdateFound += delegate
 		{
 			base.Dispatcher.InvokeAsync(ShowUpdate);
@@ -70,21 +94,7 @@ internal sealed class SettingsView : UserControl
 		_sections = null;
 		AppSettings s = _settings;
 		SettingsSearch.EnsureStrings();
-		// Строка поиска переживает пересборку: отцепляем её от прежней строки разметки.
-		if (_search.Parent is Panel oldRow)
-		{
-			oldRow.Children.Remove(_search);
-		}
-		_root.Children.Add(Ui.Row("🔍 Поиск по настройкам", _search, "Показывает только разделы, где заголовок или подпись содержит текст"));
 		Loc.AddEnglish(("Изменения в разделах ниже применяются кнопкой «Сохранить настройки» (она есть и в конце страницы). Пункты «Metamorph Плюс» и «Тема по времени суток» сохраняются сразу.", "Changes below are applied with \"Save settings\" (also at the end of the page). The Metamorph Plus and time-of-day theme options are saved immediately."));
-		WrapPanel topSave = new WrapPanel
-		{
-			Margin = new Thickness(0.0, 0.0, 0.0, 6.0)
-		};
-		topSave.Children.Add(Ui.Button("Сохранить настройки", Save, primary: true));
-		_root.Children.Add(topSave);
-		_root.Children.Add(Ui.Hint("Изменения в разделах ниже применяются кнопкой «Сохранить настройки» (она есть и в конце страницы). Пункты «Metamorph Плюс» и «Тема по времени суток» сохраняются сразу."));
-		_root.Children.Add(Ui.Header("Язык интерфейса"));
 		ComboBox language = new ComboBox
 		{
 			Width = 200.0,
@@ -350,7 +360,6 @@ internal sealed class SettingsView : UserControl
 		{
 			Margin = new Thickness(0.0, 18.0, 0.0, 0.0)
 		};
-		wrapPanel5.Children.Add(Ui.Button("Сохранить настройки", Save, primary: true));
 		wrapPanel5.Children.Add(Ui.Button("Сбросить горячие клавиши", delegate
 		{
 			_settings.Hotkeys = HotkeyActions.Defaults();
@@ -371,18 +380,61 @@ internal sealed class SettingsView : UserControl
 			}
 		}));
 		_root.Children.Add(wrapPanel5);
-		if (_query.Trim().Length > 0)
-		{
-			base.Dispatcher.BeginInvoke(new Action(ApplySearch), DispatcherPriority.Loaded);
-		}
+		base.Dispatcher.BeginInvoke(new Action(ApplySearch), DispatcherPriority.Loaded);
 	}
 
 	private void ApplySearch()
 	{
 		try
 		{
-			_sections ??= SettingsSearch.Collect(_root, skip: 2);
+			_sections ??= SettingsSearch.Collect(_root, skip: 0);
 			SettingsSearch.Filter(_sections, _query);
+			bool searching = _query.Trim().Length > 0;
+			List<string> names = _sections.Where(x => x.Header != null).Select(x => x.Header!.Text).ToList();
+			if (!names.Contains(_shown) && names.Count > 0)
+			{
+				_shown = names[0];
+			}
+			if (!searching)
+			{
+				foreach (SettingsSearch.Section section in _sections)
+				{
+					Visibility v = section.Header?.Text == _shown ? Visibility.Visible : Visibility.Collapsed;
+					if (section.Header != null)
+					{
+						section.Header.Visibility = v;
+					}
+					section.Members.ForEach(m => m.Visibility = v);
+				}
+			}
+			_index.Children.Clear();
+			foreach (SettingsSearch.Section section in _sections.Where(x => x.Header != null))
+			{
+				string title = section.Header!.Text;
+				bool here = searching ? section.Header.Visibility == Visibility.Visible : title == _shown;
+				Button item = new Button { Content = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis }, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(14.0, 7.0, 14.0, 8.0), Margin = new Thickness(0.0, 0.0, 6.0, 2.0), ToolTip = title };
+				item.SetResourceReference(StyleProperty, "QuietButton");
+				item.HorizontalContentAlignment = HorizontalAlignment.Left;
+				if (here)
+				{
+					item.SetResourceReference(BackgroundProperty, "AccentSoftBrush");
+					item.SetResourceReference(ForegroundProperty, "TextBrush");
+				}
+				System.Windows.Automation.AutomationProperties.SetName(item, title);
+				item.Click += delegate
+				{
+					_shown = title;
+					if (_search.Text.Length > 0)
+					{
+						_search.Text = "";
+					}
+					else
+					{
+						ApplySearch();
+					}
+				};
+				_index.Children.Add(item);
+			}
 		}
 		catch (Exception ex)
 		{

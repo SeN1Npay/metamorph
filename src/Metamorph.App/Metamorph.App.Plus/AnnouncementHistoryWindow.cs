@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using Metamorph.App.Reminders;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Localization;
 using Metamorph.Core.Services;
 
@@ -91,10 +92,10 @@ internal sealed class AnnouncementHistoryWindow : Window
 		dock.Children.Add(head);
 		ScrollViewer scroll = new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 		dock.Children.Add(scroll);
-		Border card = new Border
+		Border card = new CutBorder
 		{
 			Margin = new Thickness(14.0),
-			CornerRadius = new CornerRadius(20.0),
+			Cut = 18.0,
 			Background = ReminderTheme.Alpha(ReminderTheme.Surface, 0.97),
 			BorderBrush = ReminderTheme.Alpha(ReminderTheme.Accent, 0.5),
 			BorderThickness = new Thickness(1.2),
@@ -139,6 +140,6 @@ internal sealed class AnnouncementHistoryWindow : Window
 		TextBlock time = new TextBlock { Text = when.ToString("HH:mm"), Foreground = ReminderTheme.Muted, FontSize = 11.0, VerticalAlignment = VerticalAlignment.Top };
 		Grid.SetColumn(time, 2);
 		g.Children.Add(time);
-		return new Border { CornerRadius = new CornerRadius(10.0), Background = ReminderTheme.Alpha(ReminderTheme.Bg, 0.35), Padding = new Thickness(8.0, 6.0, 8.0, 6.0), Margin = new Thickness(0.0, 0.0, 0.0, 4.0), Child = g };
+		return new CutBorder { Cut = 8.0, Background = ReminderTheme.Alpha(ReminderTheme.Bg, 0.35), Padding = new Thickness(8.0, 6.0, 8.0, 6.0), Margin = new Thickness(0.0, 0.0, 0.0, 4.0), Child = g };
 	}
 }

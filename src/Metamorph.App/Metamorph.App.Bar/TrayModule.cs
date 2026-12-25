@@ -162,12 +162,13 @@ public sealed class TrayModule : BarModule
 		{
 			Opacity = 0.35
 		};
-		Border border = new Border
+		Border border = new CutBorder
 		{
 			Child = image,
 			Padding = new Thickness(4.0, 3.0, 4.0, 3.0),
 			Margin = new Thickness(1.0, 0.0, 1.0, 0.0),
-			CornerRadius = new CornerRadius(5.0),
+			Shape = CutShape.Slant,
+			Cut = 6.0,
 			Background = Brushes.Transparent,
 			ToolTip = (string.IsNullOrWhiteSpace(icon2.Title) ? null : icon2.Title),
 			VerticalAlignment = VerticalAlignment.Center

@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Models;
 using Metamorph.Core.Services;
 
@@ -13,7 +14,7 @@ namespace Metamorph.App.Bar;
 
 internal static class BarPopup
 {
-	public static Popup Create(UIElement target, BarContext context, UIElement content)
+	public static Popup Create(UIElement target, BarContext context, UIElement content, double inset = 11.0)
 	{
 		Popup obj = new Popup
 		{
@@ -22,15 +23,15 @@ internal static class BarPopup
 			StaysOpen = false,
 			AllowsTransparency = true,
 			PopupAnimation = PopupAnimation.Fade,
-			Child = new Border
+			Child = new CutBorder
 			{
+				Cut = 14.0,
 				Background = context.Background,
 				BorderBrush = context.Surface,
 				BorderThickness = new Thickness(1.0),
-				CornerRadius = new CornerRadius(10.0),
-				Padding = new Thickness(8.0),
+				Padding = new Thickness(1.0, 8.0, 1.0, 10.0),
 				Margin = new Thickness(0.0, 4.0, 0.0, 4.0),
-				Child = content
+				Child = new Border { Child = content, Padding = new Thickness(Math.Max(0.0, inset), 0.0, Math.Max(0.0, inset), 0.0) }
 			}
 		};
 		TextElement(obj, context);
@@ -51,33 +52,30 @@ internal static class BarPopup
 			MinWidth = 180.0
 		};
 		Popup popup = null;
-		SolidColorBrush hover = new SolidColorBrush(((SolidColorBrush)context.Muted).Color)
-		{
-			Opacity = 0.3
-		};
 		foreach (var item2 in items)
 		{
 			string text = item2.Text;
 			Action item = item2.Action;
-			Border row = new Border
+			TextBlock label = new TextBlock { Text = text, Foreground = context.Foreground };
+			CutBorder row = new CutBorder
 			{
-				Padding = new Thickness(10.0, 6.0, 10.0, 6.0),
-				CornerRadius = new CornerRadius(6.0),
+				Shape = CutShape.Blade,
+				Cut = 10.0,
+				Padding = new Thickness(14.0, 7.0, 24.0, 7.0),
+				Margin = new Thickness(0.0, 0.0, 6.0, 0.0),
 				Background = Brushes.Transparent,
 				Cursor = Cursors.Hand,
-				Child = new TextBlock
-				{
-					Text = text,
-					Foreground = context.Foreground
-				}
+				Child = label
 			};
 			row.MouseEnter += delegate
 			{
-				row.Background = hover;
+				row.Background = context.Accent;
+				label.Foreground = Surfaces.TextOn(context.Accent);
 			};
 			row.MouseLeave += delegate
 			{
 				row.Background = Brushes.Transparent;
+				label.Foreground = context.Foreground;
 			};
 			Action act = item;
 			row.MouseLeftButtonUp += delegate
@@ -97,7 +95,7 @@ internal static class BarPopup
 			};
 			stackPanel.Children.Add(row);
 		}
-		popup = Create(target, context, stackPanel);
+		popup = Create(target, context, stackPanel, 0.0);
 		popup.IsOpen = true;
 	}
 }
