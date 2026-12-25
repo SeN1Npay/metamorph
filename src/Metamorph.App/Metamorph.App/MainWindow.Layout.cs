@@ -22,7 +22,8 @@ public partial class MainWindow
 		      xmlns:mm="clr-namespace:Metamorph.App.Infrastructure;assembly=Metamorph">
 		  <Grid.Resources>
 		    <Style x:Key="NavItem" TargetType="TabItem">
-		      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+		      <Setter Property="Foreground" Value="{DynamicResource SubTextBrush}"/>
+		      <Setter Property="FontSize" Value="13.5"/>
 		      <Setter Property="Cursor" Value="Hand"/>
 		      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 		      <Setter Property="Template">
@@ -35,20 +36,20 @@ public partial class MainWindow
 		                  <mm:CutBorder.RenderTransform><ScaleTransform x:Name="HoverX" ScaleX="0"/></mm:CutBorder.RenderTransform>
 		                </mm:CutBorder>
 		                <mm:CutBorder x:Name="Focus" Shape="Blade" Cut="12" Margin="0,0,14,0" BorderThickness="1" BorderBrush="{DynamicResource TextBrush}" Visibility="Collapsed"/>
-		                <ContentPresenter x:Name="Head" ContentSource="Header" Margin="22,0,0,0" VerticalAlignment="Center" TextElement.FontSize="13.5" TextElement.Foreground="{DynamicResource SubTextBrush}"/>
+		                <ContentPresenter x:Name="Head" ContentSource="Header" Margin="22,0,0,0" VerticalAlignment="Center"/>
 		              </Grid>
 		            </StackPanel>
 		            <ControlTemplate.Triggers>
 		              <Trigger Property="mm:Nav.Group" Value="{x:Null}"><Setter TargetName="Group" Property="Visibility" Value="Collapsed"/></Trigger>
 		              <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-		                <Setter TargetName="Head" Property="TextElement.Foreground" Value="{DynamicResource TextBrush}"/>
+		                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
 		                <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverX" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
 		                <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverX" Storyboard.TargetProperty="ScaleX" To="0" Duration="0:0:0.16"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
 		              </Trigger>
 		              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Focus" Property="Visibility" Value="Visible"/></Trigger>
 		              <Trigger Property="IsSelected" Value="True">
-		                <Setter TargetName="Head" Property="TextElement.Foreground" Value="{DynamicResource AccentTextBrush}"/>
-		                <Setter TargetName="Head" Property="TextElement.FontWeight" Value="SemiBold"/>
+		                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+		                <Setter Property="FontWeight" Value="SemiBold"/>
 		                <Setter TargetName="Hover" Property="Visibility" Value="Hidden"/>
 		              </Trigger>
 		            </ControlTemplate.Triggers>

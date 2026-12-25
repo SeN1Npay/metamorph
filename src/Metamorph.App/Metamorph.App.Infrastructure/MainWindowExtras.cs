@@ -154,6 +154,13 @@ internal static class MainWindowExtras
 				tabs.Items.Remove(item);
 				tabs.Items.Insert(at++, item);
 				Nav.SetGroup(item, first ? titles[g] : null);
+				// Содержимое наследует шрифт и цвет от TabItem, а они меняются вместе с выбором: возвращаем обычные.
+				if (item.Content is FrameworkElement page)
+				{
+					page.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextBrush");
+					System.Windows.Documents.TextElement.SetFontWeight(page, FontWeights.Normal);
+					System.Windows.Documents.TextElement.SetFontSize(page, 13.0);
+				}
 				first = false;
 			}
 		}

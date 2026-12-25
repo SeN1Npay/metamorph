@@ -248,7 +248,8 @@ internal sealed class MusicTab : Border
 
 	private static Button Round(string text, Action click, double size, string? tip = null)
 	{
-		Button b = new Button { Content = text, FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe UI Symbol"), Width = size, Height = size, Padding = new Thickness(0.0), FontSize = size > 50.0 ? 20.0 : 15.0, Margin = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = tip };
+		object face = text[0] >= '\uE000' ? new TextBlock { Text = text, FontFamily = new FontFamily("Segoe MDL2 Assets") } : text;
+		Button b = new Button { Content = face, Width = size, Height = size, Padding = new Thickness(0.0), FontSize = size > 50.0 ? 20.0 : 15.0, Margin = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = tip };
 		b.Click += delegate
 		{
 			click();
