@@ -941,6 +941,7 @@ internal sealed class EffectsController : IDisposable
 			spectrum.Read(_raw);
 		}
 		_visualizer.Bands.Update(_raw, dt);
+		_visualizer.Advance(dt);
 		_gate.Update(_visualizer.Bands.Level, dt);
 		if (_gate.Visible)
 		{

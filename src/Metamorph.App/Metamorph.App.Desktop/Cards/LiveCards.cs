@@ -17,7 +17,7 @@ namespace Metamorph.App.Desktop.Cards;
 
 internal sealed class WeatherCard : CardView
 {
-	private TextBlock _glyph = new TextBlock();
+	private WeatherScene? _scene;
 
 	private TextBlock _temp = new TextBlock();
 
@@ -42,30 +42,28 @@ internal sealed class WeatherCard : CardView
 
 	public override FrameworkElement Build(double width, double height)
 	{
-		Grid root = new Grid { Margin = new Thickness(22.0, 14.0, 22.0, 14.0) };
-		root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
-		_glyph = CardUi.Text("", Math.Min(64.0, height * 0.45), Theme.Accent, FontWeights.Normal, new FontFamily("Segoe UI Symbol, Segoe UI Emoji"));
-		_glyph.VerticalAlignment = VerticalAlignment.Center;
-		_glyph.Margin = new Thickness(0.0, 0.0, 18.0, 0.0);
-		root.Children.Add(_glyph);
-		StackPanel info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-		Grid.SetColumn(info, 1);
-		_temp = CardUi.Text("", 40.0, Theme.Foreground, FontWeights.Light, Theme.Font);
-		_temp.Margin = new Thickness(-2.0, -8.0, 0.0, -2.0);
-		_desc = CardUi.Text("", 14.0, Theme.Foreground, FontWeights.Medium, Theme.Font);
-		_place = CardUi.Text("", 12.0, Theme.Muted, FontWeights.Normal, Theme.Font);
+		_scene = new WeatherScene(Theme) { Opacity = Theme.SceneOpacity };
+		_temp = CardUi.Text("", Math.Min(40.0, height * 0.27), Theme.Foreground, FontWeights.Normal, Theme.Display);
+		_desc = CardUi.Text("", 14.0, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
+		_place = CardUi.Text("", 12.0, Theme.Foreground, FontWeights.Normal, Theme.Font);
 		_place.Margin = new Thickness(0.0, 3.0, 0.0, 0.0);
-		info.Children.Add(_temp);
-		info.Children.Add(_desc);
-		info.Children.Add(_place);
-		root.Children.Add(info);
+		StackPanel info = new StackPanel
+		{
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(20.0, 8.0, 20.0, 8.0),
+			Children = { _temp, _desc, _place }
+		};
+		Grid root = new Grid { Children = { _scene, info } };
 		Render();
 		return root;
 	}
 
 	protected override void OnActiveChanged(bool active)
 	{
+		if (_scene != null)
+		{
+			_scene.Moving = active;
+		}
 		if (active)
 		{
 			MaybeRefresh();
@@ -78,6 +76,13 @@ internal sealed class WeatherCard : CardView
 		{
 			MaybeRefresh();
 		}
+	}
+
+	// Для снимков в тестах: показать погоду без запроса к сервису.
+	internal void Preview(WeatherNow now)
+	{
+		_now = now;
+		Render();
 	}
 
 	private void MaybeRefresh()
@@ -127,15 +132,20 @@ internal sealed class WeatherCard : CardView
 		WeatherNow? w = _now;
 		if (w == null)
 		{
-			_glyph.Text = "☁";
-			_glyph.Opacity = 0.45;
 			_temp.Text = "—";
 			_desc.Text = _failed ? Loc.T("Нет данных о погоде") : Loc.T("Загрузка…");
 			_place.Text = !_failed ? "" : ((string.IsNullOrWhiteSpace(Context.Profile.Bar.Weather.City) && Context.Profile.Bar.Weather.Latitude == null) ? Loc.T("Укажите город: «Редактор» → «Панель (бар)» → «Погода»") : Loc.T("Проверьте подключение"));
 			return;
 		}
-		_glyph.Text = w.Icon;
-		_glyph.Opacity = 1.0;
+		if (_scene != null)
+		{
+			_scene.Sky = WeatherScene.SkyOf(w.Code);
+			_scene.Frost = w.Temperature <= (w.Fahrenheit ? 30.0 : -1.0) || _scene.Sky == CardSky.Snow;
+			_scene.Night = !ClockScene.IsDay(DateTime.Now);
+			_scene.Pace(_scene.Sky is CardSky.Rain or CardSky.Storm or CardSky.Snow ? 16.0 : 6.0);
+			_scene.Wind = w.WindSpeed;
+			_scene.InvalidateVisual();
+		}
 		_temp.Text = w.TemperatureText;
 		_desc.Text = ClockCard.Capitalize(w.Description);
 		_place.Text = $"{w.Place} · {Loc.T("ветер")} {w.WindSpeed:0} {Loc.T("км/ч")}";
@@ -151,13 +161,17 @@ internal sealed class WeatherCard : CardView
 
 internal sealed class MediaCard : CardView
 {
-	private readonly Border _art = new Border();
-
 	private TextBlock _title = new TextBlock();
 
 	private TextBlock _artist = new TextBlock();
 
-	private readonly ScaleTransform _progress = new ScaleTransform(0.0, 1.0);
+	private TrackLine? _line;
+
+	private VinylScene? _vinyl;
+
+	private readonly System.Windows.Shapes.Rectangle _blur = new System.Windows.Shapes.Rectangle { IsHitTestVisible = false };
+
+	private TextBlock _elapsed = new TextBlock();
 
 	private Border _play = new Border();
 
@@ -182,87 +196,73 @@ internal sealed class MediaCard : CardView
 
 	public override FrameworkElement Build(double width, double height)
 	{
-		double artSize = Math.Max(64.0, height - 36.0);
-		Grid root = new Grid { Margin = new Thickness(18.0) };
+		// Слева пластинка целиком, обложка на ней вместо этикетки. Справа название, ход трека и кнопки.
+		double disc = Math.Min(height - 24.0, width * 0.36);
+		Grid root = new Grid();
+		_blur.Opacity = 0.55;
+		root.Children.Add(_blur);
+		SolidColorBrush veil = new SolidColorBrush(Theme.Back) { Opacity = 0.68 };
+		veil.Freeze();
+		root.Children.Add(new Border { Background = veil, IsHitTestVisible = false });
 		_full.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		_full.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
-		_art.Width = artSize;
-		_art.Height = artSize;
-		_art.CornerRadius = new CornerRadius(Math.Min(14.0, Theme.Radius));
-		_art.Background = Theme.AccentGradient;
-		_art.Margin = new Thickness(0.0, 0.0, 16.0, 0.0);
-		_art.Child = new TextBlock
+		_vinyl = new VinylScene(Theme)
 		{
-			Text = CardGlyphs.Music,
-			FontFamily = Theme.Icons,
-			FontSize = artSize * 0.36,
-			Foreground = Theme.OnAccent,
-			HorizontalAlignment = HorizontalAlignment.Center,
+			Width = disc + 20.0,
+			Height = disc,
+			Margin = new Thickness(12.0, 0.0, 0.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Center
 		};
-		_full.Children.Add(_art);
-		StackPanel info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+		_full.Children.Add(_vinyl);
+		StackPanel info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12.0, 0.0, 16.0, 0.0) };
 		Grid.SetColumn(info, 1);
-		_title = CardUi.Text("", 15.0, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
-		_artist = CardUi.Text("", 12.5, Theme.Muted, FontWeights.Normal, Theme.Font);
-		_artist.Margin = new Thickness(0.0, 2.0, 0.0, 8.0);
-		Border bar = new Border
-		{
-			Height = 4.0,
-			CornerRadius = new CornerRadius(2.0),
-			Background = Theme.AccentGradient,
-			RenderTransform = _progress
-		};
-		Border track = new Border
-		{
-			Height = 4.0,
-			CornerRadius = new CornerRadius(2.0),
-			Background = Theme.Track,
-			Child = bar,
-			ClipToBounds = true,
-			Margin = new Thickness(0.0, 0.0, 0.0, 6.0)
-		};
+		_title = CardUi.Text("", 15.0, Theme.Foreground, FontWeights.Normal, Theme.Display);
+		// Длинное название переносится на вторую строку, а не обрывается на первом слове.
+		_title.TextWrapping = TextWrapping.Wrap;
+		_title.LineHeight = 18.0;
+		_title.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+		_title.MaxHeight = height >= 120.0 ? 36.0 : 18.0;
+		_artist = CardUi.Text("", 12.0, Theme.Foreground, FontWeights.Normal, Theme.Font);
+		_artist.Opacity = 0.8;
+		_artist.Margin = new Thickness(0.0, 1.0, 0.0, 6.0);
+		_line = new TrackLine(Theme) { Height = 8.0, Margin = new Thickness(0.0, 0.0, 0.0, 4.0) };
 		_play = CardUi.IconButton(Theme, CardGlyphs.Play, delegate
 		{
 			Command(MediaInfo.PlayPauseAsync);
-		}, 36.0, primary: true);
+		}, 34.0, primary: true);
+		_elapsed = CardUi.Text("", 11.5, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
+		_elapsed.VerticalAlignment = VerticalAlignment.Center;
+		_elapsed.Opacity = 0.8;
 		StackPanel controls = new StackPanel
 		{
 			Orientation = Orientation.Horizontal,
-			HorizontalAlignment = HorizontalAlignment.Center,
+			HorizontalAlignment = HorizontalAlignment.Right,
 			Children =
 			{
 				CardUi.IconButton(Theme, CardGlyphs.Previous, delegate
 				{
 					Command(MediaInfo.PreviousAsync);
-				}),
-				new Border { Width = 10.0 },
+				}, 30.0),
+				new Border { Width = 4.0 },
 				_play,
-				new Border { Width = 10.0 },
+				new Border { Width = 4.0 },
 				CardUi.IconButton(Theme, CardGlyphs.Next, delegate
 				{
 					Command(MediaInfo.NextAsync);
-				})
+				}, 30.0)
 			}
 		};
 		info.Children.Add(_title);
 		info.Children.Add(_artist);
-		info.Children.Add(track);
-		info.Children.Add(controls);
+		info.Children.Add(_line);
+		info.Children.Add(new Grid { Children = { _elapsed, controls } });
 		_full.Children.Add(info);
 		_empty.VerticalAlignment = VerticalAlignment.Center;
 		_empty.HorizontalAlignment = HorizontalAlignment.Center;
 		_empty.Orientation = Orientation.Horizontal;
-		_empty.Children.Add(new TextBlock
-		{
-			Text = CardGlyphs.Music,
-			FontFamily = Theme.Icons,
-			FontSize = 22.0,
-			Foreground = Theme.Muted,
-			VerticalAlignment = VerticalAlignment.Center,
-			Margin = new Thickness(0.0, 0.0, 12.0, 0.0)
-		});
-		_empty.Children.Add(CardUi.Text(Loc.T("Ничего не играет"), 15.0, Theme.Muted, FontWeights.Medium, Theme.Font));
+		double idle = Math.Clamp(height * 0.56, 40.0, 110.0);
+		_empty.Children.Add(new VinylScene(Theme) { Width = idle, Height = idle, Margin = new Thickness(0.0, 0.0, 16.0, 0.0) });
+		_empty.Children.Add(new Border { VerticalAlignment = VerticalAlignment.Center, Child = CardUi.Text(Loc.T("Ничего не играет"), 15.0, Theme.Foreground, FontWeights.Normal, Theme.Display) });
 		root.Children.Add(_full);
 		root.Children.Add(_empty);
 		Render();
@@ -274,6 +274,10 @@ internal sealed class MediaCard : CardView
 		if (active)
 		{
 			_ = RefreshAsync();
+		}
+		else if (_vinyl != null)
+		{
+			_vinyl.Moving = false;
 		}
 	}
 
@@ -337,21 +341,44 @@ internal sealed class MediaCard : CardView
 
 	private void SetArt(ImageSource? image)
 	{
-		if (image == null)
+		_blur.Fill = image == null ? null : Haze(image);
+		if (_vinyl != null)
 		{
-			_art.Background = Theme.AccentGradient;
-			_art.Child.Visibility = Visibility.Visible;
-			return;
+			_vinyl.Art = image;
 		}
-		ImageBrush brush = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+	}
+
+	// Обложка, уменьшенная до нескольких точек и растянутая обратно: мягкий фон без эффекта размытия на каждый кадр.
+	private static Brush? Haze(ImageSource image)
+	{
+		if (image is not BitmapSource source || source.PixelWidth < 8 || source.PixelHeight < 8)
+		{
+			return null;
+		}
+		TransformedBitmap small = new TransformedBitmap(source, new ScaleTransform(7.0 / source.PixelWidth, 5.0 / source.PixelHeight));
+		small.Freeze();
+		ImageBrush brush = new ImageBrush(small) { Stretch = Stretch.Fill };
 		brush.Freeze();
-		_art.Background = brush;
-		_art.Child.Visibility = Visibility.Collapsed;
+		return brush;
+	}
+
+	// Для снимков в тестах.
+	internal void Preview(MediaDetails media, ImageSource? art)
+	{
+		_media = media;
+		_fetchedAt = DateTime.UtcNow;
+		SetArt(art);
+		Render();
 	}
 
 	private void Render()
 	{
 		MediaDetails? m = _media;
+		if (_vinyl != null)
+		{
+			_vinyl.Moving = Active && m is { Playing: true };
+		}
+		_blur.Visibility = m == null ? Visibility.Collapsed : Visibility.Visible;
 		_full.Visibility = m == null ? Visibility.Collapsed : Visibility.Visible;
 		_empty.Visibility = m == null ? Visibility.Visible : Visibility.Collapsed;
 		if (m == null)
@@ -369,11 +396,30 @@ internal sealed class MediaCard : CardView
 		MediaDetails? m = _media;
 		if (m == null || m.Duration <= TimeSpan.Zero)
 		{
-			_progress.ScaleX = 0.0;
+			// Источник не сообщает длину: линию не рисуем, игла просто лежит на пластинке.
+			if (_line != null)
+			{
+				_line.Visibility = Visibility.Hidden;
+			}
+			_vinyl?.Needle(m is { Playing: true } ? 0.3 : -1.0);
+			_elapsed.Text = "";
 			return;
 		}
 		TimeSpan pos = m.Position + (m.Playing ? DateTime.UtcNow - _fetchedAt : TimeSpan.Zero);
-		_progress.ScaleX = Math.Clamp(pos.TotalSeconds / m.Duration.TotalSeconds, 0.0, 1.0);
+		pos = pos > m.Duration ? m.Duration : pos;
+		double part = Math.Clamp(pos.TotalSeconds / m.Duration.TotalSeconds, 0.0, 1.0);
+		if (_line != null)
+		{
+			_line.Visibility = Visibility.Visible;
+			_line.Set(part);
+		}
+		_vinyl?.Needle(m.Playing ? part : -1.0);
+		_elapsed.Text = Clock(pos) + " / " + Clock(m.Duration);
+	}
+
+	private static string Clock(TimeSpan t)
+	{
+		return t.ToString(t.TotalHours >= 1.0 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.InvariantCulture);
 	}
 
 	private static ImageSource? Decode(byte[]? bytes)
@@ -387,7 +433,7 @@ internal sealed class MediaCard : CardView
 			BitmapImage image = new BitmapImage();
 			image.BeginInit();
 			image.StreamSource = new MemoryStream(bytes);
-			image.DecodePixelWidth = 200;
+			image.DecodePixelWidth = 320;
 			image.CacheOption = BitmapCacheOption.OnLoad;
 			image.EndInit();
 			image.Freeze();
@@ -410,8 +456,6 @@ internal sealed class SystemCard : CardView
 {
 	private sealed class Gauge
 	{
-		public required CardRing Ring;
-
 		public required TextBlock Value;
 
 		public required FrameworkElement Root;
@@ -422,6 +466,8 @@ internal sealed class SystemCard : CardView
 	private Gauge? _ram;
 
 	private Gauge? _gpu;
+
+	private LoadScene? _scene;
 
 	private TextBlock _footer = new TextBlock();
 
@@ -434,47 +480,40 @@ internal sealed class SystemCard : CardView
 
 	public override FrameworkElement Build(double width, double height)
 	{
-		double ring = Math.Clamp(height - 84.0, 56.0, 96.0);
-		Grid root = new Grid { Margin = new Thickness(18.0, 14.0, 18.0, 12.0) };
-		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) });
-		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-		UniformGrid row = new UniformGrid { Rows = 1 };
-		_cpu = Make("CPU", ring, Theme.AccentGradient);
-		_ram = Make("RAM", ring, Theme.Accent2);
-		_gpu = Make("GPU", ring, Theme.Accent);
+		_scene = new LoadScene(Theme) { Opacity = Theme.SceneOpacity };
+		UniformGrid row = new UniformGrid { Rows = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(20.0, 12.0, 6.0, 0.0) };
+		Color[] colors = Theme.LoadColors;
+		_cpu = Make("CPU", colors[0]);
+		_ram = Make("RAM", colors[1]);
+		_gpu = Make("GPU", colors[2]);
 		row.Children.Add(_cpu.Root);
 		row.Children.Add(_ram.Root);
 		row.Children.Add(_gpu.Root);
-		root.Children.Add(row);
-		_footer = CardUi.Text("", 12.0, Theme.Muted, FontWeights.Normal, Theme.Font);
-		_footer.HorizontalAlignment = HorizontalAlignment.Center;
-		_footer.Margin = new Thickness(0.0, 6.0, 0.0, 0.0);
-		Grid.SetRow(_footer, 1);
-		root.Children.Add(_footer);
-		Apply(SensorHub.Shared.Current, animate: false);
+		_footer = CardUi.Text("", 12.0, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
+		_footer.VerticalAlignment = VerticalAlignment.Bottom;
+		_footer.Margin = new Thickness(20.0, 0.0, 20.0, 10.0);
+		Grid root = new Grid { Children = { _scene, row, _footer } };
+		Apply(SensorHub.Shared.Current);
 		return root;
 	}
 
-	private Gauge Make(string label, double size, Brush fill)
+	private Gauge Make(string label, Color color)
 	{
-		CardRing r = new CardRing(size, Math.Max(5.0, size * 0.09), Theme.Track, fill);
-		TextBlock value = CardUi.Text("—", size * 0.22, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
-		value.HorizontalAlignment = HorizontalAlignment.Center;
-		value.VerticalAlignment = VerticalAlignment.Center;
-		TextBlock caption = CardUi.Text(label, 11.0, Theme.Muted, FontWeights.SemiBold, Theme.Font);
-		caption.HorizontalAlignment = HorizontalAlignment.Center;
-		caption.Margin = new Thickness(0.0, 4.0, 0.0, 0.0);
-		StackPanel stack = new StackPanel
+		SolidColorBrush dot = new SolidColorBrush(color);
+		dot.Freeze();
+		TextBlock value = CardUi.Text("—", 25.0, Theme.Foreground, FontWeights.Normal, Theme.Display);
+		TextBlock caption = CardUi.Text(label, 11.5, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
+		caption.Opacity = 0.75;
+		StackPanel name = new StackPanel
 		{
-			HorizontalAlignment = HorizontalAlignment.Center,
-			VerticalAlignment = VerticalAlignment.Center,
+			Orientation = Orientation.Horizontal,
 			Children =
 			{
-				new Grid { Children = { r, value } },
+				new System.Windows.Shapes.Ellipse { Width = 8.0, Height = 8.0, Fill = dot, Margin = new Thickness(0.0, 0.0, 6.0, 0.0), VerticalAlignment = VerticalAlignment.Center },
 				caption
 			}
 		};
-		return new Gauge { Ring = r, Value = value, Root = stack };
+		return new Gauge { Value = value, Root = new StackPanel { Children = { name, value } } };
 	}
 
 	protected override void OnActiveChanged(bool active)
@@ -484,7 +523,7 @@ internal sealed class SystemCard : CardView
 			_lease ??= SensorHub.Shared.Acquire(gpu: true);
 			SensorHub.Shared.Updated -= OnUpdated;
 			SensorHub.Shared.Updated += OnUpdated;
-			Apply(SensorHub.Shared.Current, animate: false);
+			Apply(SensorHub.Shared.Current);
 		}
 		else
 		{
@@ -498,15 +537,19 @@ internal sealed class SystemCard : CardView
 	{
 		if (Active)
 		{
-			Apply(s, animate: true);
+			Apply(s);
 		}
 	}
 
-	private void Apply(SensorSnapshot s, bool animate)
+	internal void Apply(SensorSnapshot s)
 	{
-		Set(_cpu, s.Cpu, animate);
-		Set(_ram, s.RamLoad, animate);
-		Set(_gpu, s.Gpu, animate);
+		Set(_cpu, s.Cpu);
+		Set(_ram, s.RamLoad);
+		Set(_gpu, s.Gpu);
+		if (s.At != DateTime.MinValue)
+		{
+			_scene?.Push(s.Cpu, s.RamLoad, s.Gpu);
+		}
 		if (_ram != null && s.RamUsedGb.HasValue && s.RamTotalGb.HasValue)
 		{
 			_ram.Root.ToolTip = $"{s.RamUsedGb:0.0} / {s.RamTotalGb:0} GB";
@@ -523,7 +566,7 @@ internal sealed class SystemCard : CardView
 		_footer.Text = footer;
 	}
 
-	private static void Set(Gauge? g, double? percent, bool animate)
+	private static void Set(Gauge? g, double? percent)
 	{
 		if (g == null)
 		{
@@ -532,12 +575,10 @@ internal sealed class SystemCard : CardView
 		if (!percent.HasValue)
 		{
 			g.Value.Text = "—";
-			g.Ring.Animate(0.0, animate: false);
 			return;
 		}
 		double p = Math.Clamp(percent.Value, 0.0, 100.0);
 		g.Value.Text = p.ToString("0", CultureInfo.InvariantCulture) + "%";
-		g.Ring.Animate(p / 100.0, animate);
 	}
 
 	public override void Dispose()
@@ -551,7 +592,7 @@ internal sealed class SystemCard : CardView
 
 internal sealed class PomodoroCard : CardView
 {
-	private CardRing? _ring;
+	private TomatoScene? _tomato;
 
 	private TextBlock _time = new TextBlock();
 
@@ -570,27 +611,29 @@ internal sealed class PomodoroCard : CardView
 
 	public override FrameworkElement Build(double width, double height)
 	{
-		double size = Math.Clamp(Math.Min(width - 60.0, height - 96.0), 100.0, 220.0);
+		double size = Math.Clamp(Math.Min(width - 48.0, height - 72.0), 100.0, 240.0);
 		StackPanel root = new StackPanel
 		{
-			Margin = new Thickness(16.0, 18.0, 16.0, 14.0),
+			Margin = new Thickness(12.0, 10.0, 12.0, 12.0),
+			VerticalAlignment = VerticalAlignment.Center,
 			HorizontalAlignment = HorizontalAlignment.Center
 		};
-		_ring = new CardRing(size, size * 0.065, Theme.Track, Theme.AccentGradient);
-		_phase = CardUi.Text("", 11.5, Theme.Muted, FontWeights.SemiBold, Theme.Font);
+		_tomato = new TomatoScene(Theme) { Width = size, Height = size * 0.94 };
+		_phase = CardUi.Text("", 11.5, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
 		_phase.HorizontalAlignment = HorizontalAlignment.Center;
-		_time = CardUi.Text("", size * 0.22, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
+		_time = CardUi.Text("", size * 0.2, Theme.Foreground, FontWeights.Normal, Theme.Display);
 		_time.HorizontalAlignment = HorizontalAlignment.Center;
 		root.Children.Add(new Grid
 		{
 			HorizontalAlignment = HorizontalAlignment.Center,
 			Children =
 			{
-				_ring,
+				_tomato,
 				new StackPanel
 				{
 					VerticalAlignment = VerticalAlignment.Center,
-					Children = { _phase, _time }
+					Margin = new Thickness(0.0, size * 0.14, 0.0, 0.0),
+					Children = { _time, _phase }
 				}
 			}
 		});
@@ -599,15 +642,16 @@ internal sealed class PomodoroCard : CardView
 		{
 			Orientation = Orientation.Horizontal,
 			HorizontalAlignment = HorizontalAlignment.Center,
-			Margin = new Thickness(0.0, 12.0, 0.0, 0.0),
+			Margin = new Thickness(0.0, 8.0, 0.0, 0.0),
 			Children =
 			{
 				CardUi.IconButton(Theme, CardGlyphs.Reset, delegate
 				{
 					_timer?.Cancel();
 				}, 34.0),
-				new Border { Width = 14.0 },
-				_play
+				new Border { Width = 12.0 },
+				_play,
+				new Border { Width = 46.0 }
 			}
 		});
 		_timer = AppTimer;
@@ -651,6 +695,10 @@ internal sealed class PomodoroCard : CardView
 		{
 			Render(animate: false);
 		}
+		else if (_tomato != null)
+		{
+			_tomato.Moving = false;
+		}
 	}
 
 	public override void Tick(long tick)
@@ -661,16 +709,17 @@ internal sealed class PomodoroCard : CardView
 	private void Render(bool animate)
 	{
 		FocusTimer? t = _timer;
-		if (_ring == null)
+		if (_tomato == null)
 		{
 			return;
 		}
 		if (t == null || !t.Running)
 		{
-			_phase.Text = Loc.T("Помодоро").ToUpper(Loc.Culture);
+			_phase.Text = Loc.T("Помодоро");
 			_time.Text = FocusTimer.Format(t?.FocusLength ?? TimeSpan.FromMinutes(25.0));
-			_ring.SetFill(Theme.AccentGradient);
-			_ring.Animate(0.0, animate);
+			_tomato.Break = false;
+			_tomato.Moving = false;
+			SetLevel(1.0, animate);
 			CardUi.SetGlyph(_play, CardGlyphs.Play);
 			return;
 		}
@@ -684,15 +733,52 @@ internal sealed class PomodoroCard : CardView
 		{
 			phase += " · " + t.Round.ToString(CultureInfo.InvariantCulture);
 		}
-		_phase.Text = (t.Paused ? Loc.T("Пауза") : phase).ToUpper(Loc.Culture);
+		_phase.Text = t.Paused ? Loc.T("Пауза") : phase;
 		_time.Text = FocusTimer.Format(t.Remaining);
-		_ring.SetFill(t.Phase == FocusPhase.Break ? Theme.Green : Theme.AccentGradient);
-		_ring.Animate(t.Progress, animate, 0.9);
+		_tomato.Break = t.Phase == FocusPhase.Break;
+		_tomato.Moving = Active && !t.Paused;
+		SetLevel(_tomato.Break ? t.Progress : 1.0 - t.Progress, animate);
 		CardUi.SetGlyph(_play, t.Paused ? CardGlyphs.Play : CardGlyphs.Pause);
+	}
+
+	private void SetLevel(double level, bool animate)
+	{
+		if (_tomato == null)
+		{
+			return;
+		}
+		level = Math.Clamp(double.IsFinite(level) ? level : 1.0, 0.0, 1.0);
+		if (!animate || !CardRing.Enabled || Motion.Reduced || Math.Abs(level - _tomato.Level) < 0.02)
+		{
+			_tomato.BeginAnimation(TomatoScene.LevelProperty, null);
+			_tomato.Level = level;
+			return;
+		}
+		double from = _tomato.Level;
+		_tomato.Level = level;
+		_tomato.BeginAnimation(TomatoScene.LevelProperty, new System.Windows.Media.Animation.DoubleAnimation(from, level, new Duration(TimeSpan.FromMilliseconds(700.0)))
+		{
+			EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+			FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
+		});
+	}
+
+	// Для снимков в тестах.
+	internal void Preview(double level, bool rest)
+	{
+		if (_tomato != null)
+		{
+			_tomato.Break = rest;
+			SetLevel(level, animate: false);
+		}
 	}
 
 	public override void Dispose()
 	{
+		if (_tomato != null)
+		{
+			_tomato.Moving = false;
+		}
 		if (_timer != null)
 		{
 			_timer.Changed -= OnChanged;

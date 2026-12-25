@@ -1,13 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
+using Metamorph.App.Infrastructure;
 using Metamorph.Core.Desktop;
 using Metamorph.Core.Localization;
+using Metamorph.Core.Mascot;
 using Metamorph.Core.Models;
 
 namespace Metamorph.App.Desktop.Cards;
@@ -22,7 +26,7 @@ internal sealed class ClockCard : CardView
 
 	private TextBlock _date = new TextBlock();
 
-	private CardRing? _ring;
+	private ClockScene? _scene;
 
 	private TextBlock? _seconds;
 
@@ -43,10 +47,17 @@ internal sealed class ClockCard : CardView
 		{
 			"mono" => Theme.Mono,
 			"retro" => new FontFamily("Bahnschrift, Segoe UI"),
-			_ => new FontFamily("Segoe UI Variable Display, Segoe UI")
+			"thin" => new FontFamily("Segoe UI Variable Display, Segoe UI"),
+			_ => Theme.Display
 		};
-		double big = Math.Min(height * 0.5, width * 0.22);
-		Grid root = new Grid { Margin = new Thickness(26.0, 14.0, 22.0, 16.0) };
+		bool stacked = style == "stacked";
+		double big = Math.Min(height * 0.42, width * 0.2);
+		_scene = new ClockScene(Theme, withSeconds)
+		{
+			Light = stacked ? new Point(width - 62.0, 62.0) : new Point(width - 66.0, height * 0.38),
+			Opacity = Theme.SceneOpacity
+		};
+		Grid root = new Grid { Margin = new Thickness(24.0, 14.0, 22.0, 14.0) };
 		root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 		StackPanel stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -87,51 +98,56 @@ internal sealed class ClockCard : CardView
 			_date = CardUi.Text("", 14.0, Theme.Accent2, FontWeights.Bold, font);
 			break;
 		default:
-			_time = CardUi.Text("", big, Theme.Foreground, FontWeights.SemiBold, font);
-			_date = CardUi.Text("", 16.0, Theme.Accent, FontWeights.Medium, Theme.Font);
+			_time = CardUi.Text("", big * 0.84, Theme.Foreground, FontWeights.Normal, font);
+			_date = CardUi.Text("", 15.0, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
 			break;
 		}
 		if (_time != null)
 		{
-			_time.Margin = new Thickness(-3.0, -big * 0.2, 0.0, -big * 0.08);
-			_date.Margin = new Thickness(1.0, 4.0, 0.0, 0.0);
+			_time.Margin = new Thickness(-2.0, -big * 0.14, 0.0, 0.0);
+			_date.Margin = new Thickness(1.0, 6.0, 0.0, 0.0);
 			stack.Children.Add(_time);
 			stack.Children.Add(_date);
 		}
 		if (withSeconds)
 		{
-			double ringSize = style == "stacked" ? 54.0 : Math.Clamp(height * 0.42, 54.0, 96.0);
-			_ring = new CardRing(ringSize, ringSize * 0.08, Theme.Track, Theme.AccentGradient);
-			_seconds = CardUi.Text("", ringSize * 0.3, Theme.Foreground, FontWeights.SemiBold, Theme.Mono);
+			// Число секунд стоит на самом светиле, вокруг него шестьдесят делений.
+			_seconds = CardUi.Text("", 19.0, Theme.Foreground, FontWeights.Normal, Theme.Display);
 			_seconds.HorizontalAlignment = HorizontalAlignment.Center;
 			_seconds.VerticalAlignment = VerticalAlignment.Center;
-			Grid ringBox = new Grid
-			{
-				Margin = new Thickness(14.0, 0.0, 0.0, 0.0),
-				VerticalAlignment = style == "stacked" ? VerticalAlignment.Bottom : VerticalAlignment.Center,
-				Children = { _ring, _seconds }
-			};
-			Grid.SetColumn(ringBox, 1);
-			root.Children.Add(ringBox);
 		}
-		Update(animate: false);
-		return root;
+		Grid page = new Grid { Children = { _scene, root } };
+		if (_seconds != null)
+		{
+			double r = ClockScene.Radius;
+			page.Children.Add(new Border
+			{
+				Width = r * 2.0,
+				Height = r * 2.0,
+				HorizontalAlignment = HorizontalAlignment.Left,
+				VerticalAlignment = VerticalAlignment.Top,
+				Margin = new Thickness(_scene.Light.X - r, _scene.Light.Y - r, 0.0, 0.0),
+				Child = _seconds
+			});
+		}
+		Update();
+		return page;
 	}
 
 	protected override void OnActiveChanged(bool active)
 	{
 		if (active)
 		{
-			Update(animate: false);
+			Update();
 		}
 	}
 
 	public override void Tick(long tick)
 	{
-		Update(animate: true);
+		Update();
 	}
 
-	private void Update(bool animate)
+	private void Update()
 	{
 		DateTime now = DateTime.Now;
 		string time = now.ToString("HH:mm", CultureInfo.InvariantCulture);
@@ -151,19 +167,22 @@ internal sealed class ClockCard : CardView
 		{
 			_date.Text = date;
 		}
-		if (_ring != null && _seconds != null && now.Second != _lastSecond)
+		if (_scene != null && now.Second != _lastSecond)
 		{
-			_seconds.Text = now.Second.ToString("00", CultureInfo.InvariantCulture);
-			// Переход через ноль — без анимации, иначе дуга «отматывается» назад.
-			bool wrap = now.Second < _lastSecond || _lastSecond < 0;
+			bool redraw = _seconds != null || _scene.Now.Minute != now.Minute || _lastSecond < 0;
 			_lastSecond = now.Second;
-			if (wrap || !animate)
+			if (redraw)
 			{
-				_ring.Animate(now.Second / 60.0, animate: false);
+				_scene.Now = now;
+				_scene.InvalidateVisual();
 			}
-			if (animate)
+			if (_seconds != null)
 			{
-				_ring.Animate((now.Second + 1) / 60.0, animate: true, 1.0, linear: true);
+				if (redraw && (now.Second == 0 || _seconds.Text.Length == 0))
+				{
+					_seconds.Foreground = Surfaces.TextOn(new SolidColorBrush(ClockScene.Shine(Theme, ClockScene.IsDay(now))));
+				}
+				_seconds.Text = now.Second.ToString("00", CultureInfo.InvariantCulture);
 			}
 		}
 	}
@@ -176,9 +195,15 @@ internal sealed class ClockCard : CardView
 
 internal sealed class CalendarCard : CardView
 {
-	private readonly UniformGrid _days = new UniformGrid { Columns = 7, Rows = 6 };
+	private const double Head = 82.0;
+
+	private readonly Grid _days = new Grid();
 
 	private TextBlock _title = new TextBlock();
+
+	private TextBlock _big = new TextBlock();
+
+	private TextBlock _sub = new TextBlock();
 
 	private DateTime _shown;
 
@@ -193,81 +218,132 @@ internal sealed class CalendarCard : CardView
 	{
 		_today = DateTime.Today;
 		_shown = new DateTime(_today.Year, _today.Month, 1);
-		StackPanel root = new StackPanel { Margin = new Thickness(18.0, 14.0, 18.0, 14.0) };
-		Grid header = new Grid { Margin = new Thickness(4.0, 0.0, 0.0, 8.0) };
-		header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
-		header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-		_title = CardUi.Text("", 17.0, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
-		_title.VerticalAlignment = VerticalAlignment.Center;
-		_title.Cursor = Cursors.Hand;
-		_title.ToolTip = Loc.T("Сегодня");
-		_title.MouseLeftButtonUp += delegate
+		Grid root = new Grid();
+		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Head) });
+		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) });
+		// Шапка отрывного календаря: крупное число на цвете темы.
+		Grid head = new Grid { Background = Theme.AccentGradient };
+		head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+		head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+		_big = CardUi.Text("", 46.0, Theme.OnAccent, FontWeights.Normal, Theme.Display);
+		_big.VerticalAlignment = VerticalAlignment.Center;
+		_big.Margin = new Thickness(18.0, 0.0, 0.0, 2.0);
+		head.Children.Add(_big);
+		_title = CardUi.Text("", 17.0, Theme.OnAccent, FontWeights.Normal, Theme.Display);
+		_sub = CardUi.Text("", 12.0, Theme.OnAccent, FontWeights.SemiBold, Theme.Font);
+		_sub.Opacity = 0.8;
+		StackPanel names = new StackPanel
+		{
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(14.0, 0.0, 0.0, 0.0),
+			Background = Brushes.Transparent,
+			Cursor = Cursors.Hand,
+			ToolTip = Loc.T("Сегодня"),
+			Children = { _title, _sub }
+		};
+		names.MouseLeftButtonUp += delegate
 		{
 			_shown = new DateTime(_today.Year, _today.Month, 1);
 			Render();
 		};
-		header.Children.Add(_title);
+		Grid.SetColumn(names, 1);
+		head.Children.Add(names);
 		StackPanel nav = new StackPanel
 		{
 			Orientation = Orientation.Horizontal,
-			Children =
-			{
-				CardUi.IconButton(Theme, CardGlyphs.Left, delegate
-				{
-					_shown = _shown.AddMonths(-1);
-					Render();
-				}, 28.0),
-				CardUi.IconButton(Theme, CardGlyphs.Right, delegate
-				{
-					_shown = _shown.AddMonths(1);
-					Render();
-				}, 28.0)
-			}
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(0.0, 0.0, 10.0, 0.0),
+			Children = { Arrow(CardGlyphs.Left, -1), Arrow(CardGlyphs.Right, 1) }
 		};
-		Grid.SetColumn(nav, 1);
-		header.Children.Add(nav);
-		root.Children.Add(header);
+		Grid.SetColumn(nav, 2);
+		head.Children.Add(nav);
+		root.Children.Add(head);
 		DateTimeFormatInfo fmt = Loc.Culture.DateTimeFormat;
-		UniformGrid week = new UniformGrid { Columns = 7, Margin = new Thickness(0.0, 0.0, 0.0, 4.0) };
+		UniformGrid week = new UniformGrid { Columns = 7, Margin = new Thickness(14.0, 10.0, 14.0, 2.0) };
 		foreach (DayOfWeek d in CardCalendar.WeekOrder(fmt.FirstDayOfWeek))
 		{
-			TextBlock t = CardUi.Text(ClockCard.Capitalize(fmt.GetShortestDayName(d)), 11.0, CardCalendar.IsWeekend(d) ? Theme.Accent2 : Theme.Muted, FontWeights.SemiBold, Theme.Font);
+			TextBlock t = CardUi.Text(ClockCard.Capitalize(fmt.GetShortestDayName(d)), 11.0, CardCalendar.IsWeekend(d) ? Theme.Accent2 : Theme.Foreground, FontWeights.SemiBold, Theme.Font);
 			t.HorizontalAlignment = HorizontalAlignment.Center;
-			t.Opacity = 0.85;
+			t.Opacity = 0.7;
 			week.Children.Add(t);
 		}
+		Grid.SetRow(week, 1);
 		root.Children.Add(week);
-		_days.Height = Math.Max(150.0, height - 116.0);
+		_days.Margin = new Thickness(14.0, 0.0, 14.0, 12.0);
+		Grid.SetRow(_days, 2);
 		root.Children.Add(_days);
 		Render();
 		return root;
 	}
 
+	private Border Arrow(string glyph, int months)
+	{
+		Border b = CardUi.IconButton(Theme, glyph, delegate
+		{
+			_shown = _shown.AddMonths(months);
+			Render();
+		}, 28.0);
+		if (b.Child is TextBlock t)
+		{
+			t.Foreground = Theme.OnAccent;
+		}
+		return b;
+	}
+
 	private void Render()
 	{
 		DateTimeFormatInfo fmt = Loc.Culture.DateTimeFormat;
-		_title.Text = ClockCard.Capitalize(fmt.GetMonthName(_shown.Month)) + (_shown.Year != _today.Year ? " " + _shown.Year : "");
+		bool current = _shown.Year == _today.Year && _shown.Month == _today.Month;
+		_big.Text = _today.Day.ToString(CultureInfo.InvariantCulture);
+		_big.Visibility = current ? Visibility.Visible : Visibility.Collapsed;
+		_title.Text = ClockCard.Capitalize(fmt.GetMonthName(_shown.Month));
+		_sub.Text = current ? ClockCard.Capitalize(fmt.GetDayName(_today.DayOfWeek)) : _shown.Year.ToString(CultureInfo.InvariantCulture);
 		_days.Children.Clear();
-		foreach (DateTime day in CardCalendar.Month(_shown.Year, _shown.Month, fmt.FirstDayOfWeek))
+		_days.RowDefinitions.Clear();
+		List<DateTime> days = CardCalendar.Month(_shown.Year, _shown.Month, fmt.FirstDayOfWeek).ToList();
+		// Последнюю неделю показываем, только если в ней есть дни этого месяца.
+		int weeks = days.Count / 7;
+		while (weeks > 1 && days.Skip((weeks - 1) * 7).Take(7).All(d => d.Month != _shown.Month))
 		{
-			bool inMonth = day.Month == _shown.Month;
-			bool today = day == _today;
-			bool weekend = CardCalendar.IsWeekend(day.DayOfWeek);
-			TextBlock t = CardUi.Text(day.Day.ToString(CultureInfo.InvariantCulture), 13.0, today ? Theme.OnAccent : (weekend ? Theme.Accent2 : Theme.Foreground), today ? FontWeights.Bold : FontWeights.Normal, Theme.Font);
-			t.HorizontalAlignment = HorizontalAlignment.Center;
-			t.VerticalAlignment = VerticalAlignment.Center;
-			if (!inMonth)
-			{
-				t.Opacity = 0.32;
-			}
-			_days.Children.Add(new Border
-			{
-				Margin = new Thickness(2.0, 1.5, 2.0, 1.5),
-				CornerRadius = new CornerRadius(9.0),
-				Background = today ? Theme.AccentGradient : Brushes.Transparent,
-				Child = t
-			});
+			weeks--;
 		}
+		for (int w = 0; w < weeks; w++)
+		{
+			_days.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) });
+			List<DateTime> week = days.Skip(w * 7).Take(7).ToList();
+			if (week.Contains(_today) && current)
+			{
+				Border now = new Border { Background = Theme.Hover, CornerRadius = new CornerRadius(12.0), Margin = new Thickness(0.0, 1.0, 0.0, 1.0) };
+				Grid.SetRow(now, w);
+				_days.Children.Add(now);
+			}
+			UniformGrid row = new UniformGrid { Columns = 7 };
+			Grid.SetRow(row, w);
+			foreach (DateTime day in week)
+			{
+				row.Children.Add(Day(day));
+			}
+			_days.Children.Add(row);
+		}
+	}
+
+	private FrameworkElement Day(DateTime day)
+	{
+		bool inMonth = day.Month == _shown.Month;
+		bool today = day == _today;
+		TextBlock t = CardUi.Text(day.Day.ToString(CultureInfo.InvariantCulture), 13.0, today ? Theme.OnAccent : (CardCalendar.IsWeekend(day.DayOfWeek) ? Theme.Accent2 : Theme.Foreground), today ? FontWeights.Bold : FontWeights.Normal, Theme.Font);
+		t.HorizontalAlignment = HorizontalAlignment.Center;
+		t.VerticalAlignment = VerticalAlignment.Center;
+		t.Opacity = !inMonth ? 0.25 : (day < _today ? 0.6 : 1.0);
+		Grid cell = new Grid();
+		if (today)
+		{
+			cell.Children.Add(new System.Windows.Shapes.Ellipse { Width = 28.0, Height = 28.0, Fill = Theme.AccentGradient });
+		}
+		cell.Children.Add(t);
+		return cell;
 	}
 
 	public override void Tick(long tick)
@@ -291,6 +367,8 @@ internal sealed class QuoteCard : CardView
 
 	private TextBlock _author = new TextBlock();
 
+	private CardMeta? _meta;
+
 	private int _offset;
 
 	private DateTime _day;
@@ -300,38 +378,56 @@ internal sealed class QuoteCard : CardView
 	{
 	}
 
+	// Цитату говорит Мета: реплика слева, она сама справа. Клик — следующая.
 	public override FrameworkElement Build(double width, double height)
 	{
 		Grid root = new Grid
 		{
-			Margin = new Thickness(22.0, 12.0, 22.0, 14.0),
 			Cursor = Cursors.Hand,
 			Background = Brushes.Transparent,
 			ToolTip = Loc.T("Следующая цитата")
 		};
-		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) });
-		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-		TextBlock mark = CardUi.Text("“", 44.0, Theme.AccentGradient, FontWeights.Bold, new FontFamily("Georgia, Segoe UI"));
-		mark.Margin = new Thickness(-2.0, -8.0, 0.0, -26.0);
-		mark.Opacity = 0.9;
-		root.Children.Add(mark);
-		_text = CardUi.Text("", 15.0, Theme.Foreground, FontWeights.Normal, Theme.Font);
-		_text.FontStyle = FontStyles.Italic;
+		root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+		root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96.0) });
+		SolidColorBrush fill = new SolidColorBrush(Theme.Tint(Theme.AccentColor, 0.24));
+		fill.Freeze();
+		System.Windows.Shapes.Path tail = new System.Windows.Shapes.Path
+		{
+			Data = Geometry.Parse("M0,0 Q8,9 20,10 Q8,18 0,17 Z"),
+			Fill = fill,
+			HorizontalAlignment = HorizontalAlignment.Right,
+			VerticalAlignment = VerticalAlignment.Center,
+			Margin = new Thickness(0.0, 0.0, -17.0, 0.0)
+		};
+		_text = CardUi.Text("", 15.0, Theme.Foreground, FontWeights.SemiBold, new FontFamily("Segoe UI Variable Display, Segoe UI"));
 		_text.TextWrapping = TextWrapping.Wrap;
 		_text.TextTrimming = TextTrimming.WordEllipsis;
 		_text.VerticalAlignment = VerticalAlignment.Center;
-		_text.Margin = new Thickness(22.0, 4.0, 0.0, 4.0);
-		Grid.SetRow(_text, 1);
-		root.Children.Add(_text);
 		_author = CardUi.Text("", 12.0, Theme.Accent, FontWeights.SemiBold, Theme.Font);
-		_author.HorizontalAlignment = HorizontalAlignment.Right;
-		Grid.SetRow(_author, 2);
-		root.Children.Add(_author);
+		_author.Margin = new Thickness(0.0, 6.0, 0.0, 0.0);
+		DockPanel words = new DockPanel { Margin = new Thickness(18.0, 10.0, 16.0, 12.0) };
+		DockPanel.SetDock(_author, System.Windows.Controls.Dock.Bottom);
+		words.Children.Add(_author);
+		words.Children.Add(_text);
+		Grid bubble = new Grid
+		{
+			Margin = new Thickness(14.0, 14.0, 6.0, 14.0),
+			Children =
+			{
+				tail,
+				new Border { CornerRadius = new CornerRadius(20.0), Background = fill },
+				words
+			}
+		};
+		root.Children.Add(bubble);
+		_meta = new CardMeta(Context, Math.Clamp((height - 18.0) / 230.0, 0.3, 0.8), MascotClip.Idle);
+		Grid.SetColumn(_meta, 1);
+		root.Children.Add(_meta);
 		root.MouseLeftButtonUp += delegate
 		{
 			_offset++;
 			Render();
+			_meta?.Play(_offset % 3 == 0 ? MascotClip.Think : MascotClip.Happy, 2.2);
 		};
 		Render();
 		return root;
@@ -344,8 +440,20 @@ internal sealed class QuoteCard : CardView
 		CardQuote q = CardQuotes.All[index];
 		string text = q.Text(Loc.IsEnglish);
 		_text.Text = text;
-		_text.FontSize = text.Length > 70 ? 14.0 : 15.5;
-		_author.Text = "— " + q.Author(Loc.IsEnglish);
+		_text.FontSize = text.Length > 70 ? 13.5 : (text.Length > 40 ? 15.5 : 18.0);
+		_author.Text = q.Author(Loc.IsEnglish);
+	}
+
+	protected override void OnActiveChanged(bool active)
+	{
+		if (active)
+		{
+			_meta?.Play(MascotClip.Wave, 2.0);
+		}
+		else
+		{
+			_meta?.Stop();
+		}
 	}
 
 	public override void Tick(long tick)

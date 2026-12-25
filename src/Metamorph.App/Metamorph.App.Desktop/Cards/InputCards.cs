@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Metamorph.Core.Desktop;
 using Metamorph.Core.Localization;
+using Metamorph.Core.Mascot;
 using Metamorph.Core.Models;
 
 namespace Metamorph.App.Desktop.Cards;
@@ -33,9 +34,9 @@ internal static class CardInput
 
 	public static TextBlock Placeholder(CardTheme theme, string text, double size)
 	{
-		TextBlock t = CardUi.Text(Loc.T(text), size, theme.Muted, FontWeights.Normal, theme.Font);
+		TextBlock t = CardUi.Text(Loc.T(text), size, theme.Foreground, FontWeights.Normal, theme.Font);
 		t.IsHitTestVisible = false;
-		t.Opacity = 0.7;
+		t.Opacity = 0.55;
 		t.Margin = new Thickness(2.0, 0.0, 0.0, 0.0);
 		return t;
 	}
@@ -43,19 +44,8 @@ internal static class CardInput
 	public static FrameworkElement Header(CardTheme theme, string title, out TextBlock right)
 	{
 		Grid g = new Grid { Margin = new Thickness(0.0, 0.0, 0.0, 8.0) };
-		StackPanel left = new StackPanel { Orientation = Orientation.Horizontal };
-		left.Children.Add(new Border
-		{
-			Width = 8.0,
-			Height = 8.0,
-			CornerRadius = new CornerRadius(4.0),
-			Background = theme.AccentGradient,
-			VerticalAlignment = VerticalAlignment.Center,
-			Margin = new Thickness(0.0, 0.0, 8.0, 0.0)
-		});
-		left.Children.Add(CardUi.Text(Loc.T(title).ToUpper(Loc.Culture), 11.0, theme.Muted, FontWeights.SemiBold, theme.Font));
-		g.Children.Add(left);
-		right = CardUi.Text("", 11.0, theme.Muted, FontWeights.SemiBold, theme.Font);
+		g.Children.Add(CardUi.Text(Loc.T(title), 17.0, theme.Foreground, FontWeights.Normal, theme.Display));
+		right = CardUi.Text("", 17.0, theme.Accent, FontWeights.Normal, theme.Display);
 		right.HorizontalAlignment = HorizontalAlignment.Right;
 		g.Children.Add(right);
 		return g;
@@ -83,13 +73,21 @@ internal sealed class NoteCard : CardView
 
 	public override FrameworkElement Build(double width, double height)
 	{
-		Grid root = new Grid { Margin = new Thickness(18.0, 14.0, 14.0, 14.0) };
+		PaperScene paper = new PaperScene(Theme) { Top = 44.0, Opacity = Theme.SceneOpacity };
+		Grid root = new Grid { Margin = new Thickness(20.0, 12.0, 18.0, 12.0) };
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) });
 		root.Children.Add(CardInput.Header(Theme, "Заметка", out TextBlock _));
 		TextBox box = CardInput.Box(Theme, 14.0);
 		box.AcceptsReturn = true;
 		box.AcceptsTab = true;
+		TextBlock.SetLineHeight(box, PaperScene.Line);
+		TextBlock.SetLineStackingStrategy(box, LineStackingStrategy.BlockLineHeight);
+		box.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(delegate(object _, ScrollChangedEventArgs e)
+		{
+			paper.Offset = e.VerticalOffset;
+			paper.InvalidateVisual();
+		}));
 		box.TextWrapping = TextWrapping.Wrap;
 		box.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
 		box.Text = Context.Data.GetNote(CardDataStore.KeyOf(Settings));
@@ -111,7 +109,7 @@ internal sealed class NoteCard : CardView
 		root.Children.Add(box);
 		root.Children.Add(placeholder);
 		_box = box;
-		return root;
+		return new Grid { Children = { paper, root } };
 	}
 
 	private void Flush()
@@ -145,6 +143,12 @@ internal sealed class TodoCard : CardView
 
 	private TextBlock _count = new TextBlock();
 
+	private readonly System.Windows.Controls.Primitives.UniformGrid _steps = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Height = 6.0, Margin = new Thickness(-2.0, 0.0, 0.0, 10.0) };
+
+	private CardMeta? _meta;
+
+	private FrameworkElement _empty = new Grid();
+
 	public override bool NeedsKeyboard => true;
 
 	public TodoCard(CardContext context, CardSettings settings)
@@ -155,11 +159,20 @@ internal sealed class TodoCard : CardView
 	public override FrameworkElement Build(double width, double height)
 	{
 		_items = Context.Data.GetTodos(CardDataStore.KeyOf(Settings));
-		Grid root = new Grid { Margin = new Thickness(18.0, 14.0, 14.0, 12.0) };
+		Grid root = new Grid { Margin = new Thickness(18.0, 12.0, 16.0, 12.0) };
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 		root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.0, GridUnitType.Star) });
 		root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-		root.Children.Add(CardInput.Header(Theme, "Задачи", out _count));
+		root.Children.Add(new StackPanel { Children = { CardInput.Header(Theme, "Задачи", out _count), _steps } });
+		// Пустой список не пустота: Мета ждёт первого дела.
+		double free = Math.Max(60.0, height - 150.0);
+		_meta = new CardMeta(Context, Math.Clamp(free / 240.0, 0.25, 0.7), MascotClip.Sit) { Height = free - 22.0, Width = 150.0 };
+		TextBlock hint = CardUi.Text(Loc.T("Запишите первое дело ниже"), 12.5, Theme.Foreground, FontWeights.SemiBold, Theme.Font);
+		hint.HorizontalAlignment = HorizontalAlignment.Center;
+		hint.Opacity = 0.75;
+		_empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false, Children = { _meta, hint } };
+		Grid.SetRow(_empty, 1);
+		root.Children.Add(_empty);
 		_scroll.Content = _list;
 		Grid.SetRow(_scroll, 1);
 		root.Children.Add(_scroll);
@@ -183,23 +196,17 @@ internal sealed class TodoCard : CardView
 				input.Clear();
 				Save();
 				_scroll.ScrollToEnd();
+				_meta?.Stop();
 			}
 		};
 		Grid inputRow = new Grid
 		{
-			Margin = new Thickness(0.0, 8.0, 0.0, 0.0),
+			Margin = new Thickness(12.0, 8.0, 12.0, 8.0),
 			Children = { input, placeholder }
 		};
-		Border line = new Border
-		{
-			Height = 1.0,
-			Background = Theme.Border,
-			VerticalAlignment = VerticalAlignment.Top,
-			Margin = new Thickness(0.0, -6.0, 0.0, 0.0)
-		};
-		inputRow.Children.Add(line);
-		Grid.SetRow(inputRow, 2);
-		root.Children.Add(inputRow);
+		Border field = new Border { CornerRadius = new CornerRadius(17.0), Background = Theme.Hover, Child = inputRow, Margin = new Thickness(-4.0, 8.0, -2.0, 0.0) };
+		Grid.SetRow(field, 2);
+		root.Children.Add(field);
 		Render();
 		return root;
 	}
@@ -218,6 +225,15 @@ internal sealed class TodoCard : CardView
 			_list.Children.Add(Row(item));
 		}
 		int done = _items.Count(i => i.Done);
+		_empty.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+		// По делению на задачу: видно, сколько осталось, не считая.
+		_steps.Children.Clear();
+		for (int i = 0; i < Math.Min(_items.Count, 24); i++)
+		{
+			bool filled = i < (int)Math.Round(done * Math.Min(_items.Count, 24) / (double)_items.Count);
+			_steps.Children.Add(new Border { Margin = new Thickness(2.0, 0.0, 0.0, 0.0), CornerRadius = new CornerRadius(3.0), Background = filled ? Theme.AccentGradient : Theme.Track });
+		}
+		_steps.Visibility = _items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 		_count.Text = _items.Count == 0 ? "" : $"{done.ToString(CultureInfo.InvariantCulture)}/{_items.Count.ToString(CultureInfo.InvariantCulture)}";
 	}
 
@@ -237,7 +253,7 @@ internal sealed class TodoCard : CardView
 			Height = 18.0,
 			CornerRadius = new CornerRadius(9.0),
 			BorderThickness = new Thickness(item.Done ? 0.0 : 1.5),
-			BorderBrush = Theme.Muted,
+			BorderBrush = Theme.Accent,
 			Background = item.Done ? Theme.AccentGradient : Brushes.Transparent,
 			VerticalAlignment = VerticalAlignment.Center,
 			Margin = new Thickness(0.0, 0.0, 10.0, 0.0),
