@@ -234,8 +234,10 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 		_sections.Background = Ui.Res("PanelBrush");
 		_sections.Foreground = Ui.Res("TextBrush");
 		_sections.BorderThickness = new Thickness(0.0);
-		_sections.Padding = new Thickness(6.0);
-		_sections.FontSize = 14.0;
+		_sections.Padding = new Thickness(0.0, 6.0, 0.0, 6.0);
+		_sections.FontSize = 13.5;
+		_sections.ItemContainerStyle = (Style)System.Windows.Application.Current.FindResource("MmListItem");
+		Margin = new Thickness(30.0, 4.0, 28.0, 16.0);
 		_sections.SelectionChanged += delegate
 		{
 			ShowSection();
@@ -652,7 +654,7 @@ internal sealed class EditorView : System.Windows.Controls.UserControl
 			{
 				Width = 26.0,
 				Height = 26.0,
-				CornerRadius = new CornerRadius(6.0),
+				CornerRadius = new CornerRadius(0.0),
 				Margin = new Thickness(0.0, 0.0, 8.0, 0.0),
 				BorderBrush = Ui.Res("BorderBrush"),
 				BorderThickness = new Thickness(1.0),

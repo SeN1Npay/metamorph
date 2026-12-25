@@ -194,7 +194,7 @@ internal sealed class GalleryView : UserControl
 				{
 					Width = 22.0,
 					Height = 22.0,
-					CornerRadius = new CornerRadius(11.0),
+					CornerRadius = new CornerRadius(0.0),
 					Margin = new Thickness(0.0, 0.0, 5.0, 0.0),
 					Background = BrushFactory.Solid(item)
 				});
@@ -252,7 +252,7 @@ internal sealed class GalleryView : UserControl
 			Background = Ui.Res("CardBrush"),
 			BorderBrush = Ui.Res("BorderBrush"),
 			BorderThickness = new Thickness(1.0),
-			CornerRadius = new CornerRadius(12.0),
+			CornerRadius = new CornerRadius(0.0),
 			Padding = new Thickness(14.0),
 			Margin = new Thickness(0.0, 0.0, 12.0, 12.0)
 		};

@@ -24,7 +24,7 @@ using Metamorph.Core.Wallpaper;
 
 namespace Metamorph.App;
 
-public class MainWindow : Window, IComponentConnector
+public partial class MainWindow : Window
 {
 	private readonly App _app;
 
@@ -182,52 +182,12 @@ public class MainWindow : Window, IComponentConnector
 
 	internal TextBlock StatusText;
 
-	private bool _contentLoaded;
-
-	// Галочка «Панель»/«Док» и её списки переносятся строкой целиком, а у списков дока появляется подпись.
-	private void GroupOptions()
-	{
-		Loc.AddEnglish(("Позиция и поведение:", "Position & behavior:"));
-		try
-		{
-			Join(BarEnabledCheck, BarPositionCombo.Parent as Panel, null);
-			Join(DockEnabledCheck, DockPositionCombo.Parent as Panel, Loc.T("Позиция и поведение:"));
-		}
-		catch (Exception ex)
-		{
-			Log.Error("Окно: группировка настроек", ex);
-		}
-		void Join(CheckBox check, Panel? group, string? label)
-		{
-			if (group == null || check.Parent is not Panel owner || owner == group)
-			{
-				return;
-			}
-			owner.Children.Remove(check);
-			if (label != null && ((StackPanel)BarPositionCombo.Parent).Children[0] is TextBlock sample)
-			{
-				group.Children.Insert(0, new TextBlock
-				{
-					Text = label,
-					Foreground = sample.Foreground,
-					FontWeight = sample.FontWeight,
-					Margin = sample.Margin,
-					VerticalAlignment = VerticalAlignment.Center
-				});
-			}
-			check.Margin = new Thickness(0.0, 0.0, 14.0, 0.0);
-			check.VerticalAlignment = VerticalAlignment.Center;
-			group.Children.Insert(0, check);
-		}
-	}
-
 	public MainWindow(App app)
 	{
 		InitializeComponent();
 		_app = app;
 		FitToWorkArea();
 		Localizer.Apply(this);
-		GroupOptions();
 		TitleBar.Apply(this, "Metamorph");
 		_editor = new EditorView(app, delegate(string? id)
 		{
@@ -265,7 +225,6 @@ public class MainWindow : Window, IComponentConnector
 			}
 
 		};
-		ToolTip = Loc.T("F1 — горячие клавиши, Alt+Space — поиск команд и разделов");
 		base.DragOver += OnDragOver;
 		base.Drop += OnDrop;
 		Tabs.SelectionChanged += Tabs_SelectionChanged;
@@ -402,6 +361,7 @@ public class MainWindow : Window, IComponentConnector
 
 	private void Select(ThemeProfile profile)
 	{
+		bool changed = _selected != null && _selected.Id != profile.Id;
 		_selected = profile;
 		_working = ThemeJson.Clone(profile);
 		ThemeName.Text = profile.Name;
@@ -422,6 +382,10 @@ public class MainWindow : Window, IComponentConnector
 		EditJsonButton.IsEnabled = !profile.IsBuiltIn;
 		EditJsonButton.ToolTip = (profile.IsBuiltIn ? Loc.T("Встроенные темы не редактируются — сначала «Сохранить как свою».") : profile.SourcePath);
 		UpdatePreview();
+		if (changed)
+		{
+			Metamorph.App.Infrastructure.Reveal.Wipe(PreviewDesktop, 420.0);
+		}
 	}
 
 	private void Option_Changed(object sender, RoutedEventArgs e)
@@ -910,7 +874,8 @@ public class MainWindow : Window, IComponentConnector
 	{
 		TextBlock activeThemeText = ActiveThemeText;
 		ThemeProfile active = _app.Session.Active;
-		activeThemeText.Text = ((active != null) ? Loc.F("Активна: {0}", active.Name) : Loc.T("Тема не применена"));
+		activeThemeText.Text = active != null ? active.Name : Loc.T("Тема не применена");
+		ShowActiveSwatches(active);
 	}
 
 	private void SetStatus(string text, bool error = false)
@@ -940,184 +905,6 @@ public class MainWindow : Window, IComponentConnector
 		catch
 		{
 			return default(T);
-		}
-	}
-
-	[DebuggerNonUserCode]
-	[GeneratedCode("PresentationBuildTasks", "8.0.33.0")]
-	public void InitializeComponent()
-	{
-		if (!_contentLoaded)
-		{
-			_contentLoaded = true;
-			Uri resourceLocator = new Uri("/Metamorph;component/mainwindow.xaml", UriKind.Relative);
-			Application.LoadComponent(this, resourceLocator);
-		}
-	}
-
-	[DebuggerNonUserCode]
-	[GeneratedCode("PresentationBuildTasks", "8.0.33.0")]
-	[EditorBrowsable(EditorBrowsableState.Never)]
-	void IComponentConnector.Connect(int connectionId, object target)
-	{
-		switch (connectionId)
-		{
-		case 1:
-			ActiveThemeText = (TextBlock)target;
-			break;
-		case 2:
-			Tabs = (TabControl)target;
-			break;
-		case 3:
-			ThemeList = (ListBox)target;
-			ThemeList.SelectionChanged += ThemeList_SelectionChanged;
-			break;
-		case 4:
-			ThemeName = (TextBlock)target;
-			break;
-		case 5:
-			ThemeDescription = (TextBlock)target;
-			break;
-		case 6:
-			PreviewDesktop = (Border)target;
-			break;
-		case 7:
-			PreviewBar = (Border)target;
-			break;
-		case 8:
-			PreviewBarLeft = (TextBlock)target;
-			break;
-		case 9:
-			PreviewBarCenter = (TextBlock)target;
-			break;
-		case 10:
-			PreviewBarRight = (TextBlock)target;
-			break;
-		case 11:
-			PreviewWindow = (Border)target;
-			break;
-		case 12:
-			PreviewTitle = (Border)target;
-			break;
-		case 13:
-			PreviewTitleText = (TextBlock)target;
-			break;
-		case 14:
-			PreviewTerminal = (TextBlock)target;
-			break;
-		case 15:
-			PreviewTaskbar = (Border)target;
-			break;
-		case 16:
-			PreviewIsland = (Border)target;
-			break;
-		case 17:
-			PreviewIslandText = (TextBlock)target;
-			break;
-		case 18:
-			PreviewIslandBars = (StackPanel)target;
-			break;
-		case 19:
-			PreviewDock = (Border)target;
-			break;
-		case 20:
-			PreviewDockIcons = (StackPanel)target;
-			break;
-		case 21:
-			BarEnabledCheck = (CheckBox)target;
-			BarEnabledCheck.Checked += Option_Changed;
-			BarEnabledCheck.Unchecked += Option_Changed;
-			break;
-		case 22:
-			BarPositionCombo = (ComboBox)target;
-			BarPositionCombo.SelectionChanged += Option_Changed;
-			break;
-		case 23:
-			TaskbarModeCombo = (ComboBox)target;
-			TaskbarModeCombo.SelectionChanged += Option_Changed;
-			break;
-		case 24:
-			DockEnabledCheck = (CheckBox)target;
-			DockEnabledCheck.Checked += Option_Changed;
-			DockEnabledCheck.Unchecked += Option_Changed;
-			break;
-		case 25:
-			DockPositionCombo = (ComboBox)target;
-			DockPositionCombo.SelectionChanged += Option_Changed;
-			break;
-		case 26:
-			DockBehaviorCombo = (ComboBox)target;
-			DockBehaviorCombo.SelectionChanged += Option_Changed;
-			break;
-		case 27:
-			DockEffectCombo = (ComboBox)target;
-			DockEffectCombo.SelectionChanged += Option_Changed;
-			break;
-		case 28:
-			IslandEnabledCheck = (CheckBox)target;
-			IslandEnabledCheck.Checked += Option_Changed;
-			IslandEnabledCheck.Unchecked += Option_Changed;
-			break;
-		case 29:
-			TitleAccentCheck = (CheckBox)target;
-			TitleAccentCheck.Checked += Option_Changed;
-			TitleAccentCheck.Unchecked += Option_Changed;
-			break;
-		case 30:
-			TransparencyCheck = (CheckBox)target;
-			TransparencyCheck.Checked += Option_Changed;
-			TransparencyCheck.Unchecked += Option_Changed;
-			break;
-		case 31:
-			ApplyButton = (Button)target;
-			ApplyButton.Click += Apply_Click;
-			break;
-		case 32:
-			SaveCopyButton = (Button)target;
-			SaveCopyButton.Click += SaveCopy_Click;
-			break;
-		case 33:
-			EditJsonButton = (Button)target;
-			EditJsonButton.Click += EditJson_Click;
-			break;
-		case 34:
-			WallpaperTab = (TabItem)target;
-			break;
-		case 35:
-			MascotTab = (TabItem)target;
-			break;
-		case 36:
-			EditorTab = (TabItem)target;
-			break;
-		case 37:
-			SettingsTab = (TabItem)target;
-			break;
-		case 38:
-			GalleryTab = (TabItem)target;
-			break;
-		case 39:
-			((Button)target).Click += Restore_Click;
-			break;
-		case 40:
-			((Button)target).Click += RestartExplorer_Click;
-			break;
-		case 41:
-			((Button)target).Click += OpenThemesFolder_Click;
-			break;
-		case 42:
-			((Button)target).Click += Reload_Click;
-			break;
-		case 43:
-			AutostartCheck = (CheckBox)target;
-			AutostartCheck.Checked += Autostart_Changed;
-			AutostartCheck.Unchecked += Autostart_Changed;
-			break;
-		case 44:
-			StatusText = (TextBlock)target;
-			break;
-		default:
-			_contentLoaded = true;
-			break;
 		}
 	}
 }

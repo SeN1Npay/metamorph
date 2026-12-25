@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Collections;
 using System.Linq;
@@ -108,18 +109,7 @@ internal static class MainWindowExtras
 			// Вкладки сверху в один ряд: компактные заголовки (значок + текст), чтобы 11 вкладок не переносились во второй ряд.
 			// Вкладки сверху в один ряд: свой компактный шаблон заголовка (старый шаблон давал вкладкам ширину ~200 px
 			// и переносил их во второй ряд). Выбранная вкладка — подчёркивание цветом акцента темы.
-			ControlTemplate compact = CompactTabTemplate();
-			foreach (TabItem ti in tabs.Items.OfType<TabItem>())
-			{
-				if (compact != null)
-				{
-					ti.Template = compact;
-				}
-				ti.Padding = new Thickness(9.0, 6.0, 9.0, 6.0);
-				ti.FontSize = 12.5;
-				ti.MinWidth = 0.0;
-				ti.Cursor = System.Windows.Input.Cursors.Hand;
-			}
+			Arrange(tabs, home, themesTab, main, music, reminders, tasks);
 			tabs.SelectedItem = home;
 			Metamorph.App.Views.SectionHelp.Attach(home, "home");			Metamorph.App.Views.SectionHelp.Attach(themesTab, "themes");
 			Metamorph.App.Views.SectionHelp.Attach(main.WallpaperTab, "wallpaper");
@@ -138,27 +128,37 @@ internal static class MainWindowExtras
 		}
 	}
 
-	// «Папка тем» и «Обновить список» нужны только на вкладке «Темы» — на остальных их прячем.
-	// (Раньше сюда же добавлялись кнопки «🎵 Плеер» и «⏰ Напоминания», дублировавшие вкладки, — убраны.)
-	private static ControlTemplate? CompactTabTemplate()
+	// Навигация по смыслу: что видно на экране, чем пользуются каждый день, обслуживание системы.
+	private static void Arrange(TabControl tabs, TabItem home, TabItem? themes, MainWindow main, TabItem music, TabItem reminders, TabItem tasks)
 	{
-		try
+		Loc.AddEnglish(("Внешний вид", "Appearance"), ("Каждый день", "Every day"), ("Система", "System"));
+		TabItem?[][] groups =
 		{
-			const string xaml = "<ControlTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" TargetType=\"TabItem\">"
-				+ "<Border x:Name=\"Bd\" Padding=\"{TemplateBinding Padding}\" Margin=\"0,0,2,0\" CornerRadius=\"6,6,0,0\" Background=\"Transparent\" BorderThickness=\"0,0,0,2\" BorderBrush=\"Transparent\">"
-				+ "<ContentPresenter x:Name=\"Cp\" ContentSource=\"Header\" VerticalAlignment=\"Center\" HorizontalAlignment=\"Center\" RecognizesAccessKey=\"True\" TextElement.Foreground=\"{DynamicResource SubTextBrush}\"/>"
-				+ "</Border><ControlTemplate.Triggers>"
-				+ "<Trigger Property=\"IsMouseOver\" Value=\"True\"><Setter TargetName=\"Bd\" Property=\"Background\" Value=\"{DynamicResource PanelBrush}\"/></Trigger>"
-				+ "<Trigger Property=\"IsSelected\" Value=\"True\"><Setter TargetName=\"Bd\" Property=\"BorderBrush\" Value=\"{DynamicResource AccentBrush}\"/><Setter TargetName=\"Bd\" Property=\"Background\" Value=\"{DynamicResource CardBrush}\"/><Setter TargetName=\"Cp\" Property=\"TextElement.Foreground\" Value=\"{DynamicResource TextBrush}\"/></Trigger>"
-				+ "</ControlTemplate.Triggers></ControlTemplate>";
-			return (ControlTemplate)System.Windows.Markup.XamlReader.Parse(xaml);
-		}
-		catch (Exception ex)
+			new[] { home },
+			new[] { themes, main.WallpaperTab, main.EditorTab, main.GalleryTab },
+			new[] { main.MascotTab, music, reminders, tasks },
+			new[] { main.CleanerTab, main.GuardTab, main.SettingsTab }
+		};
+		string?[] titles = { null, Loc.T("Внешний вид"), Loc.T("Каждый день"), Loc.T("Система") };
+		List<TabItem> rest = tabs.Items.OfType<TabItem>().ToList();
+		int at = 0;
+		for (int g = 0; g < groups.Length; g++)
 		{
-			Log.Warn("Вкладки: компактный шаблон не загрузился — " + ex.Message);
-			return null;
+			bool first = true;
+			foreach (TabItem? item in groups[g])
+			{
+				if (item == null || !rest.Remove(item))
+				{
+					continue;
+				}
+				tabs.Items.Remove(item);
+				tabs.Items.Insert(at++, item);
+				Nav.SetGroup(item, first ? titles[g] : null);
+				first = false;
+			}
 		}
 	}
+
 	private static void ScopeThemeButtons(MainWindow main, TabControl tabs, TabItem? themesTab)
 	{
 		if (themesTab == null)

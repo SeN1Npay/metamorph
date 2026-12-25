@@ -423,7 +423,7 @@ internal sealed class TasksPanel : Border
 		actions.Children.Add(remove);
 		Grid.SetColumn(actions, 1);
 		g.Children.Add(actions);
-		return new Border { CornerRadius = new CornerRadius(12.0), Padding = new Thickness(8.0, 4.0, 4.0, 4.0), Background = Ui.Res("CardBrush"), Opacity = task.Done ? 0.5 : 1.0, Margin = new Thickness(0.0, 0.0, 0.0, 4.0), Child = g };
+		return new Border { CornerRadius = new CornerRadius(0.0), Padding = new Thickness(8.0, 4.0, 4.0, 4.0), Background = Ui.Res("CardBrush"), Opacity = task.Done ? 0.5 : 1.0, Margin = new Thickness(0.0, 0.0, 0.0, 4.0), Child = g };
 	}
 
 	// ---------- заметки ----------
@@ -436,7 +436,7 @@ internal sealed class TasksPanel : Border
 		foreach (string hex in NoteColors)
 		{
 			Color c = (Color)ColorConverter.ConvertFromString(hex);
-			Border dot = new Border { Width = 20.0, Height = 20.0, CornerRadius = new CornerRadius(10.0), Background = new SolidColorBrush(c), Margin = new Thickness(4.0, 0.0, 0.0, 0.0), Cursor = Cursors.Hand, ToolTip = Loc.T("Новая заметка этого цвета"), Focusable = true };
+			Border dot = new Border { Width = 20.0, Height = 20.0, CornerRadius = new CornerRadius(0.0), Background = new SolidColorBrush(c), Margin = new Thickness(4.0, 0.0, 0.0, 0.0), Cursor = Cursors.Hand, ToolTip = Loc.T("Новая заметка этого цвета"), Focusable = true };
 			string color = hex;
 			dot.MouseLeftButtonUp += delegate
 			{

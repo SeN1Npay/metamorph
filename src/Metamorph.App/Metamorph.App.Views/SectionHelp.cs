@@ -40,19 +40,16 @@ internal static class SectionHelp
 		Button help = new Button
 		{
 			Content = "?",
-			Width = 26.0,
-			Height = 26.0,
+			Width = 28.0,
+			Height = 28.0,
 			Padding = new Thickness(0.0),
 			FontWeight = FontWeights.Bold,
 			HorizontalAlignment = HorizontalAlignment.Right,
 			VerticalAlignment = VerticalAlignment.Top,
-			Margin = new Thickness(0.0, 6.0, 10.0, 0.0),
+			Margin = id == "home" || id == "themes" ? new Thickness(0.0, 18.0, 28.0, 0.0) : new Thickness(0.0, -42.0, 28.0, 0.0),
 			Cursor = System.Windows.Input.Cursors.Hand,
 			ToolTip = Loc.T(text)
 		};
-		help.SetResourceReference(Control.BackgroundProperty, "CardBrush");
-		help.SetResourceReference(Control.ForegroundProperty, "TextBrush");
-		help.SetResourceReference(Control.BorderBrushProperty, "AccentBrush");
 		// Справка — всплывающая карточка прямо под кнопкой (не отдельное окно): закрывается кликом мимо или Esc.
 		TextBlock body = new TextBlock { Text = Loc.T(text), TextWrapping = TextWrapping.Wrap, MaxWidth = 360.0 };
 		body.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
@@ -61,9 +58,9 @@ internal static class SectionHelp
 		StackPanel panel = new StackPanel();
 		panel.Children.Add(head);
 		panel.Children.Add(body);
-		Border card = new Border { Child = panel, Padding = new Thickness(14.0, 10.0, 14.0, 12.0), CornerRadius = new CornerRadius(8.0), BorderThickness = new Thickness(1.0) };
+		Metamorph.App.Infrastructure.CutBorder card = new Metamorph.App.Infrastructure.CutBorder { Child = panel, Padding = new Thickness(14.0, 10.0, 14.0, 12.0), CornerRadius = new CornerRadius(0.0), BorderThickness = new Thickness(1.0) };
 		card.SetResourceReference(Border.BackgroundProperty, "CardBrush");
-		card.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+		card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
 		System.Windows.Controls.Primitives.Popup popup = new System.Windows.Controls.Primitives.Popup
 		{
 			Child = card,

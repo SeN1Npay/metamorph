@@ -56,7 +56,6 @@ internal sealed class MusicTab : Border
 	private UIElement Build()
 	{
 		StackPanel sp = new StackPanel { MaxWidth = 980.0, HorizontalAlignment = HorizontalAlignment.Left };
-		sp.Children.Add(new TextBlock { Text = "🎵  " + Loc.T("Музыка"), FontSize = 24.0, FontWeight = FontWeights.Bold });
 		sp.Children.Add(Muted(Loc.T("Что играет сейчас и быстрый доступ к плееру Яндекс Музыки и музыке с компьютера. Настройки плеера — в самом плеере (⚙)."), 4.0));
 		Grid card = new Grid();
 		card.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -95,9 +94,9 @@ internal sealed class MusicTab : Border
 		middle.Children.Add(_artist);
 		middle.Children.Add(_next);
 		StackPanel controls = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-4.0, 10.0, 0.0, 0.0) };
-		controls.Children.Add(Round("⏮", () => Run(() => _player?.PreviousAsync() ?? Task.CompletedTask), 42.0, Loc.T("Предыдущий трек")));
+		controls.Children.Add(Round("\uE892", () => Run(() => _player?.PreviousAsync() ?? Task.CompletedTask), 42.0, Loc.T("Предыдущий трек")));
 		controls.Children.Add(_play);
-		controls.Children.Add(Round("⏭", () => Run(() => _player?.NextAsync(userSkip: true) ?? Task.CompletedTask), 42.0, Loc.T("Следующий трек")));
+		controls.Children.Add(Round("\uE893", () => Run(() => _player?.NextAsync(userSkip: true) ?? Task.CompletedTask), 42.0, Loc.T("Следующий трек")));
 		middle.Children.Add(controls);
 		Grid.SetColumn(middle, 1);
 		card.Children.Add(middle);
@@ -249,7 +248,7 @@ internal sealed class MusicTab : Border
 
 	private static Button Round(string text, Action click, double size, string? tip = null)
 	{
-		Button b = new Button { Content = text, Width = size, Height = size, Padding = new Thickness(0.0), FontSize = size > 50.0 ? 20.0 : 15.0, Margin = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = tip };
+		Button b = new Button { Content = text, FontFamily = new FontFamily("Segoe MDL2 Assets, Segoe UI Symbol"), Width = size, Height = size, Padding = new Thickness(0.0), FontSize = size > 50.0 ? 20.0 : 15.0, Margin = new Thickness(4.0, 0.0, 4.0, 0.0), ToolTip = tip };
 		b.Click += delegate
 		{
 			click();

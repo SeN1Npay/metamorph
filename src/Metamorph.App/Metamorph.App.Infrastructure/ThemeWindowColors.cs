@@ -13,11 +13,24 @@ namespace Metamorph.App.Infrastructure;
 /// </summary>
 internal static class ThemeWindowColors
 {
-	private static readonly string[] Keys = { "BaseBrush", "PanelBrush", "CardBrush", "TextBrush", "SubTextBrush", "BorderBrush", "AccentBrush", "AccentTextBrush", "DangerBrush" };
+	private static readonly string[] Keys = { "BaseBrush", "PanelBrush", "CardBrush", "TextBrush", "SubTextBrush", "BorderBrush", "AccentBrush", "AccentTextBrush", "DangerBrush", "CardHoverBrush", "LineBrush", "Accent2Brush", "AccentSoftBrush" };
 
 	private static Dictionary<string, object?>? _originals;
 
 	public static void Apply(Palette? palette)
+	{
+		Fill(palette);
+		try
+		{
+			Metamorph.App.Views.Ui.RefreshLive();
+		}
+		catch (Exception ex)
+		{
+			Log.Warn("Цвета окна: " + ex.Message);
+		}
+	}
+
+	private static void Fill(Palette? palette)
 	{
 		try
 		{
@@ -63,6 +76,10 @@ internal static class ThemeWindowColors
 			res["AccentBrush"] = Solid(accent);
 			res["AccentTextBrush"] = Solid(Luma(accent) > 0.55 ? Color.FromRgb(20, 20, 24) : Colors.White);
 			res["DangerBrush"] = Solid(red);
+			res["CardHoverBrush"] = Solid(Mix(surface, fg, 0.1));
+			res["LineBrush"] = Solid(Mix(bg, fg, 0.12));
+			res["Accent2Brush"] = Solid(Parse(palette.Accent2, accent));
+			res["AccentSoftBrush"] = Solid(Mix(bg, accent, 0.2));
 		}
 		catch (Exception ex)
 		{

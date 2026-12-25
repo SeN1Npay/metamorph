@@ -1,3 +1,5 @@
+using System.Windows.Media.Animation;
+using Metamorph.App.Infrastructure;
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,9 +9,11 @@ using System.Windows.Media;
 namespace Metamorph.App.Views;
 
 /// <summary>Переключатель «вкл/выкл» в цветах темы (AccentBrush/CardBrush). Клик или пробел меняют состояние.</summary>
-internal sealed class ToggleSwitch : Border
+internal sealed class ToggleSwitch : CutBorder
 {
-	private readonly Border _knob = new Border { Width = 16.0, Height = 16.0, CornerRadius = new CornerRadius(8.0), Background = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(3.0, 0.0, 3.0, 0.0) };
+	private readonly TranslateTransform _shift = new TranslateTransform();
+
+	private readonly CutBorder _knob = new CutBorder { Shape = CutShape.Slant, Cut = 5.0, Width = 19.0, Height = 14.0, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4.0, 0.0, 0.0, 0.0) };
 
 	private bool _isOn;
 
@@ -27,9 +31,12 @@ internal sealed class ToggleSwitch : Border
 
 	public ToggleSwitch(bool isOn)
 	{
-		Width = 42.0;
+		Width = 46.0;
+		Shape = CutShape.Slant;
+		Cut = 8.0;
+		FocusVisualStyle = null;
+		_knob.RenderTransform = _shift;
 		Height = 22.0;
-		CornerRadius = new CornerRadius(11.0);
 		BorderThickness = new Thickness(1.0);
 		Cursor = Cursors.Hand;
 		Focusable = true;
@@ -49,6 +56,10 @@ internal sealed class ToggleSwitch : Border
 				e.Handled = true;
 			}
 		};
+		IsKeyboardFocusedChanged += delegate
+		{
+			SetResourceReference(BorderBrushProperty, IsKeyboardFocused ? "TextBrush" : "BorderBrush");
+		};
 		IsOn = isOn;
 	}
 
@@ -61,7 +72,17 @@ internal sealed class ToggleSwitch : Border
 	private void Render()
 	{
 		SetResourceReference(BackgroundProperty, _isOn ? "AccentBrush" : "CardBrush");
-		_knob.HorizontalAlignment = _isOn ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+		_knob.SetResourceReference(BackgroundProperty, _isOn ? "AccentTextBrush" : "SubTextBrush");
+		double to = _isOn ? 17.0 : 0.0;
+		if (Motion.Reduced || !IsLoaded)
+		{
+			_shift.BeginAnimation(TranslateTransform.XProperty, null);
+			_shift.X = to;
+		}
+		else
+		{
+			_shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(to, new Duration(TimeSpan.FromMilliseconds(260.0))) { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.5 } });
+		}
 		System.Windows.Automation.AutomationProperties.SetItemStatus(this, _isOn ? "вкл" : "выкл");
 	}
 }

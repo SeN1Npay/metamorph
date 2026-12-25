@@ -17,8 +17,9 @@ internal sealed class IconHeader : StackPanel
 		{
 			Text = glyph,
 			FontFamily = new FontFamily("Segoe MDL2 Assets"),
-			FontSize = 14.0,
-			Margin = new Thickness(0.0, 1.0, 7.0, 0.0),
+			FontSize = 15.0,
+			Width = 27.0,
+			Margin = new Thickness(0.0, 1.0, 0.0, 0.0),
 			VerticalAlignment = VerticalAlignment.Center
 		});
 		Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });

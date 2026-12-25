@@ -103,7 +103,7 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		{
 			Children = 
 			{
-				(UIElement)Ui.Header("Обои"),
+				(UIElement)new Grid(),
 				(UIElement)Ui.Hint("Свой GIF, видео (mp4, webm, mov…) или картинка — за значками рабочего стола. Добавьте файл кнопкой или просто перетащите его в это окно, потом щёлкните по плитке.")
 			}
 		};
@@ -297,7 +297,7 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		{
 			Height = 150.0,
 			Margin = new Thickness(0.0, 4.0, 0.0, 6.0),
-			CornerRadius = new CornerRadius(12.0),
+			CornerRadius = new CornerRadius(0.0),
 			BorderThickness = new Thickness(2.0),
 			Background = Ui.Res("CardBrush"),
 			AllowDrop = true,
@@ -538,7 +538,7 @@ internal sealed class WallpaperView : System.Windows.Controls.UserControl
 		Border border = new Border();
 		border.Width = 196.0;
 		border.Margin = new Thickness(0.0, 0.0, 12.0, 12.0);
-		border.CornerRadius = new CornerRadius(11.0);
+		border.CornerRadius = new CornerRadius(0.0);
 		border.Background = Ui.Res("CardBrush");
 		border.BorderBrush = Ui.Res("BorderBrush");
 		border.BorderThickness = new Thickness(2.0);

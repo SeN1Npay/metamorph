@@ -24,12 +24,12 @@ internal static class TitleBar
 			}
 			window.Content = null;
 			Brush fg = Find(window, "SubTextBrush", Brushes.Gainsboro);
-			Brush accent = Find(window, "AccentBrush", Brushes.MediumPurple);
 			Grid bar = new Grid
 			{
 				Height = Height,
 				Background = Brushes.Transparent
 			};
+			bar.SetResourceReference(Panel.BackgroundProperty, "PanelBrush");
 			bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 			bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 			bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -39,21 +39,22 @@ internal static class TitleBar
 				VerticalAlignment = VerticalAlignment.Center,
 				Margin = new Thickness(14.0, 0.0, 0.0, 0.0)
 			};
-			caption.Children.Add(new TextBlock
+			foreach (string key in new[] { "AccentBrush", "Accent2Brush", "TextBrush" })
 			{
-				Text = "◆",
-				Foreground = accent,
-				FontSize = 12.0,
-				Margin = new Thickness(0.0, 0.0, 8.0, 0.0),
-				VerticalAlignment = VerticalAlignment.Center
-			});
-			caption.Children.Add(new TextBlock
+				CutBorder blade = new CutBorder { Shape = CutShape.Slant, Cut = 4.0, Width = 9.0, Height = 11.0, Margin = new Thickness(0.0, 0.0, -2.0, 0.0), VerticalAlignment = VerticalAlignment.Center };
+				blade.SetResourceReference(Border.BackgroundProperty, key);
+				caption.Children.Add(blade);
+			}
+			TextBlock name = new TextBlock
 			{
 				Text = title,
-				Foreground = fg,
-				FontSize = 12.0,
+				FontFamily = new FontFamily("Bahnschrift, Segoe UI"),
+				FontSize = 13.0,
+				Margin = new Thickness(11.0, 0.0, 0.0, 0.0),
 				VerticalAlignment = VerticalAlignment.Center
-			});
+			};
+			name.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
+			caption.Children.Add(name);
 			bar.Children.Add(caption);
 			StackPanel buttons = new StackPanel
 			{
@@ -96,9 +97,9 @@ internal static class TitleBar
 			Border frame = new Border
 			{
 				Child = shell,
-				BorderThickness = new Thickness(1.0),
-				BorderBrush = Find(window, "BorderBrush", Brushes.DimGray)
+				BorderThickness = new Thickness(1.0)
 			};
+			frame.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
 			window.Content = frame;
 			WindowChrome.SetWindowChrome(window, new WindowChrome
 			{
@@ -144,10 +145,10 @@ internal static class TitleBar
 			Text = glyph,
 			FontFamily = new FontFamily("Segoe MDL2 Assets"),
 			FontSize = 10.0,
-			Foreground = fg,
 			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center
 		};
+		text.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
 		Brush hover = danger ? new SolidColorBrush(Color.FromRgb(232, 17, 35)) : new SolidColorBrush(Color.FromArgb(40, byte.MaxValue, byte.MaxValue, byte.MaxValue));
 		hover.Freeze();
 		FrameworkElementFactory root = new FrameworkElementFactory(typeof(Border), "Bd");
@@ -183,7 +184,7 @@ internal static class TitleBar
 			};
 			button.MouseLeave += delegate
 			{
-				text.Foreground = fg;
+				text.SetResourceReference(TextBlock.ForegroundProperty, "SubTextBrush");
 			};
 		}
 		button.Click += delegate

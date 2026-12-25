@@ -75,7 +75,7 @@ internal sealed class ReminderPanel : Border
 		ReminderService.Start();
 		ReminderTheme.Load();
 		Background = Ui.Res("PanelBrush");
-		CornerRadius = new CornerRadius(14.0);
+		CornerRadius = new CornerRadius(0.0);
 		Padding = new Thickness(20.0);
 		Child = Build();
 		_refresh.Tick += delegate
@@ -370,7 +370,7 @@ internal sealed class ReminderPanel : Border
 		grid.Children.Add(buttons);
 		return new Border
 		{
-			CornerRadius = new CornerRadius(12.0),
+			CornerRadius = new CornerRadius(0.0),
 			Background = Ui.Res("CardBrush"),
 			Opacity = kind == "done" ? 0.55 : 1.0,
 			BorderBrush = kind == "fired" ? Ui.Res("AccentBrush") : Brushes.Transparent,

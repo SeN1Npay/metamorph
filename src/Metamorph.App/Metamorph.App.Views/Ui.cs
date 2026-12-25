@@ -30,16 +30,45 @@ internal static class Ui
 			("Не удалось показать в проводнике: ", "Could not show in Explorer: "));
 	}
 
+	private static readonly System.Collections.Generic.Dictionary<string, SolidColorBrush> Live = new System.Collections.Generic.Dictionary<string, SolidColorBrush>();
+
+	/// <summary>
+	/// Кисть темы для кода, который присваивает её один раз. Общая и живая: при смене темы меняется её цвет,
+	/// поэтому уже построенные разделы перекрашиваются без пересборки.
+	/// </summary>
 	public static Brush Res(string key)
 	{
-		return (Brush)Application.Current.FindResource(key);
+		object found = Application.Current.FindResource(key);
+		if (found is not SolidColorBrush solid)
+		{
+			return (Brush)found;
+		}
+		// Кисть, попавшую в стиль или шаблон, WPF замораживает: для неё заводим новую.
+		if (!Live.TryGetValue(key, out SolidColorBrush? live) || live.IsFrozen)
+		{
+			live = new SolidColorBrush(solid.Color) { Opacity = solid.Opacity };
+			Live[key] = live;
+		}
+		return live;
+	}
+
+	/// <summary>Перечитать цвета живых кистей из ресурсов (после ThemeWindowColors).</summary>
+	public static void RefreshLive()
+	{
+		foreach (System.Collections.Generic.KeyValuePair<string, SolidColorBrush> pair in Live)
+		{
+			if (!pair.Value.IsFrozen && Application.Current?.TryFindResource(pair.Key) is SolidColorBrush now)
+			{
+				pair.Value.Color = now.Color;
+			}
+		}
 	}
 
 	public static TextBlock Header(string text)
 	{
 		return new TextBlock
 		{
-			Text = Loc.T(text),
+			Text = Plain(Loc.T(text)),
 			Style = (Style)Application.Current.FindResource("SectionHeader")
 		};
 	}
@@ -72,7 +101,7 @@ internal static class Ui
 		Action click2 = click;
 		Button button = new Button
 		{
-			Content = Loc.T(text),
+			Content = Plain(Loc.T(text)),
 			Margin = new Thickness(0.0, 0.0, 8.0, 8.0)
 		};
 		if (primary)
@@ -128,13 +157,25 @@ internal static class Ui
 	}
 	public static Border Card(UIElement child)
 	{
-		return new Border
+		CutBorder card = new CutBorder
 		{
-			Background = Res("PanelBrush"),
-			CornerRadius = new CornerRadius(14.0),
-			Padding = new Thickness(20.0),
+			Cut = 16.0,
+			Padding = new Thickness(20.0, 16.0, 20.0, 18.0),
 			Child = child
 		};
+		card.SetResourceReference(Border.BackgroundProperty, "PanelBrush");
+		return card;
+	}
+
+	/// <summary>Подпись без ведущего эмодзи: значки в интерфейсе из одного набора, эмодзи остаются в речи Меты.</summary>
+	public static string Plain(string text)
+	{
+		int i = 0;
+		while (i < text.Length && (char.IsSurrogate(text[i]) || text[i] == '\uFE0F' || (text[i] >= '\u2300' && text[i] <= '\u2BFF')))
+		{
+			i++;
+		}
+		return i > 0 && i < text.Length && text[i] == ' ' ? text.Substring(i + 1) : text;
 	}
 
 	public static TextBox TextBox(string? text, double width = double.NaN)
