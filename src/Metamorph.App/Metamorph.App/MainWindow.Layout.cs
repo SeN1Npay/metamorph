@@ -143,12 +143,12 @@ public partial class MainWindow
 		        </ListBox>
 		        </DockPanel>
 		        <DockPanel Grid.Column="1" Margin="18,0,0,0">
-		          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,14,28,16">
-		            <DockPanel LastChildFill="False">
-		              <Button x:Name="ApplyButton" Content="Применить тему" Style="{DynamicResource PrimaryButton}" FontSize="14"/>
-		              <Button x:Name="SaveCopyButton" Content="Сохранить как свою"/>
-		              <Button x:Name="EditJsonButton" Content="Открыть JSON"/>
-		            </DockPanel>
+		          <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,14,28,10">
+		            <WrapPanel>
+		              <Button x:Name="ApplyButton" Content="Применить тему" Margin="0,0,8,6" Style="{DynamicResource PrimaryButton}" FontSize="14"/>
+		              <Button x:Name="SaveCopyButton" Content="Сохранить как свою" Margin="0,0,8,6"/>
+		              <Button x:Name="EditJsonButton" Content="Открыть JSON" Margin="0,0,8,6"/>
+		            </WrapPanel>
 		          </Border>
 		          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
 		            <StackPanel Margin="0,16,28,12">
@@ -181,12 +181,12 @@ public partial class MainWindow
 		                  </Grid>
 		                </Border>
 		              </Viewbox>
-		              <UniformGrid Columns="4" Margin="0,18,-16,0">
-		                <StackPanel Margin="0,0,16,0">
+		              <WrapPanel ItemWidth="148" Margin="0,18,-16,0">
+		                <StackPanel Margin="0,0,16,14">
 		                  <CheckBox x:Name="BarEnabledCheck" Content="Панель (polybar)" Margin="0,0,0,10"/>
 		                  <ComboBox x:Name="BarPositionCombo"><ComboBoxItem Content="Сверху"/><ComboBoxItem Content="Снизу"/></ComboBox>
 		                </StackPanel>
-		                <StackPanel Margin="0,0,16,0">
+		                <StackPanel Margin="0,0,16,14">
 		                  <CheckBox x:Name="DockEnabledCheck" Content="Док" Margin="0,0,0,10" ToolTip="Metamorph Dock: закреплённые и запущенные приложения, увеличение при наведении"/>
 		                  <ComboBox x:Name="DockPositionCombo" Margin="0,0,0,6" ToolTip="Край экрана для дока"><ComboBoxItem Content="Снизу"/><ComboBoxItem Content="Слева"/><ComboBoxItem Content="Справа"/></ComboBox>
 		                  <ComboBox x:Name="DockBehaviorCombo" Margin="0,0,0,6" ToolTip="Поведение дока">
@@ -197,16 +197,16 @@ public partial class MainWindow
 		                  </ComboBox>
 		                  <ComboBox x:Name="DockEffectCombo" ToolTip="Эффект при наведении"><ComboBoxItem Content="Увеличение"/><ComboBoxItem Content="Подъём"/><ComboBoxItem Content="Без эффекта"/></ComboBox>
 		                </StackPanel>
-		                <StackPanel Margin="0,0,16,0">
+		                <StackPanel Margin="0,0,16,14">
 		                  <TextBlock Text="Панель задач:" Height="18" Margin="0,0,0,10"/>
 		                  <ComboBox x:Name="TaskbarModeCombo"><ComboBoxItem Content="Обычная"/><ComboBoxItem Content="Автоскрытие"/><ComboBoxItem Content="Скрыта"/></ComboBox>
 		                </StackPanel>
-		                <StackPanel Margin="0,0,16,0">
+		                <StackPanel Margin="0,0,16,14">
 		                  <CheckBox x:Name="IslandEnabledCheck" Content="Остров" Margin="0,0,0,12" ToolTip="«Остров» вверху экрана: музыка с обложкой и визуализатором, громкость, раскладка, батарея"/>
 		                  <CheckBox x:Name="TitleAccentCheck" Margin="0,0,0,12"><TextBlock Text="Акцент в заголовках окон" TextWrapping="Wrap"/></CheckBox>
 		                  <CheckBox x:Name="TransparencyCheck"><TextBlock Text="Прозрачность Windows" TextWrapping="Wrap"/></CheckBox>
 		                </StackPanel>
-		              </UniformGrid>
+		              </WrapPanel>
 		            </StackPanel>
 		          </ScrollViewer>
 		        </DockPanel>

@@ -906,5 +906,12 @@ internal static class En
 		map["Ссылка готова"] = "Link is ready";
 		map["Автоотключение через {0}"] = "Auto-stop in {0}";
 		map["Скопировано ✓"] = "Copied ✓";
+		map["Тема не применена — сейчас исходный вид Windows"] = "No theme applied: this is the original Windows look";
+		map["Выбрать тему"] = "Choose a theme";
+		map["Следующая"] = "Next";
+		map["Вернуть предыдущую"] = "Previous theme";
+		map["Пауза обоев"] = "Pause wallpaper";
+		map["Все горячие клавиши (F1)"] = "All hotkeys (F1)";
+		map["Активная тема. Открыть список тем"] = "Active theme. Open the theme list";
 	}
 }

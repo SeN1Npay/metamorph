@@ -180,6 +180,23 @@ public class MusicUiSmokeTests
 		});
 	}
 
+	[Theory]
+	[InlineData("#EFF1F5", "#CCD0DA", "#4C4F69", "#8839EF")] // Catppuccin Latte
+	[InlineData("#FBF1C7", "#EBDBB2", "#3C3836", "#B57614")] // Gruvbox Light
+	[InlineData("#1E1E2E", "#313244", "#CDD6F4", "#CBA6F7")] // Catppuccin Mocha
+	public void WindowTextIsReadableInLightAndDarkThemes(string background, string surface, string foreground, string accent)
+	{
+		UiThread.Run(() =>
+		{
+			System.Windows.Media.Color C(string hex) => (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+			System.Windows.Media.Color sub = Metamorph.App.Infrastructure.ThemeWindowColors.SubText(C(background), C(surface), C(foreground));
+			Assert.True(Metamorph.App.Infrastructure.ThemeWindowColors.Contrast(sub, C(background)) >= 4.5);
+			Assert.True(Metamorph.App.Infrastructure.ThemeWindowColors.Contrast(sub, C(surface)) >= 4.5);
+			System.Windows.Media.Color onAccent = Metamorph.App.Infrastructure.ThemeWindowColors.TextOn(C(accent));
+			Assert.True(Metamorph.App.Infrastructure.ThemeWindowColors.Contrast(onAccent, C(accent)) >= 4.5);
+		});
+	}
+
 	// Хозяин компонентов без окна: ничего не анимирует, задачи выполняет сразу.
 	private sealed class FakeHost : Metamorph.App.Music.Components.IMusicHost
 	{

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
+using Metamorph.Core.Colors;
 using Metamorph.Core.Models;
 using Metamorph.Core.Services;
 
@@ -71,10 +72,10 @@ internal static class ThemeWindowColors
 			res["PanelBrush"] = Solid(Mix(bg, surface, 0.45));
 			res["CardBrush"] = Solid(surface);
 			res["TextBrush"] = Solid(fg);
-			res["SubTextBrush"] = Solid(Mix(fg, bg, 0.35));
+			res["SubTextBrush"] = Solid(SubText(bg, surface, fg));
 			res["BorderBrush"] = Solid(Mix(surface, fg, 0.18));
 			res["AccentBrush"] = Solid(accent);
-			res["AccentTextBrush"] = Solid(Luma(accent) > 0.55 ? Color.FromRgb(20, 20, 24) : Colors.White);
+			res["AccentTextBrush"] = Solid(TextOn(accent));
 			res["DangerBrush"] = Solid(red);
 			res["CardHoverBrush"] = Solid(Mix(surface, fg, 0.1));
 			res["LineBrush"] = Solid(Mix(bg, fg, 0.12));
@@ -104,9 +105,33 @@ internal static class ThemeWindowColors
 		return Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 	}
 
-	private static double Luma(Color c)
+	/// <summary>
+	/// Второстепенный текст: приглушён на 35 %, но только пока читается на фоне и на поверхностях (WCAG AA, 4,5:1).
+	/// Если у самой темы контраст ниже, остаётся её основной цвет текста.
+	/// </summary>
+	internal static Color SubText(Color bg, Color surface, Color fg)
 	{
-		return (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
+		for (double t = 0.35; t > 0.0; t -= 0.05)
+		{
+			Color c = Mix(fg, bg, t);
+			if (ContrastChecker.MeetsAA(Contrast(c, bg)) && ContrastChecker.MeetsAA(Contrast(c, surface)))
+			{
+				return c;
+			}
+		}
+		return fg;
+	}
+
+	/// <summary>Надпись на акцентной кнопке: тёмная или белая, какая контрастнее.</summary>
+	internal static Color TextOn(Color accent)
+	{
+		Color dark = Color.FromRgb(20, 20, 24);
+		return Contrast(dark, accent) >= Contrast(Colors.White, accent) ? dark : Colors.White;
+	}
+
+	internal static double Contrast(Color a, Color b)
+	{
+		return ContrastChecker.ContrastRatio(new Rgba(a.R, a.G, a.B), new Rgba(b.R, b.G, b.B));
 	}
 
 	private static SolidColorBrush Solid(Color c)

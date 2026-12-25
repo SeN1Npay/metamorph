@@ -15,6 +15,14 @@ it back. No administrator rights are needed (HKCU and Win32/DWM APIs only).
 
 The interface is in Russian and English ("Settings" → "Interface language").
 
+## What's new in 1.8.1
+
+* **New main window**: side navigation instead of a row of tabs, a switchboard on Home, a theme list painted in each theme's own colours.
+* **The bar no longer covers windows**: its space is reserved even when Metamorph's own tray is on.
+* **Dock**: window previews no longer crash on quick mouse moves and show the window instead of a dark rectangle.
+* **The launcher** opens again after Alt+F4.
+* Text is easier to read in light themes.
+
 ## What's new in 1.8
 
 * **Track radio**: “🌊 Track radio” in the track and queue menus and a 🌊 button in the player bar, endless similar music.
