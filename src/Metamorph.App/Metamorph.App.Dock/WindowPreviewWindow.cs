@@ -38,6 +38,8 @@ internal sealed class WindowPreviewWindow : Window
 
 	private nint _hwnd;
 
+	private bool _closed;
+
 	public WindowPreviewWindow(IReadOnlyList<TrackedWindow> windows, Rect anchorDip, DockPosition position, Palette palette, Func<bool> keepOpen)
 	{
 		_keepOpen = keepOpen;
@@ -146,8 +148,10 @@ internal sealed class WindowPreviewWindow : Window
 		base.Loaded += delegate
 		{
 			Place();
-			RegisterThumbnails();
 			_watch.Start();
+			// Loaded может прийти ещё внутри Show(), до OnSourceInitialized: _hwnd тогда нулевой, DWM отказывает,
+			// и превью остаётся пустым. Поэтому миниатюры подключаем после того, как Show() закончится.
+			base.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(RegisterThumbnails));
 		};
 	}
 
@@ -186,6 +190,10 @@ internal sealed class WindowPreviewWindow : Window
 
 	private void RegisterThumbnails()
 	{
+		if (_closed || _hwnd == IntPtr.Zero)
+		{
+			return;
+		}
 		double valueOrDefault = (PresentationSource.FromVisual(this)?.CompositionTarget?.TransformToDevice.M11).GetValueOrDefault(1.0);
 		foreach (var (num, border) in _slots)
 		{
@@ -221,6 +229,7 @@ internal sealed class WindowPreviewWindow : Window
 
 	protected override void OnClosed(EventArgs e)
 	{
+		_closed = true;
 		_watch.Stop();
 		foreach (nint thumbnail in _thumbnails)
 		{
