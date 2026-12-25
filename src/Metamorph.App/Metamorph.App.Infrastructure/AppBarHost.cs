@@ -75,7 +75,7 @@ internal sealed class AppBarHost
 	{
 		NativeMethods.APPBARDATA pData = NativeMethods.APPBARDATA.Create(_hwnd);
 		pData.uCallbackMessage = CallbackMessage;
-		bool flag = NativeMethods.SHAppBarMessage(0u, ref pData) != UIntPtr.Zero;
+		bool flag = Send(0u, ref pData);
 		Registered = flag || Registered;
 		_explorerTray = TaskbarController.FindExplorerTaskbar();
 		EventTrace.Mark("appbar.new", $"{_tag} ok={flag}");
@@ -88,7 +88,7 @@ internal sealed class AppBarHost
 		if (Registered)
 		{
 			NativeMethods.APPBARDATA pData = NativeMethods.APPBARDATA.Create(_hwnd);
-			NativeMethods.SHAppBarMessage(1u, ref pData);
+			Send(1u, ref pData);
 			Registered = false;
 			_lastSet = null;
 			EventTrace.Mark("appbar.remove", _tag);
@@ -112,7 +112,7 @@ internal sealed class AppBarHost
 		NativeMethods.APPBARDATA pData = NativeMethods.APPBARDATA.Create(_hwnd);
 		pData.uEdge = edge;
 		pData.rc = desired;
-		NativeMethods.SHAppBarMessage(2u, ref pData);
+		Send(2u, ref pData);
 		int num = desired.Bottom - desired.Top;
 		int num2 = desired.Right - desired.Left;
 		switch (edge)
@@ -148,10 +148,39 @@ internal sealed class AppBarHost
 			}
 			return _lastSet ?? pData.rc;
 		}
-		NativeMethods.SHAppBarMessage(3u, ref pData);
+		Send(3u, ref pData);
 		_lastSet = pData.rc;
 		EventTrace.Mark("appbar.setpos", $"{_tag} {pData.rc.Left},{pData.rc.Top},{pData.rc.Right},{pData.rc.Bottom}");
 		return pData.rc;
+	}
+
+	// SHAppBarMessage шлёт запрос первому окну Shell_TrayWnd. Пока работает наш трей (ManagedShell), первым стоит его окно
+	// из этого же процесса, и запрос места до Проводника не доходит: вызов «успешен», а рабочая область не меняется.
+	// На время вызова опускаем своё окно под Проводник, затем возвращаем наверх, чтобы значки трея шли к нам.
+	private static bool Send(uint message, ref NativeMethods.APPBARDATA data)
+	{
+		nint tray = NativeMethods.FindWindow("Shell_TrayWnd", null);
+		bool ours = false;
+		if (tray != IntPtr.Zero)
+		{
+			NativeMethods.GetWindowThreadProcessId(tray, out var processId);
+			ours = processId == (uint)Environment.ProcessId && TaskbarController.FindExplorerTaskbar() != IntPtr.Zero;
+		}
+		if (ours)
+		{
+			NativeMethods.SetWindowPos(tray, NativeMethods.HWND_BOTTOM, 0, 0, 0, 0, 19u);
+		}
+		try
+		{
+			return NativeMethods.SHAppBarMessage(message, ref data) != UIntPtr.Zero;
+		}
+		finally
+		{
+			if (ours)
+			{
+				NativeMethods.SetWindowPos(tray, NativeMethods.HWND_TOPMOST, 0, 0, 0, 0, 19u);
+			}
+		}
 	}
 
 	public static bool MoveIfNeeded(nint hwnd, NativeMethods.RECT rc, bool topmost)

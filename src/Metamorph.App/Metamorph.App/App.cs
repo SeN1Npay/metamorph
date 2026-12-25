@@ -859,7 +859,16 @@ public class App : Application
 		{
 			if (_launcher == null)
 			{
-				_launcher = new LauncherWindow(this);
+				LauncherWindow launcher = new LauncherWindow(this);
+				// Закрытое окно (Alt+F4) показать снова нельзя: забываем его, в следующий раз создадим новое.
+				launcher.Closed += delegate
+				{
+					if (_launcher == launcher)
+					{
+						_launcher = null;
+					}
+				};
+				_launcher = launcher;
 			}
 			_launcher.Toggle();
 		}

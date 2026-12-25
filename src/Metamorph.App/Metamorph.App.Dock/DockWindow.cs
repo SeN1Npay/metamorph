@@ -345,6 +345,12 @@ public class DockWindow : Window, IComponentConnector
 
 	private DateTime _lastPreviewFailureLog;
 
+	// Window.Show() внутри себя прогоняет кадр (CompositionTarget.Rendering), то есть OnFrame → TrackPreview → ClosePreview.
+	// Закрыть окно посреди его же Show нельзя: WPF падает в CreateSourceWindow. Поэтому закрытие ждёт конца Show.
+	private bool _previewOpening;
+
+	private bool _previewCloseAfterOpen;
+
 	private void ShowPreview(DockItem item)
 	{
 		ClosePreview();
@@ -387,7 +393,22 @@ public class DockWindow : Window, IComponentConnector
 				}
 			};
 			_preview = window;
-			window.Show();
+			_previewCloseAfterOpen = false;
+			_previewOpening = true;
+			try
+			{
+				window.Show();
+			}
+			finally
+			{
+				_previewOpening = false;
+			}
+			if (_previewCloseAfterOpen)
+			{
+				// _previewItem не трогаем: там уже может ждать показа следующий значок.
+				_preview = null;
+				window.Close();
+			}
 		}
 		catch (Exception ex)
 		{
@@ -428,6 +449,12 @@ public class DockWindow : Window, IComponentConnector
 
 	private void ClosePreview()
 	{
+		if (_previewOpening)
+		{
+			_previewCloseAfterOpen = true;
+			_previewItem = null;
+			return;
+		}
 		WindowPreviewWindow preview = _preview;
 		_preview = null;
 		_previewItem = null;

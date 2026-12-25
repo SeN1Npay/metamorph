@@ -129,8 +129,20 @@ internal sealed class LauncherWindow : Window
 		};
 		base.Deactivated += delegate
 		{
-			Hide();
+			// При Alt+F4 окно теряет фокус уже во время закрытия, а Hide() у закрывающегося окна бросает исключение.
+			if (!_closing)
+			{
+				Hide();
+			}
 		};
+	}
+
+	private bool _closing;
+
+	protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+	{
+		base.OnClosing(e);
+		_closing = !e.Cancel;
 	}
 
 	public void Toggle()
